@@ -1014,9 +1014,64 @@ select_seedbox_param() {
 }
 
 function update_seedbox_param() {
+  # Échappe les apostrophes : les emails et certains libellés peuvent en
+  # contenir, et une valeur non échappée casserait la requête SQL.
+  local param value
+  param=$(printf '%s' "${1}" | sed "s/'/''/g")
+  value=$(printf '%s' "${2}" | sed "s/'/''/g")
   # shellcheck disable=SC2027
-  request="replace into seedbox_params (param,value) values ('"${1}"','"${2}"')"
+  request="replace into seedbox_params (param,value) values ('"${param}"','"${value}"')"
   sqlite3 "${SETTINGS_SOURCE}/ssddb" "${request}"
+}
+
+# Normalise un nom de domaine saisi par l'utilisateur :
+# - minuscules, espaces de début/fin retirés ;
+# - schéma http(s) et chemin/port retirés ;
+# - point final retiré.
+function normalize_domain_name() {
+  local value="${1:-}"
+  value="${value,,}"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  value="${value#http://}"
+  value="${value#https://}"
+  value="${value%%/*}"
+  value="${value%%:*}"
+  value="${value%.}"
+  printf '%s' "${value}"
+}
+
+# Vérifie qu'un domaine est un FQDN exploitable (pas de schéma, pas d'espace,
+# labels valides, TLD alphabétique ou punycode).
+function validate_domain_name() {
+  local LC_ALL=C
+  local value="${1:-}" label tld
+  local -a labels
+
+  [ -n "${value}" ] || return 1
+  [ "${#value}" -le 253 ] || return 1
+  [[ "${value}" =~ ^[a-z0-9.-]+$ ]] || return 1
+  [[ "${value}" == *.* ]] || return 1
+  [[ "${value}" != *..* ]] || return 1
+
+  IFS='.' read -r -a labels <<<"${value}"
+  for label in "${labels[@]}"; do
+    [ -n "${label}" ] || return 1
+    [ "${#label}" -le 63 ] || return 1
+    [[ "${label}" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || return 1
+  done
+
+  tld="${labels[${#labels[@]}-1]}"
+  [[ "${tld}" =~ ^[a-z]{2,63}$ ]] || [[ "${tld}" =~ ^xn--[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]] || return 1
+  return 0
+}
+
+# Vérifie un préfixe de sous-domaine (une ou plusieurs labels).
+function validate_subdomain_prefix() {
+  local value="${1:-}"
+  [ -n "${value}" ] || return 1
+  [[ "${value}" != *..* ]] || return 1
+  validate_domain_name "${value}.example.com"
 }
 
 function manage_account_yml() {

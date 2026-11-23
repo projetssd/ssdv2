@@ -1,3 +1,17 @@
+23/11/2026 — Changement de domaine sans réinstallation
+
+- `Changement de Domaine` ne supprime plus tous les conteneurs et ne réinstalle
+  plus les applications : les conteneurs qui contiennent l'ancien domaine sont
+  recréés à l'identique (image, volumes, réseaux, réglages) avec le nouveau,
+  sans aucune question (`includes/config/scripts/domain_migrate.py`).
+- simulation avant modification, retour automatique à l'ancien conteneur en
+  cas d'échec, reprise ou annulation complète après une interruption.
+- Cloudflare : vérification de l'accès à la nouvelle zone, création des
+  nouveaux enregistrements DNS, suppression des anciens sur demande
+  (`includes/config/scripts/cloudflare_domain.py`).
+- `seedbox_params.domain` est mis à jour (WebUI, `ssdv2ctl`).
+- documentation : `docs/change-domain.md`.
+
 15/11/2026 — StreamFusion : commande de proxy réparée avec le SDK Docker 7.x
 
 - `streamfusion_proxy` (saisie masquée, `--disable` ou URL en argument) échouait
