@@ -709,7 +709,8 @@
       no_log: true
       community.docker.docker_container:
         name: taskiq-worker
-        image: laster13/stream-fusion-reborn:latest
+        image: "{{ image }}"
+        pull: "{{ pull_image | default(true) }}"
         state: started
         command: python -m taskiq worker stream_fusion.worker:broker
         env:
@@ -756,7 +757,8 @@
     - name: Deploy Taskiq scheduler
       community.docker.docker_container:
         name: taskiq-scheduler
-        image: laster13/stream-fusion-reborn:latest
+        image: "{{ image }}"
+        pull: "{{ pull_image | default(true) }}"
         state: started
         command: python -m taskiq scheduler stream_fusion.tkq:scheduler
         env:

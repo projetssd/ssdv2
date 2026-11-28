@@ -1,3 +1,11 @@
+28/11/2026 — StreamFusion : workers alignés sur l'image de stream-fusion
+
+- `taskiq-worker` et `taskiq-scheduler` utilisent désormais `{{ image }}` et
+  `pull_image` comme le conteneur principal (ils restaient sur
+  `laster13/stream-fusion-reborn:latest`, d'où des versions incohérentes et
+  des migrations Alembic refusées avec une image personnalisée).
+- test de non-régression sur l'image et le pull des deux workers.
+
 15/11/2026 — StreamFusion : commande de proxy réparée avec le SDK Docker 7.x
 
 - `streamfusion_proxy` (saisie masquée, `--disable` ou URL en argument) échouait
