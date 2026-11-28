@@ -3,7 +3,7 @@
 # Les clients multimédias utilisent l'authentification d'Ether-Remix.
 pgrole: 'etherremix'
 intport: '32400'
-image: 'ghcr.io/aerya/ether-remix:latest'
+image: 'ghcr.io/remix-media/ether-remix:latest'
 
 traefik_middleware_override: 'chain-no-auth@file'
 
