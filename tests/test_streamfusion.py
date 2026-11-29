@@ -153,6 +153,18 @@ class ConfigurationTest(unittest.TestCase):
         self.assertEqual(worker['env']['AD_BASE_URL'], '{{ pg_env.AD_BASE_URL }}')
         self.assertIn('pg_env.PROXY_URL', worker['env']['PROXY_URL'])
 
+    def test_workers_follow_main_image_and_pull(self):
+        text = (ROOT / 'includes/dockerapps/pretasks/streamfusion.yml').read_text()
+        self.assertNotIn('stream-fusion-reborn', text)
+        tasks = yaml.safe_load(text)
+        for name in ('taskiq-worker', 'taskiq-scheduler'):
+            with self.subTest(name=name):
+                container = next(t['community.docker.docker_container'] for block in tasks
+                                 for t in block.get('block', [])
+                                 if t.get('community.docker.docker_container', {}).get('name') == name)
+                self.assertEqual(container['image'], '{{ image }}')
+                self.assertEqual(container['pull'], '{{ pull_image | default(true) }}')
+
 
 class ProxyTest(unittest.TestCase):
     def setUp(self):
