@@ -1,8 +1,14 @@
 ---
+# Base PostgreSQL db-<app> sur le réseau <app>-net (kresus, ttrss, mattermost…).
+# Version majeure et montage choisis selon les données existantes : voir
+# postgresql_layout.yml.
 - name: Create {{pgrole}}-net network
   docker_network:
     name: '{{pgrole}}-net'
     state: present
+
+- name: Choisir la version de PostgreSQL de {{ pgrole }}
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/postgresql_layout.yml"
 
 - name: 'Deploying db-{{pgrole}}'
   no_log: true
@@ -12,10 +18,12 @@
       ssdv2.app: "{{pgrole}}"
     name: 'db-{{pgrole}}'
     recreate: true
-    image: 'postgres'
+    # Version majeure épinglée : `pull` n'apporte que les versions mineures
+    # (correctifs de sécurité), jamais une version majeure incompatible.
+    image: '{{ postgres_image }}'
     pull: yes
     volumes:
-      - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/db-{{pgrole}}:/var/lib/postgresql/data"
+      - "{{ postgres_mount }}"
       - '/etc/localtime:/etc/localtime:ro'
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/init:/docker-entrypoint-initdb.d"
     env:
@@ -37,6 +45,3 @@
     connected:
       - '{{ pgrole }}'
     appends: yes
-
-
-

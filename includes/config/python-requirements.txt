@@ -5,30 +5,20 @@
 # serveur (marqueur python_version). Toute modification de ce fichier met à
 # jour le venv de chaque serveur au prochain lancement (ensure_python_deps).
 
-ansible==6.7.0 ; python_version < "3.9"
-ansible==8.7.0 ; python_version >= "3.9" and python_version < "3.10"
 ansible==10.7.0 ; python_version >= "3.10" and python_version < "3.11"
 ansible==12.3.0 ; python_version >= "3.11" and python_version < "3.12"
 ansible==14.6.0 ; python_version >= "3.12" and python_version < "3.13"
 ansible==15.0.0 ; python_version >= "3.13"
-blessed==1.50.0 ; python_version < "3.9"
-blessed==1.53.0 ; python_version >= "3.9"
-colorama==0.4.6
-configparser==7.1.0 ; python_version < "3.9"
-configparser==7.2.0 ; python_version >= "3.9" and python_version < "3.11"
+blessed==1.53.0 ; python_version >= "3.10"
+colorama==0.4.6 ; python_version >= "3.10"
+configparser==7.2.0 ; python_version >= "3.10" and python_version < "3.11"
 configparser==7.3.0 ; python_version >= "3.11"
-dnspython==2.6.1 ; python_version < "3.9"
-dnspython==2.7.0 ; python_version >= "3.9" and python_version < "3.10"
 dnspython==2.8.0 ; python_version >= "3.10" and python_version < "3.11"
 dnspython==2.9.2 ; python_version >= "3.11"
-docker==7.2.0
-inquirer==3.1.4 ; python_version < "3.9"
-inquirer==3.4.0 ; python_version >= "3.9" and python_version < "3.10"
+docker==7.2.0 ; python_version >= "3.10"
 inquirer==3.4.1 ; python_version >= "3.10"
-jsons==1.6.3
-netaddr==1.3.0
-python-debian==1.1.1
-requests==2.32.4 ; python_version < "3.9"
-requests==2.32.5 ; python_version >= "3.9" and python_version < "3.10"
+jsons==1.6.3 ; python_version >= "3.10"
+netaddr==1.3.0 ; python_version >= "3.10"
+python-debian==1.1.1 ; python_version >= "3.10"
 requests==2.34.2 ; python_version >= "3.10"
-shyaml==0.6.2
+shyaml==0.6.2 ; python_version >= "3.10"

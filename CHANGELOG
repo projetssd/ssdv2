@@ -1,3 +1,24 @@
+29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
+
+- les bases PostgreSQL (kresus, ttrss, mattermost) utilisaient l'image
+  `postgres` sans version, qui suit la dernière version majeure (19). Depuis la
+  18, l'image refuse de démarrer sur les données d'une autre version ou sur un
+  montage /var/lib/postgresql/data : kresus ne s'installait plus, et une base
+  créée en 18 aurait cessé de démarrer au prochain pull.
+- `templates/generique/postgresql_layout.yml` détecte la version et la
+  disposition des données existantes et garde cette version majeure
+  (`postgres:16`, `postgres:18`…) ; une nouvelle installation reçoit la version
+  courante (19), figée ensuite. Les pulls n'apportent plus que les versions
+  mineures (correctifs).
+- `posttasks/postgresql.yml` utilise désormais le template commun : une seule
+  implémentation. Les données sont dans le dossier de l'application (avant la
+  18, la posttask les plaçait dans un volume anonyme, perdu à chaque
+  recréation de db-<app>).
+- Debian 11 et Ubuntu 20.04 (Python < 3.10) sont obsolètes : nouvelle
+  installation refusée avec un message clair ; sur un serveur existant, les
+  dépendances ne sont plus mises à jour et un avertissement invite à migrer
+  vers Debian 12/13 ou Ubuntu 22.04/24.04.
+
 29/11/2026 — Dépendances à jour sur tous les serveurs, compatibilité ansible-core 2.19+
 
 - les paquets Python du venv sont épinglés dans
