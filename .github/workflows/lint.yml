@@ -113,6 +113,10 @@ jobs:
         run: |
           export ANSIBLE_PLAYBOOK="$(command -v ansible-playbook)"
           python3 tests/test_ansible_env_types.py
+      - name: Version de PostgreSQL des bases applicatives
+        run: |
+          export ANSIBLE_PLAYBOOK="$(command -v ansible-playbook)"
+          python3 tests/test_postgresql_layout.py
       - name: Menu Python sans sonde XTGETTCAP
         run: python3 tests/test_blessed_probe.py
       - name: Fichier de versions Python cohérent

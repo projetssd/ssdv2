@@ -143,6 +143,11 @@ ensure_system_prereqs() {
 }
 
 ensure_python_runtime() {
+	# Debian 11 / Ubuntu 20.04 (Python < 3.10) ne sont plus pris en charge.
+	if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+		fail "Système obsolète (Python $(python3 -c 'import platform; print(platform.python_version())')) : SSDV2 requiert Debian 12/13 ou Ubuntu 22.04/24.04 (Python 3.10 ou plus)."
+	fi
+
 	if [ ! -f "${CURRENT_HOME}/.vault_pass" ]; then
 		log "Création de ~/.vault_pass"
 		local mypass

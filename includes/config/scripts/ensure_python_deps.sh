@@ -36,6 +36,13 @@ LOG="${VENV}/.ssdv2-deps.log"
 # venv de l'hôte, le conteneur ne peut pas marquer la mise à jour comme faite.
 "${PY}" -c 'import sys' >/dev/null 2>&1 || exit 0
 
+# Debian 11 / Ubuntu 20.04 (Python < 3.10) : systèmes obsolètes, plus de mise à
+# jour des dépendances. Le venv existant est laissé tel quel.
+if ! "${PY}" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+  echo "⚠ Système obsolète (Python $("${PY}" -c 'import platform; print(platform.python_version())')) : Debian 11 et Ubuntu 20.04 ne sont plus pris en charge par SSDV2. Les dépendances ne sont plus mises à jour ; migrez vers Debian 12/13 ou Ubuntu 22.04/24.04." >&2
+  exit 2
+fi
+
 wanted=$(cat "${REQUIREMENTS}" "${ROLES}" 2>/dev/null | sha256sum | cut -d' ' -f1)
 up_to_date() {
   [ "$(cat "${STAMP}" 2>/dev/null)" = "${wanted}" ] && [ -z "${SSDV2_FORCE_DEPS:-}" ]

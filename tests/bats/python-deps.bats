@@ -143,3 +143,15 @@ EOF
   # Une seule exécution complète : pip/wheel puis -r requirements.
   [ "$(grep -c pip "$CALLS")" -eq 2 ]
 }
+
+@test "dépendances : Debian 11 / Ubuntu 20.04 (Python < 3.10) signalés obsolètes, rien n'est installé" {
+  printf '%s\n' '#!/bin/bash' \
+    'case "$2" in *version_info*) exit 1 ;; *platform*) echo 3.9.2; exit 0 ;; esac' \
+    '[ "$1" = "-c" ] && exit 0' \
+    'echo "python $*" >> "$CALLS"' > "$SETTINGS_SOURCE/venv/bin/python"
+  run bash "$SCRIPT"
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"Système obsolète (Python 3.9.2)"* ]]
+  [ ! -e "$CALLS" ]
+  [ ! -e "$SETTINGS_SOURCE/venv/.ssdv2-deps.sha256" ]
+}

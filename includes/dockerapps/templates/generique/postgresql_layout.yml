@@ -1,0 +1,58 @@
+---
+# Choisit l'image et le montage de db-<app> selon les données déjà présentes.
+#
+# L'image `postgres` sans version suit la dernière version majeure. Or une
+# version majeure ne lit pas les données d'une autre (pg_upgrade requis), et
+# depuis la 18 l'image refuse de démarrer si elle trouve des données d'une
+# autre version, ou un montage sur /var/lib/postgresql/data. On épingle donc
+# la version majeure des données existantes, et une nouvelle installation
+# reçoit la version courante (postgres_default_major), figée ensuite.
+#
+# Dispositions rencontrées dans <dossier db> :
+#   PG_VERSION            ancien template, monté sur /var/lib/postgresql/data
+#   data/PG_VERSION       ancienne posttask (<= 17), montée sur /var/lib/postgresql
+#   <maj>/docker/PG_VERSION  18 et plus, monté sur /var/lib/postgresql
+#
+# Entrée : pg_db_dir (défaut : .../<app>/db-<app>).
+# Sortie : postgres_image, postgres_mount.
+
+- name: Dossier de la base PostgreSQL de {{ pgrole }}
+  ansible.builtin.set_fact:
+    postgres_db_dir: "{{ pg_db_dir | default(settings.storage ~ '/docker/' ~ lookup('env','USER') ~ '/' ~ pgrole ~ '/db-' ~ pgrole) }}"
+    postgres_default_major: '19'
+
+- name: Rechercher des données PostgreSQL existantes
+  ansible.builtin.find:
+    paths: "{{ postgres_db_dir }}"
+    patterns: PG_VERSION
+    recurse: true
+    depth: 3
+  register: postgres_versions
+  become: true
+
+# Chaque base contient aussi base/<oid>/PG_VERSION : seuls les emplacements
+# de PGDATA comptent.
+- name: Repérer le dossier de données PostgreSQL
+  ansible.builtin.set_fact:
+    postgres_found: >-
+      {{ postgres_versions.files | map(attribute='path')
+         | select('match', '^' ~ (postgres_db_dir | regex_escape) ~ '/(PG_VERSION|data/PG_VERSION|[0-9]+/docker/PG_VERSION)$')
+         | sort | first | default('') }}
+
+- name: Lire la version des données existantes
+  ansible.builtin.slurp:
+    src: "{{ postgres_found }}"
+  register: postgres_version_file
+  become: true
+  when: postgres_found | length > 0
+
+- name: Choisir l'image et le montage PostgreSQL
+  vars:
+    found: "{{ postgres_found }}"
+    major: "{{ (postgres_version_file.content | b64decode | trim) if found else postgres_default_major }}"
+  ansible.builtin.set_fact:
+    postgres_image: "postgres:{{ major }}"
+    # Ancien template : fichiers directement dans le dossier, monté sur .../data.
+    postgres_mount: >-
+      {{ postgres_db_dir }}:{{ '/var/lib/postgresql/data'
+         if found == postgres_db_dir ~ '/PG_VERSION' else '/var/lib/postgresql' }}

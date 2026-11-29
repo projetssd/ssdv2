@@ -41,8 +41,10 @@ PACKAGES = [
     "shyaml",
 ]
 
-# Versions de Python des distributions encore rencontrées sur les serveurs.
-PYTHONS = ["3.8", "3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
+# Versions de Python des distributions prises en charge : Ubuntu 22.04 (3.10),
+# Debian 12 (3.11), Ubuntu 24.04 (3.12), Debian 13 (3.13)… Debian 11 et
+# Ubuntu 20.04 (3.9, 3.8) sont obsolètes : ensure_python_deps.sh les refuse.
+PYTHONS = ["3.10", "3.11", "3.12", "3.13", "3.14"]
 
 HEADER = """\
 # Dépendances Python du venv SSDV2 — fichier GÉNÉRÉ, ne pas éditer à la main.
@@ -89,9 +91,7 @@ def latest_per_python(package):
 def marker(start, end):
     """Marqueur couvrant les Python de ``start`` à ``end`` inclus."""
     first, last = PYTHONS.index(start), PYTHONS.index(end)
-    parts = []
-    if first > 0:
-        parts.append(f'python_version >= "{start}"')
+    parts = [f'python_version >= "{start}"']
     if last < len(PYTHONS) - 1:
         parts.append(f'python_version < "{PYTHONS[last + 1]}"')
     return " and ".join(parts)
@@ -109,10 +109,7 @@ def lines_for(package, chosen):
         else:
             groups.append([version, python, python])
     for version, start, end in groups:
-        if start == PYTHONS[0] and end == PYTHONS[-1]:
-            lines.append(f"{package}=={version}")
-        else:
-            lines.append(f"{package}=={version} ; {marker(start, end)}")
+        lines.append(f"{package}=={version} ; {marker(start, end)}")
     return lines
 
 
