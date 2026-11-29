@@ -1,0 +1,35 @@
+name: Publier sur le portail
+# À chaque push sur master, demande au portail (projetssd/web) de lancer sa
+# synchronisation : catalogue, changelog et guides techniques en ligne en
+# quelques minutes sur https://web.kesurof.workers.dev.
+# Secret WEB_SYNC_TOKEN : jeton à grain fin limité à projetssd/web,
+# permission « Actions : Read and write ». Sans lui, l'étape est ignorée.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions: {}
+jobs:
+  portail:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Déclencher la synchronisation du portail
+        env:
+          WEB_SYNC_TOKEN: ${{ secrets.WEB_SYNC_TOKEN }}
+        run: |
+          if [ -z "$WEB_SYNC_TOKEN" ]; then
+            echo "::warning::Secret WEB_SYNC_TOKEN absent : portail non notifié (synchronisation planifiée seulement)."
+            exit 0
+          fi
+          code=$(curl -sS -o response.txt -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $WEB_SYNC_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/projetssd/web/actions/workflows/sync.yml/dispatches \
+            -d '{"ref":"main"}')
+          if [ "$code" != "204" ]; then
+            echo "::error::Déclenchement refusé (HTTP $code) : vérifier WEB_SYNC_TOKEN (expiration, dépôt projetssd/web, Actions en écriture)."
+            cat response.txt
+            exit 1
+          fi
+          echo "Synchronisation du portail demandée."
