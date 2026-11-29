@@ -10,6 +10,7 @@ setup() {
   export HOME="$TESTDIR/home"
   export CALLS="$TESTDIR/calls"
   unset SSDV2_VENV SSDV2_FORCE_DEPS
+  export SSDV2_CONTAINER_MARKER="$TESTDIR/no-dockerenv"
   mkdir -p "$SETTINGS_SOURCE/includes/config" "$SETTINGS_SOURCE/venv/bin" "$HOME"
   echo "ansible==14.6.0" > "$SETTINGS_SOURCE/includes/config/python-requirements.txt"
   printf 'roles:\n  - name: kwoodson.yedit\n' > "$SETTINGS_SOURCE/includes/config/ansible-requirements.yml"
@@ -119,4 +120,26 @@ EOF
   [ "$status" -eq 0 ]
   [ ! -e "$HOME/.ansible/collections/ansible_collections/community/docker" ]
   ls "$HOME/.ansible/collections-remplacees" | grep -q "community.docker-4.8.1-"
+}
+
+@test "dépendances : rien n'est fait depuis un conteneur (/.dockerenv)" {
+  touch "$TESTDIR/dockerenv"
+  SSDV2_CONTAINER_MARKER="$TESTDIR/dockerenv" run bash "$SCRIPT"
+  [ "$status" -eq 0 ]
+  [ ! -e "$CALLS" ]
+  [ ! -e "$SETTINGS_SOURCE/venv/.ssdv2-deps.sha256" ]
+}
+
+@test "dépendances : un second lancement simultané attend puis ne refait rien" {
+  # Le premier lancement garde le verrou pendant que « pip » travaille.
+  printf '%s\n' '#!/bin/bash' \
+    'case "$1" in -c) exit 0 ;; -) cat >/dev/null; exit 0 ;; esac' \
+    'echo pip >> "$CALLS"; sleep 1' > "$SETTINGS_SOURCE/venv/bin/python"
+  bash "$SCRIPT" 2>/dev/null &
+  sleep 0.3
+  run bash "$SCRIPT"
+  wait
+  [ "$status" -eq 0 ]
+  # Une seule exécution complète : pip/wheel puis -r requirements.
+  [ "$(grep -c pip "$CALLS")" -eq 2 ]
 }

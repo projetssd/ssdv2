@@ -27,17 +27,31 @@ LOG="${VENV}/.ssdv2-deps.log"
 
 [ -f "${REQUIREMENTS}" ] || exit 0
 
+# Jamais depuis un conteneur (WebUI) : il monte le venv de l'hôte en écriture,
+# mais ce n'est pas à lui de le modifier.
+[ -e "${SSDV2_CONTAINER_MARKER:-/.dockerenv}" ] && exit 0
+
 # Venv absent ou inutilisable (dans le conteneur WebUI, venv/bin/python pointe
 # vers un interpréteur de l'hôte) : rien à faire ici. L'empreinte étant dans le
 # venv de l'hôte, le conteneur ne peut pas marquer la mise à jour comme faite.
 "${PY}" -c 'import sys' >/dev/null 2>&1 || exit 0
 
 wanted=$(cat "${REQUIREMENTS}" "${ROLES}" 2>/dev/null | sha256sum | cut -d' ' -f1)
-if [ "$(cat "${STAMP}" 2>/dev/null)" = "${wanted}" ] && [ -z "${SSDV2_FORCE_DEPS:-}" ]; then
-  exit 0
-fi
+up_to_date() {
+  [ "$(cat "${STAMP}" 2>/dev/null)" = "${wanted}" ] && [ -z "${SSDV2_FORCE_DEPS:-}" ]
+}
+up_to_date && exit 0
 
-echo "⟳ Mise à jour des dépendances de SSDV2 (Python, Ansible)… (journal : ${LOG})" >&2
+# Un seul lancement à la fois (menu et WebUI simultanés) ; le second attend
+# puis constate que le travail est fait.
+exec 9>"${VENV}/.ssdv2-deps.lock"
+if ! flock -w 900 9; then
+  echo "⚠ Mise à jour des dépendances déjà en cours ailleurs ; nouvel essai au prochain lancement." >&2
+  exit 1
+fi
+up_to_date && exit 0
+
+echo "⟳ Mise à jour des dépendances de SSDV2 (Python, Ansible) : 1 à 2 minutes, ne pas interrompre… (journal : ${LOG})" >&2
 {
   echo "=== $(date -Is) ==="
   "${PY}" -m pip install --disable-pip-version-check --upgrade pip wheel &&
