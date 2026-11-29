@@ -61,17 +61,23 @@ jobs:
         run: bats tests/bats
 
   ansible-syntax:
+    # Les serveurs reçoivent la dernière version d'ansible compatible avec leur
+    # Python (includes/config/python-requirements.txt) : chaque tranche est testée.
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
-          python-version: '3.12'
-      - name: Install ansible
-        # Version epinglee : ansible 14 casse l'installation des roles/collections
-        # du job (run 39632808452). Aligner sur la version locale validee.
-        run: pip install 'ansible==11.13.0'
-      - name: Install roles and collections
+          python-version: ${{ matrix.python-version }}
+      - name: Install des dépendances Python des serveurs
+        run: |
+          pip install --upgrade-strategy eager -r includes/config/python-requirements.txt
+          ansible --version
+      - name: Install des rôles (collections fournies avec ansible)
         run: |
           retry() {
             for i in 1 2 3 4 5; do
@@ -80,8 +86,7 @@ jobs:
             done
             return 1
           }
-          retry ansible-galaxy role install kwoodson.yedit
-          retry ansible-galaxy collection install community.general community.docker
+          retry ansible-galaxy role install -r includes/config/ansible-requirements.yml
           test -d "${HOME}/.ansible/roles/kwoodson.yedit"
       - name: ansible-playbook --syntax-check
         run: |
@@ -104,6 +109,23 @@ jobs:
           python3 tests/test_secret_hygiene.py
       - name: Mot de passe des bases applicatives
         run: python3 tests/test_db_password.py
+      - name: Valeurs env transmises à docker_container
+        run: |
+          export ANSIBLE_PLAYBOOK="$(command -v ansible-playbook)"
+          python3 tests/test_ansible_env_types.py
+      - name: Menu Python sans sonde XTGETTCAP
+        run: python3 tests/test_blessed_probe.py
+      - name: Fichier de versions Python cohérent
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from packaging.requirements import Requirement
+          lines = [l for l in Path('includes/config/python-requirements.txt').read_text().splitlines()
+                   if l.strip() and not l.startswith('#')]
+          for line in lines:
+              Requirement(line)
+          print(f"{len(lines)} exigences valides")
+          PY
 
   yaml:
     runs-on: ubuntu-24.04
@@ -150,7 +172,7 @@ jobs:
         run: pip install 'ansible-lint==26.10.1'
       - name: Install roles and collections
         run: |
-          ansible-galaxy role install kwoodson.yedit
+          ansible-galaxy role install -r includes/config/ansible-requirements.yml
           ansible-galaxy collection install community.general community.docker
       - name: ansible-lint
         run: ansible-lint includes/config/playbooks includes/dockerapps/vars/generique.yml

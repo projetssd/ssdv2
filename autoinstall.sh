@@ -26,8 +26,6 @@ ENV_FILE="${CURRENT_HOME}/.config/ssd/env"
 
 STATE_DIR="${SETTINGS_SOURCE}/.agent-state"
 SYSTEM_PREREQS_STAMP="${STATE_DIR}/system-prereqs.ok"
-PYTHON_DEPS_STAMP="${STATE_DIR}/python-deps.ok"
-ANSIBLE_DEPS_STAMP="${STATE_DIR}/ansible-deps.ok"
 DOCKER_RUNTIME_STAMP="${STATE_DIR}/docker-runtime.ok"
 
 export SETTINGS_SOURCE
@@ -165,15 +163,11 @@ ensure_python_runtime() {
 
 	ensure_runtime_context
 
-	if [ ! -f "${PYTHON_DEPS_STAMP}" ]; then
-		log "Installation des paquets Python"
-		python3 -m pip install --disable-pip-version-check --upgrade --force-reinstall pip
-		pip install wheel
-		pip install ansible docker shyaml netaddr dnspython configparser inquirer jsons colorama
-		touch "${PYTHON_DEPS_STAMP}"
-	else
-		log "Paquets Python déjà validés, étape ignorée"
-	fi
+	# Paquets Python et rôles Ansible aux versions de
+	# includes/config/python-requirements.txt et ansible-requirements.yml.
+	# Sans effet si le venv est déjà à jour (empreinte dans le venv).
+	log "Installation / mise à jour des paquets Python et des rôles Ansible"
+	HOME="${CURRENT_HOME}" bash "${SETTINGS_SOURCE}/includes/config/scripts/ensure_python_deps.sh"
 
 	ensure_runtime_context
 }
@@ -194,7 +188,6 @@ EOF
 
 	cat >"${CURRENT_HOME}/.ansible.cfg" <<EOF
 [defaults]
-command_warnings = False
 deprecation_warnings = False
 # Supprime l'avertissement "args template" (docker_container: "{{ docker_info }}")
 # et le risque d'écrasement par des facts. Les playbooks doivent utiliser
@@ -260,14 +253,11 @@ fix_home_permissions() {
 ensure_ansible_deps() {
 	ensure_runtime_context
 
-	if [ ! -f "${ANSIBLE_DEPS_STAMP}" ]; then
-		log "Installation des dépendances Ansible"
-		ansible-galaxy collection install community.general
-		ansible-galaxy install kwoodson.yedit
-		ansible-galaxy role install geerlingguy.docker
-		touch "${ANSIBLE_DEPS_STAMP}"
-	else
-		log "Dépendances Ansible déjà validées, étape ignorée"
+	# Rôles installés par ensure_python_deps.sh (ensure_python_runtime) ; les
+	# collections community.* sont celles fournies avec le paquet ansible.
+	if [ ! -d "${CURRENT_HOME}/.ansible/roles/kwoodson.yedit" ]; then
+		log "Rôle kwoodson.yedit absent : réinstallation des dépendances"
+		HOME="${CURRENT_HOME}" SSDV2_FORCE_DEPS=1 bash "${SETTINGS_SOURCE}/includes/config/scripts/ensure_python_deps.sh"
 	fi
 }
 

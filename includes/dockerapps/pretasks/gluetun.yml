@@ -21,7 +21,7 @@
       OPENVPN_USER: "{{ vpn.openvpn_user | default(omit) }}"
       OPENVPN_PASSWORD: "{{ vpn.openvpn_password | default(omit) }}"
       VPN_ENDPOINT_IP: "{{ vpn.endpoint | default(omit) }}"
-      VPN_ENDPOINT_PORT: "{{ vpn.port | default(omit) }}"
+      VPN_ENDPOINT_PORT: "{{ vpn.port | string if vpn.port is defined else omit }}"
       WIREGUARD_PUBLIC_KEY: "{{ vpn.wireguard_publique | default(omit) }}"
       WIREGUARD_PRIVATE_KEY: "{{ vpn.wireguard_prive | default(omit) }}"
       WIREGUARD_PRESHARED_KEY: "{{ vpn.wireguard_preshared | default(omit) }}"

@@ -1,4 +1,35 @@
-import inquirer, json, subprocess, os, docker, gettext
+import json, subprocess, os, docker, gettext
+
+
+def _disable_terminal_probe():
+    """Empêche blessed (>= 1.31) d'interroger le terminal au démarrage.
+
+    blessed envoie des requêtes XTGETTCAP (DCS +q…) pour découvrir les capacités
+    du terminal. Les terminaux qui ne les interprètent pas affichent leur contenu
+    (« +q544e+q524742… ») devant les menus. On fournit une réponse « non prise
+    en charge » : blessed utilise alors terminfo, comme les versions antérieures.
+    Sans effet sur les versions de blessed qui n'ont pas cette sonde.
+    """
+    try:
+        import inspect
+        import blessed
+        from blessed._capabilities import TermcapResponse
+    except Exception:
+        return
+    original = blessed.Terminal.__init__
+    if "_xtgettcap_data" not in inspect.signature(original).parameters:
+        return
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("_xtgettcap_data", TermcapResponse(supported=False))
+        original(self, *args, **kwargs)
+
+    blessed.Terminal.__init__ = __init__
+
+
+# Avant l'import d'inquirer, qui crée un Terminal dès son chargement.
+_disable_terminal_probe()
+import inquirer  # noqa: E402
 from colorama import Fore, Style, init
 
 settings_source = os.environ['SETTINGS_SOURCE']

@@ -109,7 +109,7 @@
     pg_env:
       ADMIN_USER_EMAIL: "{{ user.mail }}"
       ADMIN_USER_NAME: "{{ user.name }}"
-      ADMIN_USER_PWD: "{{ user.pass }}"
+      ADMIN_USER_PWD: "{{ user.pass | string }}"
       BASE_URL: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
       SECRET_KEY_BASE: "UUz8NoHVhXd3XDyS7MFshvfcWZTeQBWtpnomgJzUt2WvqceQq7kbSGXCLq2AisusGwoQ5ui"
       DATABASE_URL: "postgres://{{ pgrole }}:{{ pgrole }}@db-{{ pgrole }}:5432/{{ pgrole }}"

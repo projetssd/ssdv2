@@ -30,7 +30,7 @@
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/db-{{pgrole}}/init:/docker-entrypoint-initdb.d"
       - '/etc/localtime:/etc/localtime:ro'
     env:
-      MYSQL_ROOT_PASSWORD: "{{user.pass}}"
+      MYSQL_ROOT_PASSWORD: "{{ user.pass | string }}"
       MYSQL_USER: "{{pgrole}}"
       MYSQL_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
       MYSQL_DATABASE: "{{pgrole}}"

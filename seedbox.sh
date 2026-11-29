@@ -230,6 +230,8 @@ if [ $mode_install = "manuel" ]; then
   source "${SETTINGS_SOURCE}/profile.sh"
   export TEXTDOMAIN=ks
   export TEXTDOMAINDIR="${SETTINGS_SOURCE}/i18n"
+  # Dépendances d'abord : les patchs s'exécutent avec les versions à jour.
+  ensure_python_deps || true
   apply_patches
 
   affiche_menu_db

@@ -1,3 +1,27 @@
+29/11/2026 — Dépendances à jour sur tous les serveurs, compatibilité ansible-core 2.19+
+
+- les paquets Python du venv sont épinglés dans
+  `includes/config/python-requirements.txt` : chaque serveur reçoit la dernière
+  version compatible avec son Python (ansible 15 en 3.13, 14 en 3.12, 12 en 3.11…).
+  Le fichier est régénéré par `includes/config/scripts/update_python_requirements.py`.
+- mise à jour automatique du parc : `ensure_python_deps.sh` compare l'empreinte
+  des fichiers de versions et met le venv à jour à l'entrée du menu et avant
+  chaque action WebUI/ssdv2ctl (après un `git pull`). Rien n'est refait tant que
+  les versions ne changent pas ; un échec n'empêche pas l'action.
+- les collections community.general/community.docker utilisées sont celles du
+  paquet ansible : une copie plus ancienne dans `~/.ansible/collections`, qui
+  les masquait, est déplacée dans `~/.ansible/collections-remplacees`.
+- installation de rutorrent, rutorrent_2, filebot, rtorrentvpn, wireguard
+  réparée avec ansible-core >= 2.19 (« Non-string value found for env option.
+  Key: UID ») : les valeurs `env` du déploiement générique sont converties en
+  chaînes ; `| string` sur `user.pass` et `vpn.port` dans les appels directs.
+- menu Python : plus de « +q544e+q524742… » affiché sur les terminaux qui
+  n'interprètent pas les requêtes XTGETTCAP de blessed >= 1.31.
+- `traefik_labels_enabled` / `docker_deploy_enabled` acceptent `"false"` entre
+  guillemets dans un fichier vars personnalisé.
+- CI : matrice Python 3.11/3.12/3.13 installée depuis les mêmes fichiers que
+  les serveurs ; nouveaux tests (types env, sonde terminal, mise à jour du venv).
+
 28/11/2026 — StreamFusion : workers alignés sur l'image de stream-fusion
 
 - `taskiq-worker` et `taskiq-scheduler` utilisent désormais `{{ image }}` et

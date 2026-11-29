@@ -112,7 +112,7 @@
            -H, "Content-Type: application/json", --data-binary, "@-", "http://localhost:8080/api/v1/auth/setup"]
     # Les identifiants passent par l'entrée standard, jamais par la ligne de commande.
     stdin: >-
-      {{ {'username': user.name, 'password': user.pass, 'email': user.mail | default('', true),
+      {{ {'username': user.name, 'password': user.pass | string, 'email': user.mail | default('', true),
           'create_default_profile': true, 'default_profile_name': user.name} | to_json }}
   register: silo_setup
   changed_when: silo_setup.stdout == '201'
