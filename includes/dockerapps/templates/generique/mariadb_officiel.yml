@@ -16,6 +16,7 @@
   delay: 15
 
 - name: 'Deploying db-{{pgrole}}'
+  no_log: true
   docker_container:
     keep_volumes: false
     labels:
@@ -31,7 +32,7 @@
     env:
       MYSQL_ROOT_PASSWORD: "{{user.pass}}"
       MYSQL_USER: "{{pgrole}}"
-      MYSQL_PASSWORD: "{{pgrole}}"
+      MYSQL_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
       MYSQL_DATABASE: "{{pgrole}}"
       PUID: "{{ lookup('env','MYUID') }}"
       PGID: "{{ lookup('env','MYGID') }}"

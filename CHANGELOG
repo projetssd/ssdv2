@@ -1,3 +1,11 @@
+28/11/2026 — StreamFusion : workers alignés sur l'image de stream-fusion
+
+- `taskiq-worker` et `taskiq-scheduler` utilisent désormais `{{ image }}` et
+  `pull_image` comme le conteneur principal (ils restaient sur
+  `laster13/stream-fusion-reborn:latest`, d'où des versions incohérentes et
+  des migrations Alembic refusées avec une image personnalisée).
+- test de non-régression sur l'image et le pull des deux workers.
+
 23/11/2026 — Changement de domaine sans réinstallation
 
 - `Changement de Domaine` ne supprime plus tous les conteneurs et ne réinstalle
@@ -54,6 +62,274 @@
   `error.html`) copiées dans `/etc/oauth2_proxy/templates` et activées par
   `--custom-templates-dir`.
 - documentation `docs/oauth2-proxy.md`.
+
+10/11/2026 — Mots de passe de base : génération pour les nouvelles installations
+
+- nouvelles installations des applications dont la base est créée par les
+  templates `mariadb`/`postgresql` : mot de passe généré une fois et conservé
+  dans `.../<app>/db_password` (`0600`) ; `wordpress`, `mattermost` et `ttrss`
+  utilisent la même valeur côté application et côté base.
+- installations existantes : comportement inchangé (`{{ pgrole }}`) tant que le
+  fichier de secret est absent ; une réinstallation relit la valeur persistante.
+- les applications qui initialisent leur base dans une pretask conservent
+  `{{ pgrole }}` : la détection générique ne peut pas s'appliquer avant leur
+  initialisation. Documenté comme écart assumé, migration à prévoir séparément.
+- Coolify : clé SSH ajoutée de façon idempotente (bloc marqué) et retirée en
+  suppression complète ; les trois étapes manuelles (guacamole, pterodactyl,
+  rtorrentvpn) sont documentées comme telles.
+- Vérifié sur serveur : wordpress et ttrss (MariaDB et PostgreSQL) —
+  mot de passe généré, authentification base OK, valeur identique après
+  réinstallation.
+- audit : `FIXEDSECRET` 26 → 0 (dont 20 écarts assumés), `KEYCLEAN` 0,
+  `MANUALSTEP` documentés. **0 constat restant.**
+
+10/11/2026 — EspoCRM : disposition de volumes officielle
+
+- l'image EspoCRM refuse désormais un montage direct de `/var/www/html` et
+  exige `custom`, `data` et `client/custom`. Les trois conteneurs (application,
+  daemon, websocket) utilisent ces trois volumes.
+- validation serveur : installation complète, page de connexion accessible
+  (401 sans identifiant, 200 avec), `data/config.php` conservé après
+  réinstallation.
+- migration des anciennes installations : déplacer `custom/`, `data/` et
+  `client/custom` de l'ancien dossier vers les nouveaux sous-dossiers avant
+  réinstallation.
+
+10/11/2026 — Données hors dossier applicatif : suppressions ciblées et partages documentés
+
+- `streamfusion` : `streamfusion-secrets` supprimé en suppression complète.
+- `stremthru` : dossiers `stremthru-postgres` et `stremthru-redis` supprimés en
+  suppression complète (nouvelle branche de suppression).
+- `webui` : la branche de nettoyage couvre désormais l'identifiant `webui`, donc
+  `projet-ssd` est bien retiré.
+- partages volontaires documentés comme écarts assumés : `decypharrseed`,
+  `jfago`, `symlink`, `tautulli`, `transmissionvpn`, `wireguardui`.
+- audit : `ORPHANDATA` 3 → 0, `ORPHANROOT` 7 → 0 (assumés) ; 30 occurrences.
+
+10/11/2026 — Secrets persistants : plus de régénération à chaque réinstallation
+
+- `aiostreams`, `firefoxsyncserver`, `coolify` : secrets générés une seule fois
+  dans des fichiers `0600` puis relus. Le `.env` de Coolify reste stable.
+- `authelia` : `jwt_secret`, `session.secret` et `storage.encryption_key` sont
+  importés depuis `configuration.yml` au premier passage puis conservés ;
+  une réinstallation ne casse plus les sessions ni les secrets chiffrés.
+- `immich` : mot de passe PostgreSQL persistant ; sur une base existante sans
+  fichier de secret, `ALTER USER` aligne la base sur la nouvelle valeur.
+- Vérifié sur serveur : aiostreams, authelia et firefoxsyncserver conservent
+  leurs secrets après réinstallation (`0600`, absents des journaux).
+- audit : `ROTATESECRET` 5 → 0, plus aucune application P1.
+
+10/11/2026 — Ménage : hooks dupliqués, options ignorées, fichiers internes
+
+- `rutorrent` et `seasonarr` ne déclarent plus leur pretask homonyme : elle était
+  chargée automatiquement puis une seconde fois explicitement.
+- `alfred` : `hostname` déplacé sous `specific_docker_info` (transmis au
+  conteneur). `grabb2rss` : `healthcheck` et `restart_policy` déplacés sous
+  `specific_docker_info`.
+- audit : les fichiers volontairement internes (`exemple`, `generique`,
+  `gluetun`, `traefik`) restent listés dans le rapport mais ne sont plus
+  comptés comme écarts de catalogue.
+
+10/11/2026 — Permissions : fin des 0777 et des secrets en lecture globale
+
+- dossiers applicatifs en `0775` au lieu de `0777` pour `baikal`, `filebrowser`,
+  `guacamole`, `metube`, `decypharrseed` ; `mattermost` n'est plus rendu
+  récursivement accessible à tous (`u+rwX,g+rwX`).
+- fichiers de secrets en `0600` : `authelia` (`configuration.yml`,
+  `users.yml`) et `homarr` (clé générée avec `umask 077` + mode explicite).
+- `navidrome` : le sous-dossier `config` est créé en pretask avec
+  `MYUID:MYGID`, évitant un montage créé en root.
+- audit : `WORLDWRITE`, `SECRETFILEMODE` et `SUBDIRUID` à 0.
+
+10/11/2026 — Applications : corrections fonctionnelles (webdav, mattermost, etc.)
+
+- `webdav` : le conteneur redémarrait faute de `SERVER_NAME` (Apache). Router
+  borné au Host, TLS + `chain-basic-auth@file`, `GID` corrigé. Vérifié sur
+  serveur : 401 sans identifiants, 200 en `GET`, 207 en `PROPFIND`.
+- `mattermost` : la base `db-mattermost` est désormais déployée par la posttask
+  `postgresql` (le DSN pointait vers un conteneur inexistant). L'image
+  officielle reste amd64 uniquement : elle ne démarre pas sur un hôte arm64.
+- `pterodactyl` : DNS `wings` conditionné à Cloudflare, router `wings-rtr`
+  corrigé.
+- `immich` : branche de suppression désormais atteignable, `immich-app` et
+  le volume `model-cache` protégés par `DELETE=1`.
+- `nextcloud` : `turnserver.conf` écrit sous le même chemin que le volume.
+- `emdash` : `pull_image: false` pour l'image locale.
+- audit : `HOSTLESSAUTH`, `WRONGROUTER`, `CFUNCONDITIONAL`, `GID`,
+  `MISSINGDEP`, `LOCALPULL` à 0.
+
+10/11/2026 — Ports Web hôte et variables mortes
+
+- ports Web publiés sur l'hôte retirés pour `decypharr`, `emby`, `frenchio`,
+  `grabb2rss`, `huntarr`, `radarr`, `seerrcatalog`, `sonarr` et `syncthing`
+  (seul `8384` retiré ; `22000`/`21027` conservés). L'accès reste via Traefik et
+  l'authentification n'est plus contournable par l'IP du serveur.
+- `intport` retiré des applications à labels spécifiques ou sans interface Web
+  (`bitwarden`, `coolify`, `espocrm`, `minecraft`, `ssdv2-relay`,
+  `streamfusion`, `warp`, `webdav`) : la valeur n'était pas consommée.
+- audit : `WEBHOSTPORT` et `INTIGNORED` passent à 0 ; le point WebDAV devient
+  une question de vérification du port réel de l'image.
+
+10/11/2026 — Réseaux applicatifs nettoyés et fuseau par défaut
+
+- les réseaux `<app>-net` créés par les templates mariadb/postgresql/redis sont
+  supprimés après la disparition des conteneurs, uniquement s'ils sont vides ;
+  sinon ils sont conservés avec un message explicite. Même traitement pour
+  `bw-net` (bitwarden), `meet.jitsi` (jitsi), `mattermost-net` et
+  `sismicsreader-net`. Ferme les 37 constats `NETWORKCLEAN`.
+- `TZ: Europe/Paris` est fourni par défaut dans `docker_info` ; une application
+  peut toujours le surcharger dans `pg_env`. Ferme les 32 constats `TZ`.
+- audit : les deux règles tiennent compte du défaut générique et du nettoyage
+  réseau mutualisé.
+
+10/11/2026 — Correctifs d'intégration : EspoCRM, Coolify et doublons YAML
+
+- `espocrm` et `coolify` référençaient `check.stat.exists`, variable jamais
+  définie : l'installation échouait avant même de créer le conteneur. Remplacé
+  par `auth_enabled`, comme les autres applications.
+- clés `no_log` dupliquées retirées (`sftorznab`, `stremio_base`) : plus
+  d'avertissement YAML au déploiement.
+- reste ouvert : l'image EspoCRM actuelle refuse le montage `/var/www/html`
+  (nouvelle disposition de volumes requise) ; l'intégration devra être adaptée
+  séparément.
+
+10/11/2026 — DNS Cloudflare : enregistrement créé aussi pour les labels spécifiques
+
+- la création de l'enregistrement Cloudflare était conditionnée à
+  `traefik_labels_enabled` uniquement. Une application qui fournit ses propres
+  labels (`specific_docker_info.labels`, cas `streamfusion`) n'obtenait donc
+  aucun enregistrement DNS : le sous-domaine ne résolvait plus après une
+  réinstallation.
+- `dns_required` est calculé avant l'appel Cloudflare et sert de condition aux
+  deux parcours (Cloudflare actif, ou création manuelle). Aucun autre
+  changement de routage.
+
+10/11/2026 — Déploiement générique : paramètres sensibles masqués par défaut
+
+- les quatre tâches du déploiement (`Prepare docker info`, `Add specific docker
+  info`, `Normalize security_opts`, `Deploy container`) passent de
+  `docker_no_log: false` par défaut à **masqué par défaut**. `~/.ansible.cfg`
+  définit un `log_path` persistant : les `pg_env` de toutes les applications
+  y étaient recopiés en clair, y compris sans verbosité.
+- l'ancien comportement reste disponible explicitement avec
+  `docker_no_log: false` dans les variables d'une application ; `ssdv2proxy` et
+  `ssdv2-relay`, qui l'activaient déjà, sont inchangés.
+- les hooks qui redéploient le conteneur (`docker_container: "{{ docker_info }}"`)
+  sont masqués à leur tour : navidrome, metube, rutorrentcm, rtorrentvpn,
+  rflood, mariadb_restart, baikal, plexautolanguages, emby, filebrowser,
+  sabnzbd et mattermost. Sans cela la valeur restait dans les journaux malgré
+  le nouveau défaut.
+- `tests/test_relay_proxy.py` vérifie les trois cas (défaut masqué, opt-out
+  explicite, opt-in) sur une valeur fictive, y compris lorsque la tâche échoue,
+  et contrôle que tous les hooks réutilisant `docker_info` sont masqués.
+- limite documentée et testée, versions par versions : sur les deux versions
+  mesurées (`ansible-core 2.18.20` en CI, `2.21.0` en local), le résultat de
+  tâche est censuré. En 2.21.0 uniquement, un bandeau `[ERROR]` reprend le
+  message d'échec du module et exposerait un secret que le module y écrirait.
+  Aucune conclusion n'est tirée pour les autres versions. Détail, commandes et
+  canaux dans `docs/ansible-no-log.md`.
+
+10/11/2026 — Secrets : plus aucune valeur dans les journaux d'installation
+
+- invites secrètes : `echo: no` et `no_log: true` sur toutes les `pause`
+  marquées `"secret": true` (`ygege`, `transmissionvpn`, `seerrcatalog`,
+  `decypharrseed`, `nzbdav`, `trakt`, `tmdb`, claim Plex). `echo: "yes"` sur un
+  mot de passe affichait la saisie au terminal et dans la transcription.
+- 39 tâches de hooks (`set_fact`, `docker_container`, `shell`) masquées : elles
+  exposaient des mots de passe de base, jetons et clés dans le résultat de tâche,
+  y compris via les templates `mariadb`, `mariadb_officiel` et `postgresql`.
+- les secrets réels ne sont plus affichés par `debug` (`appkey`, `immich`). Les
+  jetons de premier démarrage (`ssdv2webui`, `symlink`) et la clé d'API
+  `mediaflowproxy` restent accessibles, mais par un fichier en 0600 dont le
+  chemin est indiqué : plus de valeur secrète dans la sortie ni dans les
+  journaux.
+- tâches `uri`, `command` et `shell` porteuses de secrets également masquées :
+  authentification et jetons de `beszel`, génération de secrets `authelia`,
+  `jitsi` et `nextcloud`, écritures de coffre `appkey`, `trakt`, `seasonarr`,
+  en-tête `X-Plex-Token`, `--client-secret` d'oauth2-proxy, broker
+  `sftorznab` et worker `streamfusion`.
+- `ygege` : `config.json` passe en 0600 et la sérialisation JSON utilise
+  `to_nice_json` (une saisie avec guillemet ou antislash ne casse plus le fichier).
+- nouveau `tests/test_secret_hygiene.py` : contrat sur toutes les invites et
+  `debug`, plus deux exécutions Ansible réelles (`-vv`) qui vérifient qu'un
+  secret fictif n'apparaît nulle part, qu'une réinstallation conserve le secret
+  et que le fichier de restitution est en 0600 même s'il a été créé en 0644.
+
+10/11/2026 — Suppression : la réinstallation ne doit plus effacer les données
+
+- une suppression partielle (`suppression_appli <app> 0`, utilisée par
+  « réinitialiser » et réinstaller) conserve désormais les données pour
+  `paperless`, `espocrm`, `nextcloud` (`coturn`), `jitsi`, `zurg`,
+  `jellygrail` et `piped`. Ces branches legacy faisaient un `rm -rf` sans
+  tester `DELETE`, alors que l'interface annonce « les volumes ne seront pas
+  supprimés ».
+- `jellygrail` démonte toujours le point FUSE (un montage mort bloque la
+  réinstallation) mais ne supprime les fichiers qu'en suppression complète.
+- la suppression de StreamFusion ne retire plus le conteneur `warp`, qui est
+  déployé par `sftorznab` et `stremthru` : il coupait le proxy des autres
+  applications.
+- `sffs` conserve son cache TMDB et documente le retrait volontaire de
+  `sffs-secrets` (lié à la clé d'API supprimée, régénéré à l'installation).
+- une ressource n'est supprimée que si sa **propriété exclusive** est établie :
+  convention `<app>`/`db-<app>`/`redis-<app>`/`memcached-<app>`, déclaration par
+  les hooks de l'application, ou présence dans son registre — et dans aucun
+  registre ni déclaration tiers. La convention de nommage est un indice, pas une
+  preuve : elle ne dispense pas de vérifier les autres applications. Le statut
+  en base n'est plus utilisé : une application arrêtée, en échec, en
+  réinstallation ou absente de la base protège toujours ses ressources.
+- sinon la ressource est **conservée** avec un message non sensible expliquant
+  pourquoi (`Ressource conservée (<app>) : conteneur|dossier|volume <nom> —
+  propriété non établie`). Cela couvre les installations anciennes sans
+  registre et les piles partagées (`sftorznab`/`streamfusion`).
+- dossiers persistants : suppression seulement si le chemin est sous
+  `.../<app>` ou référencé uniquement par l'application ; un dossier référencé
+  par une autre application est conservé.
+- corrections issues d'un essai réel : le registre propre est mis en cache avant
+  d'être supprimé (sinon les branches legacy perdaient la preuve de propriété) ;
+  les messages de conservation passent sur stderr (un nom conservé était repris
+  par `xargs docker rm`) ; les déclarations d'applications non installées ou de
+  fichiers non référencés ne bloquent plus une suppression.
+- volumes : un volume présent dans le registre d'une autre application n'est
+  jamais retiré, même en suppression complète.
+- réseaux : aucun code ne supprime de réseau dans `suppression_appli` ; les
+  réseaux `<app>-net` restent donc non nettoyés (constat `NETWORKCLEAN`, lot
+  séparé). Aucun réseau partagé ne peut être retiré aujourd'hui.
+- nouveau `tests/bats/suppression.bats` : 18 cas avec `docker`, `sudo`,
+  Ansible et SQLite simulés ; registre absent, application dépendante sans
+  statut, partage dans les deux sens, dernier utilisateur, ressource inconnue,
+  dossier et volume partagés.
+- `tests/manual/suppression-e2e.sh` : essai de bout en bout sur un démon Docker
+  jetable (installation, réinstallation, suppression partagée). Refuse
+  explicitement `unix:///var/run/docker.sock`. **Non exécuté** faute de démon
+  isolé sur la machine de développement.
+- `pretasks/streamfusion.yml` : clé `no_log` dupliquée retirée (avertissement
+  Ansible au déploiement).
+
+10/11/2026 — Audit : moteur de conformité des applications au contrat `add-app`
+
+- nouveau `scripts/audit/apps_alignment.py` : audit statique en lecture seule du
+  catalogue, des variables, des hooks et de la suppression ; rapport Markdown,
+  matrice CSV, JSON et backlog priorisé dans `docs/audits/` (ignoré par Git).
+- neuf axes contrôlés (catalogue, déploiement, assistance, secrets, Traefik,
+  persistance, permissions, cycle de vie, minimalisme) avec, pour chaque
+  famille, déclencheur, impact et niveau de certitude.
+- les suppressions croisées ne sont plus déduites d'un nom de dossier : la
+  propriété est prouvée par le montage du volume ou la création du conteneur.
+  Les constats périmés d'une autre branche sont marqués `stale_curated` et les
+  écarts assumés sont déclarés et justifiés.
+- tests dédiés (`tests/test_apps_alignment.py`, 15 cas, fixture sans Docker) et
+  exécution en CI. Aucune application n'est modifiée par ce lot.
+
+10/11/2026 — Stremio : fichier de tâches YAML réparé et exclusion CI retirée
+
+- `includes/dockerapps/pretasks/stremio/stremio_base.yml` avait un guillemet non
+  fermé (`MEILI_MASTER_KEY`) : le fichier n'était pas du Jinja non parsable,
+  contrairement au commentaire du job `yaml` qui l'excluait du contrôle.
+- l'exclusion est retirée : les 369 fichiers YAML de `includes/dockerapps` sont
+  désormais validés en CI, et le fichier réparé reste explicitement vérifié.
+- aucun changement d'exécution : le fichier et `postgres_setup.yml` ne sont
+  référencés par aucun hook. Leur suppression éventuelle fera l'objet d'un
+  nettoyage séparé.
 
 06/11/2026 — CrowdSec : exclusion des applis indépendante de l'IP
 

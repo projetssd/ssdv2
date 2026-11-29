@@ -70,6 +70,7 @@
     - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/coturn"
 
 - name: 'SECRET'
+  no_log: true
   shell: |
     openssl rand -hex 16
   register: secret
@@ -82,7 +83,7 @@
 - name: Import default config
   template:
     src: "{{ settings.source }}/includes/dockerapps/templates/{{pgrole}}/turnserver.conf.j2"
-    dest: "{{ settings.storage }}/docker/{{user.name}}/coturn/turnserver.conf"
+    dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/coturn/turnserver.conf"
     force: yes
 
 - name: Create and start coturn container
@@ -121,6 +122,7 @@
       traefik.http.services.collabora-svc.loadbalancer.server.port: '9980'
 
 - name: Create and start Collabora container
+  no_log: true
   docker_container:
     name: collabora
     image: 'collabora/code'

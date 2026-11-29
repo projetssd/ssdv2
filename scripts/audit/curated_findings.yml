@@ -1,0 +1,239 @@
+# Constats relus manuellement, complémentaires aux contrôles structurels.
+#
+# Trois sections :
+#   findings      constats confirmés après relecture (résolus par `needle`)
+#   checks        points à vérifier, sans conclusion automatique
+#   acknowledged  écarts volontaires, justifiés, exclus des compteurs
+#
+# Une entrée `findings` dont le `needle` disparaît du fichier `path` est signalée
+# comme obsolète dans apps-alignment.json (clé `stale_curated`) au lieu d'être
+# comptée : un audit sur une autre branche n'hérite pas de constats périmés.
+#
+# Les familles purement structurelles (GENLOG, FIXEDSECRET, PROMPTECHO, TZ,
+# NETWORKCLEAN, PARTIALDELETE, CROSSAPPDELETE, WEBHOSTPORT, ...) sont calculées
+# par le script et ne doivent pas être dupliquées ici.
+
+findings:
+- app: rtorrentvpn
+  code: MANUALSTEP
+  axis: assistance
+  severity: P2
+  path: includes/dockerapps/posttasks/rtorrentvpn.yml
+  needle: Transférer maintenant
+  detail: Import VPN demandé via FTP/SSH, sans assistant de transfert ni génération automatisée
+- app: pterodactyl
+  code: MANUALSTEP
+  axis: assistance
+  severity: P2
+  path: includes/dockerapps/posttasks/pterodactyl.yml
+  needle: php artisan p:user:mak
+  detail: Création du compte administrateur laissée à une commande docker exec manuelle
+- app: guacamole
+  code: MANUALSTEP
+  axis: assistance
+  severity: P2
+  path: includes/dockerapps/posttasks/guacamole.yml
+  needle: initialisée manuellement
+  detail: En cas d'échec du schéma, poursuite avec demande d'initialisation manuelle plutôt qu'assistance ou échec exploitable
+checks:
+- app: plexautolanguages
+  axis: traefik
+  path: includes/dockerapps/vars/plexautolanguages.yml
+  needle: 'intport: ''80'''
+  detail: Vérifier que cet addon Plex fournit une interface HTTP sur 80 ; sinon désactiver les labels génériques
+- app: kasm
+  axis: traefik
+  path: includes/dockerapps/vars/kasm.yml
+  needle: 'intport: ''443'''
+  detail: Port 443 sans schéma HTTPS explicite du service générique ; vérifier le protocole écouté par l’image
+- app: yourls
+  axis: traefik
+  path: includes/dockerapps/vars/yourls.yml
+  needle: 'intport: ''8080'''
+  detail: Vérifier le port HTTP 8080 de l’image yourls non épinglée
+- app: qflood
+  axis: traefik
+  path: includes/dockerapps/vars/qflood.yml
+  needle: '''3000:3000'''
+  detail: Un second port 3000 est publié avec intport 8080 ; qualifier les deux interfaces avant de décider du routage
+- app: webdav
+  axis: traefik
+  path: includes/dockerapps/vars/webdav.yml
+  needle: 'loadbalancer.server.port:'
+  detail: Confirmer le port effectif 80 ou 8080 et le comportement TLS
+- app: paperless
+  axis: persistance
+  path: includes/dockerapps/vars/paperless.yml
+  needle: /usr/src/paperless/consume
+  detail: data, media, export et consume montent le même dossier hôte ; confirmer les effets sur l’import et séparer les données par fonction
+- app: vikunja
+  axis: persistance
+  path: includes/dockerapps/pretasks/vikunja.yml
+  needle: /var/lib/postgresql"
+  detail: 'Vérifier le répertoire de données effectif de postgres:16-alpine : le bind cible le parent /var/lib/postgresql'
+- app: sismicsreader
+  axis: persistance
+  path: includes/dockerapps/templates/generique/hsqldb.yml
+  needle: 'image:'
+  detail: Vérifier l’image HSQLDB et ses répertoires persistants avant de certifier la réinitialisation
+- app: ssdv2-relay
+  axis: assistance
+  path: includes/dockerapps/pretasks/ssdv2-relay.yml
+  needle: Worker Cloudflare reste déployé manuellement
+  detail: 'Worker externe déployé manuellement : documenter cette frontière d’automatisation et vérifier si une automatisation avec les accès SSDV2 est possible'
+- app: streamfusion
+  axis: assistance
+  path: includes/dockerapps/pretasks/streamfusion.yml
+  needle: Entre ta ADMIN_KEY
+  detail: Clé ADMIN interne demandée alors que les autres secrets sont générés ; confirmer la nécessité d’un choix utilisateur ou générer une valeur persistante
+- app: seerrcatalog
+  axis: assistance
+  path: includes/dockerapps/pretasks/seerrcatalog.yml
+  needle: Entrez une clé de votre choix
+  detail: Clé interne demandée à l’utilisateur ; confirmer si une génération persistante suffit
+- app: webdav
+  axis: traefik
+  path: includes/dockerapps/vars/webdav.yml
+  needle: 'loadbalancer.server.port:'
+  detail: 'Le service Traefik pointe 8080 : confirmer le port réellement écouté par l''image webdav'
+acknowledged:
+- app: sffs
+  code: PARTIALDELETE
+  target: sffs-secrets
+  reason: 'Retrait documenté dans functions.sh : les secrets sffs contiennent la configuration StreamFusion liée à la clé d''API supprimée juste avant, et une réinstallation les régénère. Le cache persistant sffs-cache reste, lui, protégé par DELETE=1.'
+- app: airdcpp
+  code: DEBUGSECRET
+  target: dpasswd
+  reason: 'Identifiants de démonstration fournis par l''image et affichés pour le premier accès : ils ne protègent aucune donnée utilisateur et l''utilisateur doit les voir. À remplacer par un compte personnel.'
+- app: bookstack
+  code: DEBUGSECRET
+  target: dpasswd
+  reason: 'Identifiants de démonstration fournis par l''image et affichés pour le premier accès : ils ne protègent aucune donnée utilisateur et l''utilisateur doit les voir. À remplacer par un compte personnel.'
+- app: mealie
+  code: DEBUGSECRET
+  target: dpasswd
+  reason: 'Identifiants de démonstration fournis par l''image et affichés pour le premier accès : ils ne protègent aucune donnée utilisateur et l''utilisateur doit les voir. À remplacer par un compte personnel.'
+- app: ttrss
+  code: DEBUGSECRET
+  target: dpasswd
+  reason: 'Identifiants de démonstration fournis par l''image et affichés pour le premier accès : ils ne protègent aucune donnée utilisateur et l''utilisateur doit les voir. À remplacer par un compte personnel.'
+- app: decypharrseed
+  code: ORPHANROOT
+  target: « decypharr »
+  reason: 'Réutilise volontairement la configuration et les données de Decypharr : c''est la version « seed » du même service.'
+- app: jfago
+  code: ORPHANROOT
+  target: « jellyfin »
+  reason: Lit la configuration de Jellyfin pour gérer les invitations ; le dossier appartient à Jellyfin.
+- app: symlink
+  code: ORPHANROOT
+  target: « radarr »
+  reason: Accès en lecture aux configuration/bibliothèques Radarr nécessaire à la création des liens.
+- app: symlink
+  code: ORPHANROOT
+  target: « sonarr »
+  reason: Accès en lecture aux configuration/bibliothèques Sonarr nécessaire à la création des liens.
+- app: tautulli
+  code: ORPHANROOT
+  target: « plex »
+  reason: Lit les journaux Plex (montage en lecture seule), ressource de l'application Plex.
+- app: transmissionvpn
+  code: ORPHANROOT
+  target: « transmission »
+  reason: Partage volontairement les données et la configuration de Transmission.
+- app: wireguardui
+  code: ORPHANROOT
+  target: « wireguard »
+  reason: Partage la configuration WireGuard gérée par l'application wireguard.
+- app: baserow
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: bookstack
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: chevereto
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: cypht
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: espocrm
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: grist
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: guacamole
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: kresus
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: librespeed
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: mealie
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: n8nio
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: neko
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: paperless
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: pterodactyl
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: stremthru
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: vikunja
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: vvveb
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: weddingshare
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: yourls
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: zilean
+  code: FIXEDSECRET
+  target: ''
+  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
+- app: guacamole
+  code: MANUALSTEP
+  target: ''
+  reason: 'Étape manuelle assumée : en cas d''échec de l''initialisation du schéma (image amd64), l''utilisateur est guidé pour terminer l''initialisation ; automatiser nécessiterait de gérer les scripts SQL de l''image.'
+- app: pterodactyl
+  code: MANUALSTEP
+  target: ''
+  reason: 'Création du compte administrateur laissée à une commande documentée : l''assistant interactif du panel n''est pas scriptable de façon fiable.'
+- app: rtorrentvpn
+  code: MANUALSTEP
+  target: ''
+  reason: L'import du fichier de configuration VPN reste manuel (FTP/SSH) ; un assistant de transfert est une fonctionnalité distincte.
