@@ -150,7 +150,7 @@
       ansible.builtin.tempfile:
         state: file
       register: tempfile_1
-      when: traefik_labels_enabled
+      when: traefik_labels_enabled | bool
 
     - name: Fill temp file with labels
       ansible.builtin.template:
@@ -158,19 +158,19 @@
         dest: "{{ tempfile_1.path }}"
         mode: "0600"
         force: true
-      when: traefik_labels_enabled
+      when: traefik_labels_enabled | bool
 
     - name: Import traefik labels
       ansible.builtin.include_vars:
         file: "{{ tempfile_1.path }}"
         name: pg_labels
-      when: traefik_labels_enabled
+      when: traefik_labels_enabled | bool
 
     - name: Delete temp file
       ansible.builtin.file:
         path: "{{ tempfile_1.path }}"
         state: absent
-      when: traefik_labels_enabled
+      when: traefik_labels_enabled | bool
 
     # SET DEFAULT intport IF TRAEFIK LABELS DISABLED ##############################
     - name: Set default intport if traefik_labels_enabled is false and intport not defined
@@ -198,27 +198,40 @@
           state: started
           keep_volumes: false
           labels: "{{ pg_labels | default({}) | combine({'ssdv2.app': pgrole}) }}"
-      when: docker_deploy_enabled
+      when: docker_deploy_enabled | bool
 
     - name: Add specific docker info
       no_log: "{{ docker_no_log | default(true) | bool }}"
       ansible.builtin.set_fact:
         docker_info: "{{ docker_info | combine(specific_docker_info, recursive=True) }}"
-      when: docker_deploy_enabled and specific_docker_info is defined
+      when: docker_deploy_enabled | bool and specific_docker_info is defined
 
     - name: Normalize security_opts for docker_container
       no_log: "{{ docker_no_log | default(true) | bool }}"
       ansible.builtin.set_fact:
         docker_info: "{{ docker_info | combine({'security_opts': [docker_info.security_opts]}) }}"
       when:
-        - docker_deploy_enabled
+        - docker_deploy_enabled | bool
         - docker_info.security_opts is defined
         - docker_info.security_opts is string
+
+    # ansible-core >= 2.19 conserve les types natifs : '{{ user.userid }}' reste
+    # un entier (account.yml), que docker_container refuse dans env. Toutes les
+    # valeurs sont converties en chaînes, quelle que soit l'application.
+    - name: Normalize env values to strings for docker_container
+      no_log: "{{ docker_no_log | default(true) | bool }}"
+      ansible.builtin.set_fact:
+        docker_info: >-
+          {{ docker_info | combine({'env': dict(docker_info.env | dict2items | map(attribute='key')
+             | zip(docker_info.env | dict2items | map(attribute='value') | map('string')))}) }}
+      when:
+        - docker_deploy_enabled | bool
+        - docker_info.env is defined
 
     - name: Deploy container {{ pgrole }}
       no_log: "{{ docker_no_log | default(true) | bool }}"
       community.docker.docker_container: "{{ docker_info }}"  # noqa: args[module]
-      when: docker_deploy_enabled
+      when: docker_deploy_enabled | bool
 
     # POST TASKS ###################################################################
 

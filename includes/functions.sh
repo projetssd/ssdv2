@@ -335,11 +335,8 @@ function install_common() {
   temppath=$(ls ${SETTINGS_SOURCE}/venv/lib)
   pythonpath=${SETTINGS_SOURCE}/venv/lib/${temppath}/site-packages
   export PYTHONPATH=${pythonpath}
-  # installation des dépendances, permet de créer les docker network via ansible
-  ansible-galaxy collection install community.general
-  # dépendence permettant de gérer les fichiers yml
-  ansible-galaxy install kwoodson.yedit
-  ansible-galaxy role install geerlingguy.docker
+  # Paquets Python et rôles Ansible (kwoodson.yedit…) : sans effet s'ils sont à jour.
+  ensure_python_deps || true
 
   manage_account_yml settings.storage "${SETTINGS_STORAGE}"
   manage_account_yml settings.source "${SETTINGS_SOURCE}"
@@ -1558,21 +1555,12 @@ function premier_lancement() {
   pythonpath=${SETTINGS_SOURCE}/venv/lib/${temppath}/site-packages
   export PYTHONPATH=${pythonpath}
 
-  ## Constants
-  python3 -m pip install --disable-pip-version-check --upgrade --force-reinstall \
-    pip
-  pip install wheel
-  pip install ansible \
-    python-debian \
-    docker \
-    shyaml \
-    netaddr \
-    dnspython \
-    configparser \
-    inquirer \
-    jsons \
-    colorama \
-    requests
+  # Paquets Python et rôles Ansible (versions : includes/config/python-requirements.txt
+  # et ansible-requirements.yml).
+  if ! ensure_python_deps; then
+    echo "Échec de l'installation des dépendances Python, voir ${SETTINGS_SOURCE}/venv/.ssdv2-deps.log" >&2
+    exit 1
+  fi
 
   ##########################################
   # Pas de configuration existante
@@ -1595,8 +1583,6 @@ EOF
 
   cat <<EOF >~/.ansible.cfg
   [defaults]
-  command_warnings = False
-  callback_whitelist = profile_tasks
   deprecation_warnings=False
   # Les tâches peuvent passer leurs arguments complets en template
   # (docker_container: "{{ docker_info }}"). On désactive l'injection des facts
@@ -2187,6 +2173,13 @@ select name from applications;
 EOF
   sed -i '/traefik/d' $SERVICESPERUSER
   install_services
+}
+
+# Met à jour le venv (paquets Python, rôles Ansible) quand les fichiers de
+# versions ont changé, par exemple après un git pull. Voir
+# includes/config/scripts/ensure_python_deps.sh.
+function ensure_python_deps() {
+  bash "${SETTINGS_SOURCE}/includes/config/scripts/ensure_python_deps.sh"
 }
 
 function apply_patches() {

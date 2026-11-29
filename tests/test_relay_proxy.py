@@ -27,8 +27,10 @@ class ProxyLoggingTest(unittest.TestCase):
 
     def run_deployment(self, tmp, docker_no_log="absent"):
         generic = yaml.safe_load((ROOT / "includes/dockerapps/vars/generique.yml").read_text())[0]
-        start = next(i for i, t in enumerate(generic["tasks"]) if t["name"] == "Prepare docker info")
-        tasks = generic["tasks"][start:start + 4]
+        names = [t.get("name", "") for t in generic["tasks"]]
+        start = names.index("Prepare docker info")
+        end = next(i for i, n in enumerate(names) if n.startswith("Deploy container"))
+        tasks = generic["tasks"][start:end + 1]
         selected = json.loads(json.dumps(tasks))
         deployment = selected[-1]
         del deployment["community.docker.docker_container"]
@@ -324,8 +326,8 @@ class HookRedeployLoggingTest(unittest.TestCase):
 
     def test_no_log_censors_result_and_error_line_depends_on_version(self):
         # Le résultat de tâche est toujours masqué (vérifié sur ansible-core
-        # 2.18.20 et 2.21.0). Le bandeau `[ERROR]` qui reprend le message du
-        # module n'existe qu'en 2.21.0 : il expose un secret que le module
+        # 2.18.20, 2.19.15 et 2.21.6). Le bandeau `[ERROR]` qui reprend le message
+        # du module existe à partir de 2.19 : il expose un secret que le module
         # écrit lui-même. Voir docs/ansible-no-log.md.
         marker = "fixture-module-error-secret-9913"
         task = {
@@ -341,7 +343,7 @@ class HookRedeployLoggingTest(unittest.TestCase):
         self.assertIsNotNone(match, version)
         core = tuple(int(part) for part in match.groups())
         self.assertIn("censored", output)
-        if core >= (2, 21, 0):
+        if core >= (2, 19, 0):
             self.assertIn(marker, output,
                           f"ansible-core {core} : bandeau [ERROR] attendu, secret exposé")
         else:

@@ -9,7 +9,7 @@
 - name: Masquer partiellement le mot de passe à afficher
   ansible.builtin.set_fact:
     stremioaddonproxy_masked_password: >-
-      {{ user.pass[:2] ~ '******' ~ user.pass[-2:] if user.pass | length > 4 else '********' }}
+      {{ (user.pass | string)[:2] ~ '******' ~ (user.pass | string)[-2:] if (user.pass | string) | length > 4 else '********' }}
 
 - name: Afficher les informations de connexion Stremio Addon Proxy
   ansible.builtin.debug:

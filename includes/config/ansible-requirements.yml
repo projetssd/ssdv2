@@ -1,0 +1,14 @@
+---
+# Rôles Ansible installés pour SSDV2 (ansible-galaxy role install -r).
+#
+# Les collections community.general et community.docker ne sont PAS listées :
+# celles fournies avec le paquet ansible (python-requirements.txt) sont
+# toujours compatibles avec son ansible-core. Une copie plus ancienne dans
+# ~/.ansible/collections les masquerait ; ensure_python_deps.sh la retire.
+#
+# Toute modification de ce fichier est appliquée sur chaque serveur au prochain
+# lancement de SSDV2 (ensure_python_deps.sh).
+roles:
+  - name: kwoodson.yedit
+  - name: geerlingguy.docker
+    version: 8.0.1

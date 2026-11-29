@@ -32,7 +32,7 @@
       # /config, sinon la base part dans un volume anonyme (perdue au rm -v).
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/db-{{pgrole}}:/config"
     env:
-      MYSQL_ROOT_PASSWORD: "{{user.pass}}"
+      MYSQL_ROOT_PASSWORD: "{{ user.pass | string }}"
       MYSQL_USER: "{{pgrole}}"
       MYSQL_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
       MYSQL_DATABASE: "{{pgrole}}"

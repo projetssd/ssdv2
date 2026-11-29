@@ -108,7 +108,7 @@
     env:
       PUID: "{{ lookup('env','MYUID') }}"
       PGID: "{{ lookup('env','MYUID') }}"
-      MYSQL_ROOT_PASSWORD: "{{ user.pass }}"
+      MYSQL_ROOT_PASSWORD: "{{ user.pass | string }}"
     restart_policy: unless-stopped
     networks:
       - name: seafile-net
@@ -127,9 +127,9 @@
   set_fact:
     pg_env:
       DB_HOST: "db-seafile"
-      DB_ROOT_PASSWD: "{{ user.pass }}"
+      DB_ROOT_PASSWD: "{{ user.pass | string }}"
       SEAFILE_ADMIN_EMAIL: "{{ user.mail }}"
-      SEAFILE_ADMIN_PASSWORD: "{{ user.pass }}"
+      SEAFILE_ADMIN_PASSWORD: "{{ user.pass | string }}"
       SEAFILE_SERVER_HOSTNAME: "{{ pgrole }}.{{ user.domain }}"
 
 - name: Deploying {{ pgrole }}

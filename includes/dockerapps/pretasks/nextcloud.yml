@@ -131,7 +131,7 @@
       extra_params: '--o:ssl.enable=false --o:ssl.termination=true'
       domain: 'nextcloud\\.{{user.domain}}'
       username: "{{ lookup('env','USER') }}"
-      password: '{{user.pass}}'
+      password: '{{ user.pass | string }}'
       DONT_GEN_SSL_CERT: 'true'
     networks:
       - name: traefik_proxy

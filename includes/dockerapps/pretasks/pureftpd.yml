@@ -17,7 +17,7 @@
       UID: "{{ lookup('env','MYUID') }}"
       GID: "{{ lookup('env','MYGID') }}"
       FTP_USER_NAME: "{{ user.name }}"
-      FTP_USER_PASS: "{{ user.pass }}"
+      FTP_USER_PASS: "{{ user.pass | string }}"
       FTP_USER_HOME: "/home/{{ lookup('env','USER') }}"
     state: started
     restart_policy: unless-stopped
