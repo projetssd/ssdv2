@@ -11,12 +11,19 @@
     state: directory
     mode: "0776"
 
+# Le fichier est monté dans le conteneur (/config/php/php-local.ini) ; l'image
+# peut en changer le propriétaire, d'où become pour pouvoir le réécrire.
 - name: 'Touch php.ini'
+  become: true
   file:
     path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/chevereto-php.ini"
     state: touch
+    owner: "{{ lookup('env','MYUID') }}"
+    group: "{{ lookup('env','MYGID') }}"
+    mode: "0644"
 
 - name: 'Insert php.ini'
+  become: true
   blockinfile:
     path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/chevereto-php.ini"
     block: |

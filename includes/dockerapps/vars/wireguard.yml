@@ -1,7 +1,8 @@
 ---
 pgrole: 'wireguard'
-intport: '7878'
 image: 'ghcr.io/linuxserver/wireguard'
+# Pas d'interface Web : l'image n'expose que le port UDP 51820 (pas de route Traefik).
+traefik_labels_enabled: false
 pg_volumes:
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/config:/config"
   - "/lib/modules:/lib/modules"

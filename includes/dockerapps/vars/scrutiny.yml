@@ -15,5 +15,6 @@ specific_docker_info:
   capabilities:
     - SYS_RAWIO
     - SYS_ADMIN
-  devices:
-    - "/dev/sda"
+  # Disques réellement présents (sda, nvme0n1…), détectés par la pretask :
+  # un nom de disque en dur ferait échouer le démarrage sur un serveur NVMe.
+  devices: "{{ scrutiny_devices | default([]) }}"

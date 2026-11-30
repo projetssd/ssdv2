@@ -104,21 +104,56 @@
   wait_for:
     timeout: 10
 
+# Installation existante : le conteneur prestashop créé par une ancienne version
+# n'a aucun volume (fichiers de la boutique dans le conteneur). Le recréer avec un
+# volume ou de nouvelles variables lui ferait perdre ses fichiers : on le laisse
+# tel quel et on indique la procédure de sauvegarde.
+- name: Inspecter le conteneur prestashop existant
+  ansible.builtin.command:
+    argv:
+      - docker
+      - inspect
+      - --format
+      - "{% raw %}{{range .Mounts}}{{.Type}}:{{.Destination}}{{println}}{{end}}{% endraw %}"
+      - prestashop
+  register: prestashop_mounts
+  failed_when: false
+  changed_when: false
+
+- name: Détecter une installation sans volume
+  ansible.builtin.set_fact:
+    prestashop_legacy: "{{ prestashop_mounts.rc == 0 and 'bind:/var/www/html' not in prestashop_mounts.stdout_lines }}"
+
+- name: Prévenir qu'une installation existante n'est pas modifiée
+  ansible.builtin.debug:
+    msg:
+      - "Le conteneur prestashop existant n'a pas de volume : il est conservé tel quel pour ne rien perdre."
+      - "Sauvegarde des fichiers de la boutique : docker cp prestashop:/var/www/html ~/prestashop-html-sauvegarde"
+      - "La base de données (db-prestashop) est, elle, déjà persistante. Ne supprimez pas le conteneur prestashop avant cette sauvegarde."
+  when: prestashop_legacy | bool
+
+- name: Créer le dossier de la boutique (nouvelle installation)
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ user.name }}/prestashop/html"
+    state: directory
+    mode: "0755"
+  when: not (prestashop_legacy | bool)
+
 - name: Setting PG ENV
   set_fact:
     pg_env:
       PS_LANGUAGE: "fr"
-      PS_ENABLE_SSL: "true"
-      PS_DOMAIN: "https://prestashop.{{ user.domain }}"
+      PS_ENABLE_SSL: "1"
+      PS_DOMAIN: "{{ sub.prestashop.prestashop if sub_enabled else 'prestashop' }}.{{ user.domain }}"
 
 - name: Create and start prestashop container
   docker_container:
     name: prestashop
     image: "prestashop/prestashop"
     pull: yes
-    env:
-      PUID: "{{ lookup('env','MYUID') }}"
-      PGID: "{{ lookup('env','MYGID') }}"
+    # Installation existante : ni volume ni variable de plus (pas de recréation).
+    volumes: "{{ omit if (prestashop_legacy | bool) else [settings.storage ~ '/docker/' ~ user.name ~ '/prestashop/html:/var/www/html'] }}"
+    env: "{{ {'PUID': lookup('env','MYUID'), 'PGID': lookup('env','MYGID')} if (prestashop_legacy | bool) else ({'PUID': lookup('env','MYUID'), 'PGID': lookup('env','MYGID')} | combine(pg_env)) }}"
     networks:
       - name: traefik_proxy
       - name: prestashop-net

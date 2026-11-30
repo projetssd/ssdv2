@@ -5,6 +5,8 @@ image: 'lscr.io/linuxserver/bazarr'
 pg_volumes:
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/config:/config:rw"
   - "{{ lookup('env','HOME') }}:{{ lookup('env','HOME') }}"
+  # rshared : suit les (re)montages FUSE Decypharr sous /mnt (comme Sonarr/Radarr).
+  - "/mnt:/mnt:rshared,rw"
   - '/etc/localtime:/etc/localtime:ro'
 pg_env:
   PUID: "{{ lookup('env','MYUID') }}"

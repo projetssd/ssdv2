@@ -1,5 +1,5 @@
 ---
   - name: xmlcheck
     stat:
-      path: "opt/seedbox/docker/{{ lookup('env','USER') }}/{{pgrole}}/config/config.xml"
+      path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/config/config.xml"
     register: xmlcheck

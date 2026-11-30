@@ -1,0 +1,26 @@
+---
+# Scrutiny surveille la santé SMART des disques : ceux qui existent sur ce
+# serveur sont transmis au conteneur (sd*, hd*, nvme*n*), jamais un nom en dur.
+- name: Détecter les disques physiques à surveiller
+  ansible.builtin.shell: |
+    for d in /sys/block/*; do
+      n=$(basename "$d")
+      case "$n" in
+        sd[a-z]|sd[a-z][a-z]|hd[a-z]|nvme[0-9]*n[0-9]*) [ -b "/dev/$n" ] && echo "/dev/$n" ;;
+      esac
+    done
+    exit 0
+  args:
+    executable: /bin/bash
+  register: scrutiny_disks
+  changed_when: false
+
+- name: Mémoriser la liste des disques
+  ansible.builtin.set_fact:
+    # Liste vide si aucun disque n'est détecté.
+    scrutiny_devices: "{{ scrutiny_disks.stdout_lines }}"
+
+- name: Prévenir si aucun disque n'a été détecté
+  ansible.builtin.debug:
+    msg: "Aucun disque physique détecté : Scrutiny démarre sans disque à surveiller."
+  when: scrutiny_devices | length == 0

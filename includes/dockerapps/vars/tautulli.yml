@@ -4,7 +4,7 @@ intport: '8181'
 image: 'lscr.io/linuxserver/tautulli'
 pg_volumes:
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config:/config:rw"
-  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plex/database/Library/Application Support/Plex Media Server/Logs:/logs"
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plex/config/Library/Application Support/Plex Media Server/Logs:/logs"
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/scripts:/scripts:rw"
   - '/etc/localtime:/etc/localtime:ro'
 pg_env:

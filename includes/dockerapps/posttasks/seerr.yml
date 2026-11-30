@@ -2,7 +2,7 @@
   become: true
   ansible.builtin.file:
     path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
-    owner: "1000"
-    group: "1000"
+    owner: "{{ lookup('env','MYUID') }}"
+    group: "{{ lookup('env','MYGID') }}"
     recurse: true
     state: directory

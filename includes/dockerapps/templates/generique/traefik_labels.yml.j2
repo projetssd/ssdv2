@@ -45,6 +45,29 @@ traefik.http.routers.{{pgrole}}-api-rtr.middlewares: 'chain-oauth2-proxy-api@fil
 ## HTTP Services
 traefik.http.services.{{pgrole}}-svc.loadbalancer.server.port: "{{ intport }}"
 
+## Routes supplémentaires (application à plusieurs ports Web) : même hôte, même
+## authentification, chemin et port propres. Voir extra_routes dans vars/ubooquity.yml.
+{% for route in extra_routes | default([]) %}
+{% set route_rule = host_rule ~ ' && PathPrefix(`' ~ route.path ~ '`)' %}
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.entrypoints: 'http,https'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.rule: '{{ route_rule }}{% if oauth2_auth %} && HeaderRegexp(`Accept`, `(?i)text/html`){% endif %}'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.priority: '30'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.tls: 'true'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.tls.certresolver: 'letsencrypt'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.middlewares: '{{ auth_chain }}'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-rtr.service: '{{pgrole}}-{{ route.name }}-svc'
+{% if oauth2_auth %}
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.entrypoints: 'http,https'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.rule: '{{ route_rule }}'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.priority: '25'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.tls: 'true'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.tls.certresolver: 'letsencrypt'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.middlewares: 'chain-oauth2-proxy-api@file'
+traefik.http.routers.{{pgrole}}-{{ route.name }}-api-rtr.service: '{{pgrole}}-{{ route.name }}-svc'
+{% endif %}
+traefik.http.services.{{pgrole}}-{{ route.name }}-svc.loadbalancer.server.port: "{{ route.port }}"
+{% endfor %}
+
 ## Extra labels (application-specific)
 {# AJOUT DES SPECIFIQUES #}
 {% for ligne in extra_labels|list %}
