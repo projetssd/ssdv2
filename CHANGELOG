@@ -30,6 +30,21 @@
   une information utile sur les conteneurs annexes (sockpuppetbrowser,
   browser-chrome).
 - Aucun changement de comportement : seuls des textes affichés sont modifiés.
+30/11/2026 — Applications VPN, yamtrack et alfred : réseau, secret et invites
+
+- jackettvpn et transmissionvpn reçoivent la capacité `NET_ADMIN` requise par
+  leur image VPN (jackettvpn : aussi `/dev/net/tun`), sans mode `privileged`.
+  Les conteneurs sont recréés au prochain lancement de l'application.
+- qbitorrentvpn et rtorrentvpn : `LAN_NETWORK` couvre désormais les réseaux
+  Docker (`172.16.0.0/12`) en plus de `192.168.1.0/24`, pour que Traefik
+  atteigne l'interface Web derrière le VPN.
+- yamtrack : `SECRET` généré une seule fois et conservé dans
+  `~/seedbox/docker/<user>/yamtrack/secret_key` (0600) ; une installation
+  existante garde le SECRET de son conteneur actuel (plus de déconnexion à
+  chaque réinstallation). Redis passe sur un réseau dédié `yamtrack-net`
+  partagé avec l'application.
+- alfred : l'invite ne cite plus Zurg (supprimé) et annonce que l'application
+  démarre en mode simulation (`DRY_RUN=true`) ; emojis retirés du message final.
 
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 

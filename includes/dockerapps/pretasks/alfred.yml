@@ -9,6 +9,12 @@
 - pause:
     prompt: |
       SSDV2_PROMPT {"id": "alfred.torrents_dir", "label": "Chemin TORRENTS_DIR", "kind": "text", "secret": false}
-      Entrez le chemin pour TORRENTS_DIR (ex: /home/ubuntu/seedbox/zurg)
+      Entrez le chemin pour TORRENTS_DIR (dossier des torrents/fichiers sources, ex: /home/ubuntu/torrents)
     echo: yes
   register: torrents_input
+
+- pause:
+    prompt: |
+      SSDV2_PROMPT {"id": "alfred.dry_run_info", "label": "Alfred démarre en mode simulation (DRY_RUN=true)", "kind": "confirm", "secret": false}
+      Alfred est installé en mode simulation (DRY_RUN=true) : il analyse et journalise sans rien supprimer. Pour agir réellement, passez DRY_RUN à "false" après avoir vérifié les journaux. Appuyez sur Entrée pour continuer.
+    echo: yes
