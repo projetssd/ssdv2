@@ -1,3 +1,21 @@
+30/11/2026 — Exposition et authentification : seafile, ports hôte, espocrm, aiostreams
+
+- seafile : l'authentification choisie (ou, à défaut, Authelia/OAuth/basique)
+  est désormais posée sur le routeur réellement utilisé ; elle l'était sur un
+  routeur inexistant, l'application était donc ouverte. Le sous-domaine choisi
+  est pris en compte, et le second routeur sans service ni authentification
+  est supprimé. Les clients de synchronisation devront passer l'authentification
+  Traefik, ou utiliser le choix « aucune ».
+- qflood : l'interface Flood (port 3000) n'est plus publiée que sur 127.0.0.1.
+- immich : le port 2283 n'est plus publié sur le serveur (accès par Traefik).
+- streamfusion : le port 8080 n'est plus publié que sur 127.0.0.1 ; le chemin
+  /admin ne peut plus être joint en direct.
+- espocrm : le routeur WebSocket suit le choix d'authentification de
+  l'application.
+- aiostreams : les informations sensibles (clés d'API) ne sont plus écrites
+  dans les journaux (LOG_SENSITIVE_INFO=false).
+- Appliqué à la réinstallation ou à la recréation de chaque application.
+
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 
 - les bases PostgreSQL (kresus, ttrss, mattermost) utilisaient l'image

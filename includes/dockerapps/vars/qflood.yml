@@ -18,4 +18,5 @@ pg_env:
 # tags spécifiques à ajouter à la construction du docker
 specific_docker_info:
   ports:
-    - '3000:3000'
+    # Interface Flood (3000) : loopback seulement ; l'interface routée par Traefik est celle de qBittorrent (8080).
+    - '127.0.0.1:3000:3000'

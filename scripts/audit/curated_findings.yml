@@ -54,8 +54,8 @@ checks:
 - app: qflood
   axis: traefik
   path: includes/dockerapps/vars/qflood.yml
-  needle: '''3000:3000'''
-  detail: Un second port 3000 est publié avec intport 8080 ; qualifier les deux interfaces avant de décider du routage
+  needle: '''127.0.0.1:3000:3000'''
+  detail: L'interface Flood (3000) n'est plus publiée que sur le loopback ; Traefik route vers qBittorrent (intport 8080). Décider si Flood doit aussi être routé par Traefik avec authentification
 - app: webdav
   axis: traefik
   path: includes/dockerapps/vars/webdav.yml
