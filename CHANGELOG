@@ -1,3 +1,23 @@
+30/11/2026 — Installation et sécurité : cinq correctifs (issue #120)
+
+- lancement en root : `seedbox.sh` refuse désormais dès son démarrage, avant
+  le choix de la langue, le premier lancement, le groupe docker ou `--migrate`
+  (avant, une première installation en root allait jusqu'au bout avant d'être
+  refusée). `--force-root` reste possible.
+- Cloudflare : la réponse `Y` (majuscule) est acceptée comme `y`.
+- Google OAuth2, ajout d'adresses autorisées : le service `oauth` est
+  réellement redéployé (`includes/config/playbooks/oauth.yml`) et le succès
+  n'est affiché que si le déploiement réussit ; un échec s'affiche en clair.
+  Avant, le menu appelait un fichier absent et annonçait toujours un succès.
+- UFW : le port SSH (celui de la session et celui de sshd) est autorisé avant
+  la politique par défaut et l'activation. Les règles sont maintenant
+  appliquées par le dépôt pour toutes les installations ; `conf/ufw.yml` ne
+  sert plus qu'à lister les ports et adresses (les fichiers existants restent
+  lus tels quels).
+- exemples de contournement d'authentification (Sonarr, Radarr, Prowlarr et
+  variantes 4K) : matcher Traefik v3 `Header(...)` au lieu de `Headers(...)`.
+- lien Discord du README : nouvelle invitation https://discord.gg/dytAsH9EAK.
+
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 
 - les bases PostgreSQL (kresus, ttrss, mattermost) utilisaient l'image

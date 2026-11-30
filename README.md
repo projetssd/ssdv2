@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://web.kesurof.workers.dev/documentation/"><img alt="Documentation" src="https://img.shields.io/badge/Documentation-2563EB?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
-  <a href="https://discord.com/invite/ZhWvKVmTuh"><img alt="Communauté Discord" src="https://img.shields.io/badge/Discord-7C3AED?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://discord.gg/dytAsH9EAK"><img alt="Communauté Discord" src="https://img.shields.io/badge/Discord-7C3AED?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="LICENCE.md"><img alt="Licence GPL v3" src="https://img.shields.io/badge/Licence-GPLv3-06B6D4?style=for-the-badge&logo=gnu&logoColor=white"></a>
 </p>
 
@@ -79,7 +79,7 @@ La politique de fonctionnement, la conservation et la commande de suppression de
 
 SSDv2 est un projet open source porté par sa communauté.
 
-- **Échanger et demander de l'aide :** [rejoindre le Discord SSDv2](https://discord.com/invite/ZhWvKVmTuh).
+- **Échanger et demander de l'aide :** [rejoindre le Discord SSDv2](https://discord.gg/dytAsH9EAK).
 - **Signaler un problème ou proposer une amélioration :** [ouvrir une issue](https://github.com/projetssd/ssdv2/issues).
 - **Contribuer au code :** [consulter les pull requests](https://github.com/projetssd/ssdv2/pulls).
 
@@ -99,5 +99,5 @@ Merci à **[JetBrains](https://www.jetbrains.com/)** pour les licences open sour
 <sub>**Important :** SSDv2 est fourni à des fins d'expérimentation. Il appartient à chaque utilisateur de respecter la législation applicable, notamment les droits d'auteur. Pour vos essais, privilégiez les contenus libres de droits ou ceux pour lesquels vous disposez des autorisations nécessaires.</sub>
 
 <p align="center">
-  <sub>SSDv2 · <a href="LICENCE.md">Licence GNU GPL v3</a> · <a href="https://web.kesurof.workers.dev/documentation/">Documentation</a> · <a href="https://discord.com/invite/ZhWvKVmTuh">Discord</a></sub>
+  <sub>SSDv2 · <a href="LICENCE.md">Licence GNU GPL v3</a> · <a href="https://web.kesurof.workers.dev/documentation/">Documentation</a> · <a href="https://discord.gg/dytAsH9EAK">Discord</a></sub>
 </p>

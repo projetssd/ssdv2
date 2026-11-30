@@ -254,8 +254,12 @@ function install_ufw() {
   read -r
   echo -e "${BLUE}### UFW ###${NC}"
   ansible-playbook "${SETTINGS_SOURCE}/includes/config/roles/ufw/tasks/main.yml"
-  ansible-playbook "${SETTINGS_STORAGE}/conf/ufw.yml"
+  # Les règles sont appliquées par le dépôt (ordre sûr : SSH autorisé avant
+  # l'activation) ; ${SETTINGS_STORAGE}/conf/ufw.yml ne fournit que les ports
+  # et adresses (opened_ports, allow_ips).
+  ansible-playbook "${SETTINGS_SOURCE}/includes/config/roles/ufw/tasks/apply.yml"
   checking_errors $?
+  echo -e "${CCYAN}"$(gettext "Garde cette session ouverte et vérifie qu'une nouvelle connexion SSH aboutit dans un second terminal.")"${CEND}"
   echo ""
 }
 
