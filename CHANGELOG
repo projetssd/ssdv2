@@ -1,3 +1,13 @@
+30/11/2026 — Réinstallation bloquée par un port « 8000/tcp/tcp »
+
+- installation ou réinstallation d'une application : les conteneurs dont un
+  port exposé porte un protocole répété (ex. `8000/tcp/tcp`, laissé par une
+  recréation depuis la WebUI ou `ssdv2ctl` avant le 15/11/2026) sont réparés
+  automatiquement avant le déploiement. Avant, Ansible s'arrêtait sur
+  « too many values to unpack (expected 2) » (vu sur `ssdv2webui`). Seuls les
+  conteneurs abîmés de l'application (et ses bases, redis…) sont recréés, à
+  l'identique et sans téléchargement d'image.
+- Stream Fusion utilise désormais la même réparation commune.
 30/11/2026 — Installation et sécurité : cinq correctifs (issue #120)
 
 - lancement en root : `seedbox.sh` refuse désormais dès son démarrage, avant

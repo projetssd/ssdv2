@@ -170,6 +170,21 @@
     # DEPLOY
     ########################################################################
 
+    # Recréations antérieures au 15/11/2026 : clés de ports « 8000/tcp/tcp »
+    # sur lesquelles docker_container plante (« too many values to unpack »).
+    # Seuls les conteneurs abîmés de l'application sont recréés à l'identique.
+    - name: Réparer les ports exposés dupliqués de {{ pgrole }}
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ settings.source }}/includes/config/scripts/repair_duplicated_ports.py"
+          - --app
+          - "{{ pgrole }}"
+          - "{{ pgrole }}"
+      register: pg_port_repair
+      changed_when: (pg_port_repair.stdout | from_json).repaired | length > 0
+      when: docker_deploy_enabled | bool
+
     - name: Prepare docker info
       no_log: "{{ docker_no_log | default(true) | bool }}"
       ansible.builtin.set_fact:
