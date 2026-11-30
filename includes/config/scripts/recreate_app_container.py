@@ -38,7 +38,13 @@ except ImportError:  # pragma: no cover - dépend de l'environnement d'exécutio
 
 
 def _normalize_exposed_ports(ports) -> list[tuple[str, str]]:
-    """Convert inspect keys to SDK tuples, repairing repeated protocol suffixes."""
+    """Convert inspect keys to SDK tuples, repairing repeated protocol suffixes.
+
+    L'ancien bug ajoutait ``/tcp`` à chaque recréation, quel que soit le
+    protocole : ``1900/udp`` devenait ``1900/udp/tcp/tcp``. Le protocole réel
+    est donc le deuxième élément ; les suffixes suivants ne peuvent être que
+    ``tcp`` (ou ce même protocole). ``53/tcp/udp`` reste refusé.
+    """
     normalized = set()
     for value in ports:
         parts = str(value).split("/")
@@ -47,7 +53,7 @@ def _normalize_exposed_ports(ports) -> list[tuple[str, str]]:
         if not port.isdigit() or not 1 <= int(port) <= 65535:
             raise ValueError(f"Invalid exposed port: {value}")
         if protocol not in {"tcp", "udp", "sctp"} or any(
-            suffix != protocol for suffix in parts[2:]
+            suffix not in {protocol, "tcp"} for suffix in parts[2:]
         ):
             raise ValueError(f"Invalid exposed port: {value}")
         normalized.add((port, protocol))
@@ -528,16 +534,32 @@ def has_duplicated_port_suffix(attrs: dict) -> bool:
     return any(str(key).count("/") > 1 for key in [*exposed, *bindings])
 
 
+def _own_container_id() -> str | None:
+    """Préfixe d'ID du conteneur courant (WebUI), ``None`` hors conteneur."""
+    if not Path("/.dockerenv").exists():
+        return None
+    import socket
+
+    return socket.gethostname()
+
+
 def repair_duplicated_ports(
-    client: docker.DockerClient, names: list[str], app: str | None = None
+    client: docker.DockerClient,
+    names: list[str],
+    app: str | None = None,
+    all_containers: bool = False,
 ) -> list[str]:
     """Recrée à l'identique (sans pull) les conteneurs aux ports abîmés.
 
-    Cible les conteneurs nommés et, si ``app`` est donné, ceux qui portent le
-    label ``ssdv2.app=<app>`` (bases, redis… d'une application). Retourne les
-    noms des conteneurs réparés.
+    Cible les conteneurs nommés, ceux qui portent le label ``ssdv2.app=<app>``
+    (bases, redis… d'une application) ou, avec ``all_containers``, tous ceux de
+    l'hôte. Le conteneur qui exécute ce code (WebUI) n'est jamais recréé : il
+    s'arrêterait lui-même en cours de route. Retourne les noms réparés.
     """
     containers = {}
+    if all_containers:
+        for container in client.containers.list(all=True):
+            containers.setdefault(container.name, container)
     for name in names:
         try:
             container = client.containers.get(name)
@@ -547,9 +569,12 @@ def repair_duplicated_ports(
     if app:
         for container in client.containers.list(all=True, filters={"label": f"ssdv2.app={app}"}):
             containers.setdefault(container.name, container)
+    own_id = _own_container_id()
     repaired = []
     for name, container in sorted(containers.items()):
         if not has_duplicated_port_suffix(container.attrs):
+            continue
+        if own_id and str(container.id).startswith(own_id):
             continue
         recreate_container(client, container, pull=False)
         repaired.append(name)
