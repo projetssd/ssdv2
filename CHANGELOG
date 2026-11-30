@@ -17,6 +17,19 @@
 - exemples de contournement d'authentification (Sonarr, Radarr, Prowlarr et
   variantes 4K) : matcher Traefik v3 `Header(...)` au lieu de `Headers(...)`.
 - lien Discord du README : nouvelle invitation https://discord.gg/dytAsH9EAK.
+30/11/2026 — Libellés et messages corrigés (fautes, accents, descriptions)
+
+- Catalogue : fautes corrigées pour bitwarden (« mots de passe »), kuma
+  (« Outil de surveillance »), sonarr (« BitTorrent ») ; la description de
+  sftorznab ne cite plus Meilisearch, qui n'est pas utilisé (PostgreSQL et Redis).
+- Menu « Cache gate decypharr » : accents rétablis et « Sonarr v5+ » écrit de
+  la même façon partout.
+- Invite rtorrentvpn (« votre serveur vpn ») et message pterodactyl : commande
+  `php artisan p:user:make` complétée, nom du fichier de vars cité avec `.yml`.
+- changedetection : le message affiché avant l'installation est remplacé par
+  une information utile sur les conteneurs annexes (sockpuppetbrowser,
+  browser-chrome).
+- Aucun changement de comportement : seuls des textes affichés sont modifiés.
 
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 

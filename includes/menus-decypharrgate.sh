@@ -45,15 +45,15 @@ menu_decypharrgate() {
   printf '%s' "${status}" | jq -r '.gates[]? | "   - \(.name) -> \(.upstream // "inconnu") (\(.health // "?"))"' 2>/dev/null
   echo -e " ${BWHITE}Sonarr v5+ :${CEND}"
   printf '%s' "${status}" | jq -r '.sonarrs[]? | "   - \(.name) \(.version) : \(.client_host) [\(.state)]"' 2>/dev/null
-  echo -e " ${BWHITE}Non concernes :${CEND}"
+  echo -e " ${BWHITE}Non concernés :${CEND}"
   printf '%s' "${status}" | jq -r '.skipped[]? | "   - \(.name) \(.version // "") : \(.reason)"' 2>/dev/null
   echo -e "${CRED}---------------------------------------------------------------${CEND}"
-  echo -e " ${CGREEN}1)${CEND} Installer/mettre a jour les gates manquantes"
-  echo -e " ${CGREEN}2)${CEND} Configurer les Sonarr v5+ eligibles"
+  echo -e " ${CGREEN}1)${CEND} Installer/mettre à jour les gates manquantes"
+  echo -e " ${CGREEN}2)${CEND} Configurer les Sonarr v5+ éligibles"
   echo -e " ${CGREEN}3)${CEND} Restaurer les Sonarr v5+"
   echo -e " ${CGREEN}4)${CEND} Augmenter le cache d'une instance decypharr"
-  echo -e " ${CGREEN}5)${CEND} Desinstaller une gate"
-  echo -e " ${CGREEN}6)${CEND} Aide / questions-reponses"
+  echo -e " ${CGREEN}5)${CEND} Désinstaller une gate"
+  echo -e " ${CGREEN}6)${CEND} Aide / questions-réponses"
   echo -e " ${CGREEN}7)${CEND} Retour"
   echo -e "${CRED}---------------------------------------------------------------${CEND}"
 
@@ -81,12 +81,12 @@ menu_decypharrgate() {
         fi
       done < <(printf '%s' "${status}" | jq -r '.instances[]? | select(.used_by_sonarr == true and .gate == null) | [.name, .upstream] | @tsv' 2>/dev/null)
       if [ "${missing}" -eq 0 ]; then
-        echo -e "${YELLOW}Aucune gate manquante pour les Sonarr v5+ detectes.${NC}"
+        echo -e "${YELLOW}Aucune gate manquante pour les Sonarr v5+ détectés.${NC}"
       fi
       pause
       ;;
     2)
-      if decypharrgate_confirm "decypharrgate.configure_sonarr" "Configurer les Sonarr v5+ eligibles ?" "o"; then
+      if decypharrgate_confirm "decypharrgate.configure_sonarr" "Configurer les Sonarr v5+ éligibles ?" "o"; then
         while IFS= read -r gate; do
           [ -n "${gate}" ] || continue
           echo -e "${BLUE}--- ${gate} ---${NC}"
@@ -109,7 +109,7 @@ menu_decypharrgate() {
       local -a inst_names=() inst_lines=()
       mapfile -t inst_lines < <(printf '%s' "${status}" | jq -r '.instances[]? | "\(.name)\t\(.cache_size // "inconnu")"' 2>/dev/null)
       if [ "${#inst_lines[@]}" -eq 0 ]; then
-        echo -e "${YELLOW}Aucune instance decypharr detectee.${NC}"
+        echo -e "${YELLOW}Aucune instance decypharr détectée.${NC}"
         pause
         return 0
       fi
@@ -120,7 +120,7 @@ menu_decypharrgate() {
         echo -e " ${CGREEN}${i})${CEND} $(printf '%s' "${line}" | cut -f1) (cache: $(printf '%s' "${line}" | cut -f2))"
       done
       printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.cache_choice","label":"Instance decypharr pour le cache","kind":"text","secret":false}' >&2
-      read -rp "Numero ou nom de l'instance : " answer
+      read -rp "Numéro ou nom de l'instance : " answer
       if [[ "${answer}" =~ ^[0-9]+$ ]] && [ "${answer}" -ge 1 ] && [ "${answer}" -le "${#inst_names[@]}" ]; then
         name="${inst_names[$((answer - 1))]}"
       else
@@ -129,7 +129,7 @@ menu_decypharrgate() {
       if [ -n "${name}" ]; then
         python3 "${DECYPHARRGATE_SCRIPT}" increase-cache --upstream "${name}"
       else
-        echo -e "${YELLOW}Aucune instance selectionnee.${NC}"
+        echo -e "${YELLOW}Aucune instance sélectionnée.${NC}"
       fi
       pause
       ;;
@@ -137,13 +137,13 @@ menu_decypharrgate() {
       local -a gate_names=()
       mapfile -t gate_names < <(printf '%s' "${status}" | jq -r '.gates[]? | .name' 2>/dev/null)
       if [ "${#gate_names[@]}" -eq 0 ]; then
-        echo -e "${YELLOW}Aucune gate installee.${NC}"
+        echo -e "${YELLOW}Aucune gate installée.${NC}"
         pause
         return 0
       fi
-      echo -e " ${BWHITE}Gates installees :${CEND}"
+      echo -e " ${BWHITE}Gates installées :${CEND}"
       printf ' %s\n' "${gate_names[@]}"
-      printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.remove_gate","label":"Gate a desinstaller","kind":"text","secret":false}' >&2
+      printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.remove_gate","label":"Gate à désinstaller","kind":"text","secret":false}' >&2
       read -rp "Nom de la gate : " gate
       if [ -z "${gate}" ]; then
         pause
@@ -157,13 +157,13 @@ menu_decypharrgate() {
       local configured
       configured="$(printf '%s' "${status}" | jq -r --arg g "${gate}" '.sonarrs[]? | select(.gate == $g) | .name' 2>/dev/null)"
       if [ -n "${configured}" ]; then
-        echo -e "${YELLOW}Sonarr encore configure(s) sur ${gate} : ${configured}${NC}"
+        echo -e "${YELLOW}Sonarr encore configuré(s) sur ${gate} : ${configured}${NC}"
         echo -e "${YELLOW}Utilisez d'abord l'option 3 (Restaurer).${NC}"
-      elif decypharrgate_confirm "decypharrgate.remove_gate_confirm" "Desinstaller ${gate} ?" "n"; then
+      elif decypharrgate_confirm "decypharrgate.remove_gate_confirm" "Désinstaller ${gate} ?" "n"; then
         suppression_appli "${gate}" 1
         rm -f "${SETTINGS_STORAGE}/conf/${gate}.upstream"
         rm -f "${SETTINGS_STORAGE}/vars/${gate}.yml"
-        echo -e "${CGREEN}Gate ${gate} desinstallee.${NC}"
+        echo -e "${CGREEN}Gate ${gate} désinstallée.${NC}"
       fi
       pause
       ;;
@@ -173,33 +173,33 @@ menu_decypharrgate() {
 CACHE GATE DECYPHARR — SONARR V5+
 
 1. Pourquoi ?
-   Sonarr v5 transforme un echec d'ajout au client de telechargement en
+   Sonarr v5+ transforme un échec d'ajout au client de téléchargement en
    "client indisponible" (pending). La gate transforme les rejets decypharr
-   (non cache, provider_error, 503 provider) en 409 : Sonarr skippe sans
+   (non caché, provider_error, 503 provider) en 409 : Sonarr skippe sans
    pending et sans blocklist.
 
-2. Qui est concerne ?
+2. Qui est concerné ?
    - Sonarr v5+ (Sonarr, Sonarr4k) utilisant decypharr.
-   - Radarr/Radarr4k v6 : deja skippe les erreurs generiques, pas besoin de gate.
+   - Radarr/Radarr4k v6 : déjà skippe les erreurs génériques, pas besoin de gate.
    - Sonarr v4 : idem, pas besoin.
-   - qbittorrent/rdtclient : non concerne.
+   - qbittorrent/rdtclient : non concerné.
 
 3. Plusieurs instances decypharr ?
-   Une gate par upstream utilise par un Sonarr v5+. Le menu cree les gates
+   Une gate par upstream utilisé par un Sonarr v5+. Le menu crée les gates
    manquantes (decypharrgate ou decypharrgate-<instance>).
 
 4. Cache DFS
-   Action separee : 500 Mo -> 20 Go pour l'instance choisie, avec backup et
-   restart. Utile meme si l'instance n'est pas derriere une gate.
+   Action séparée : 500 Mo -> 20 Go pour l'instance choisie, avec backup et
+   restart. Utile même si l'instance n'est pas derriere une gate.
 
-5. Desinstallation
-   Restaurer les Sonarr, puis Desinstaller la gate. Le cache et les Arrs ne
-   sont pas modifies par la desinstallation.
+5. Désinstallation
+   Restaurer les Sonarr, puis Désinstaller la gate. Le cache et les Arrs ne
+   sont pas modifiés par la désinstallation.
 
-RESUME
-- Aucun port publie, aucun DNS, aucun label Traefik.
+RÉSUMÉ
+- Aucun port publié, aucun DNS, aucun label Traefik.
 - Sonarr v5+ : file propre, pas de blocklist.
-- Radarr v6 / Sonarr v4 : non concernes.
+- Radarr v6 / Sonarr v4 : non concernés.
 EOF
       pause
       ;;

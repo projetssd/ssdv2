@@ -1,6 +1,6 @@
 - name: 'Information durée'
   debug:
-    msg: "Je ne peux rien lui apprendre, cet enfant n’a aucune patience. Trop de colère en lui, comme son père. il n’est pas prêt"
+    msg: "changedetection : sockpuppetbrowser et browser-chrome sont déployés à côté de l'application pour le rendu des pages en JavaScript."
 
 - name: 'Deploying sockpuppetbrowser'
   docker_container:
