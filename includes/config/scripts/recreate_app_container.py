@@ -516,6 +516,46 @@ def recreate_container(
     return new_id
 
 
+def has_duplicated_port_suffix(attrs: dict) -> bool:
+    """Vrai si une clé de port porte un protocole répété (ex. ``8000/tcp/tcp``).
+
+    Les recréations antérieures au 15/11/2026 doublaient le suffixe ; Docker
+    l'accepte, mais community.docker (``docker_container``) plante alors en
+    comparant les ports (« too many values to unpack »).
+    """
+    exposed = (attrs.get("Config") or {}).get("ExposedPorts") or {}
+    bindings = (attrs.get("HostConfig") or {}).get("PortBindings") or {}
+    return any(str(key).count("/") > 1 for key in [*exposed, *bindings])
+
+
+def repair_duplicated_ports(
+    client: docker.DockerClient, names: list[str], app: str | None = None
+) -> list[str]:
+    """Recrée à l'identique (sans pull) les conteneurs aux ports abîmés.
+
+    Cible les conteneurs nommés et, si ``app`` est donné, ceux qui portent le
+    label ``ssdv2.app=<app>`` (bases, redis… d'une application). Retourne les
+    noms des conteneurs réparés.
+    """
+    containers = {}
+    for name in names:
+        try:
+            container = client.containers.get(name)
+        except docker.errors.NotFound:
+            continue
+        containers[container.name] = container
+    if app:
+        for container in client.containers.list(all=True, filters={"label": f"ssdv2.app={app}"}):
+            containers.setdefault(container.name, container)
+    repaired = []
+    for name, container in sorted(containers.items()):
+        if not has_duplicated_port_suffix(container.attrs):
+            continue
+        recreate_container(client, container, pull=False)
+        repaired.append(name)
+    return repaired
+
+
 def create_from_inspect(
     client: docker.DockerClient, attrs: dict, name: str
 ) -> str:
