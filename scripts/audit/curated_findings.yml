@@ -56,11 +56,6 @@ checks:
   path: includes/dockerapps/vars/qflood.yml
   needle: '''3000:3000'''
   detail: Un second port 3000 est publié avec intport 8080 ; qualifier les deux interfaces avant de décider du routage
-- app: webdav
-  axis: traefik
-  path: includes/dockerapps/vars/webdav.yml
-  needle: 'loadbalancer.server.port:'
-  detail: Confirmer le port effectif 80 ou 8080 et le comportement TLS
 - app: paperless
   axis: persistance
   path: includes/dockerapps/vars/paperless.yml
@@ -91,12 +86,11 @@ checks:
   path: includes/dockerapps/pretasks/seerrcatalog.yml
   needle: Entrez une clé de votre choix
   detail: Clé interne demandée à l’utilisateur ; confirmer si une génération persistante suffit
-- app: webdav
-  axis: traefik
-  path: includes/dockerapps/vars/webdav.yml
-  needle: 'loadbalancer.server.port:'
-  detail: 'Le service Traefik pointe 8080 : confirmer le port réellement écouté par l''image webdav'
 acknowledged:
+- app: webdav
+  code: INTIGNORED
+  target: intport
+  reason: 'Labels Traefik personnalisés (authentification forcée basique), mais intport est lu par le playbook (port enregistré en base, labels) : 8080 est le port Apache de l''image (Listen 8080, Dockerfile amont).'
 - app: sffs
   code: PARTIALDELETE
   target: sffs-secrets

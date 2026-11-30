@@ -1,3 +1,24 @@
+30/11/2026 — Applications : correctifs de fonctionnement (issue #120, lot C2)
+
+- wireguard : plus de route Traefik vers un port d'interface inexistant (image
+  UDP seulement) ; ubooquity : l'adresse ouvre désormais la bibliothèque (2202),
+  l'administration reste sur /ubooquity/admin avec la même authentification ;
+  webdav : port interne déclaré (8080).
+- chevereto : le php.ini (upload 100 Mo) est enfin monté ; syncthing, emby :
+  détection de la première configuration corrigée (chemins) ; tautulli lit les
+  vrais journaux de Plex ; subsonic : chemin de la musique corrigé (Medias/Musiques).
+- scrutiny : les disques présents (sd*, nvme*) sont détectés au lieu de /dev/sda
+  en dur ; bazarr voit les médias FUSE de Decypharr (/mnt, comme Sonarr/Radarr).
+- nzbdav : une réinstallation met à jour le login/mot de passe dans rclone.conf et
+  utilise votre UID/GID ; seerr : propriétaire réel du dossier de configuration.
+- prestashop : nouvelle installation avec un volume (boutique persistée) et les
+  variables de langue/SSL/domaine ; une installation existante n'est pas
+  recréée (rien n'est perdu, sauvegardez le dossier avant toute migration).
+- gluetun (menu) : réponse « config custom » enregistrée correctement, clés et
+  mots de passe saisis sans écho, chemin du fichier OpenVPN gardé tel quel.
+- changer l'authentification d'une application met aussi à jour ses routes
+  supplémentaires (ex. administration d'ubooquity).
+
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 
 - les bases PostgreSQL (kresus, ttrss, mattermost) utilisaient l'image

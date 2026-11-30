@@ -1,6 +1,13 @@
 ---
 pgrole: 'ubooquity'
-intport: '2203'
+# Deux ports Web (doc LinuxServer) : 2202 = bibliothèque (interface), 2203 = administration.
+# La route principale va sur la bibliothèque, l'administration reste joignable sous
+# /ubooquity/admin avec la même authentification.
+intport: '2202'
+extra_routes:
+  - name: admin
+    path: '/ubooquity/admin'
+    port: 2203
 image: 'ghcr.io/linuxserver/ubooquity'
 pg_volumes:
   - "{{ settings.storage }}/docker/{{lookup('env','USER')}}/{{pgrole}}:/config"

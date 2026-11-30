@@ -2143,7 +2143,16 @@ function apply_auth_label() {
       continue
     fi
     echo "${c} : « ${current} » → « ${chain} »"
-    "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" || rc=1
+    # Routes supplémentaires de l'application (extra_routes, ex. ubooquity-admin-rtr) :
+    # même authentification que le router principal (hors routers -api-rtr).
+    local extra_args=() extra_label
+    while IFS= read -r extra_label; do
+      [ -z "${extra_label}" ] && continue
+      extra_args+=(--label "${extra_label}=${chain}")
+    done < <(docker inspect --format '{{ range $k, $v := .Config.Labels }}{{ $k }}{{ println }}{{ end }}' "$c" 2>/dev/null \
+      | grep -E "^traefik\.http\.routers\.${app}-[a-z0-9]+-rtr\.middlewares$" \
+      | grep -v -x "traefik.http.routers.${app}-api-rtr.middlewares")
+    "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" ${extra_args[@]+"${extra_args[@]}"} || rc=1
   done <<< "${conteneurs}"
   return ${rc}
 }

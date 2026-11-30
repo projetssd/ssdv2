@@ -34,15 +34,6 @@
     mode: '0755'
 
 # -------------------------------------------------
-# Vérification si la section [nzbdav] existe déjà
-# -------------------------------------------------
-- name: Check if nzbdav remote already exists
-  command: "grep -q '^[[]nzbdav[]]' /home/{{ lookup('env','USER') }}/.config/rclone/rclone.conf"
-  register: nzbdav_present
-  failed_when: false
-  changed_when: false
-
-# -------------------------------------------------
 # Création du dossier si absent
 # -------------------------------------------------
 - name: Ensure rclone config directory exists
@@ -54,20 +45,27 @@
     mode: "0755"
 
 # -------------------------------------------------
-# Ajouter seulement si la section n'existe pas
+# Section [nzbdav] : créée ou mise à jour (ini_file ne touche pas aux autres
+# sections). Une réinstallation avec un autre login/mot de passe est ainsi
+# bien prise en compte.
 # -------------------------------------------------
-- name: Add nzbdav remote to rclone.conf if missing
-  blockinfile:
+- name: Set nzbdav remote in rclone.conf
+  community.general.ini_file:
     path: "/home/{{ lookup('env','USER') }}/.config/rclone/rclone.conf"
-    create: yes
-    block: |
-      [nzbdav]
-      type = webdav
-      url = http://nzbdav:3000
-      vendor = other
-      user = {{ login.user_input }}
-      pass = {{ obscure_pw.stdout | trim }}
-  when: nzbdav_present.rc != 0
+    section: nzbdav
+    option: "{{ item.key }}"
+    value: "{{ item.value }}"
+    create: true
+    no_extra_spaces: false
+  loop:
+    - { key: type, value: webdav }
+    - { key: url, value: "http://nzbdav:3000" }
+    - { key: vendor, value: other }
+    - { key: user, value: "{{ login.user_input }}" }
+    - { key: pass, value: "{{ obscure_pw.stdout | trim }}" }
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
 
 - name: Deploying rclone
   docker_container:
@@ -93,8 +91,8 @@
     command: >
       mount nzbdav: /mnt/usenet
       --config "{{ lookup('env','HOME') }}/.config/rclone/rclone.conf"
-      --uid=1000
-      --gid=1000
+      --uid={{ lookup('env','MYUID') }}
+      --gid={{ lookup('env','MYGID') }}
       --allow-other
       --links
       --use-cookies

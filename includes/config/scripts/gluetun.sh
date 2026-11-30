@@ -19,8 +19,8 @@ manage_account_yml vpn
 
 #demander à l'utilisateur s'il souhaite une config custum
 echo -e "\e[32m"$(gettext "Est ce que votre VPN demande une config custom ? (y/n)")"\e[0m"
-read reponse
-manage_account_yml config "$read reponse"
+read -r reponse
+manage_account_yml config "$reponse"
 
 if [[ "$reponse" = "Y" ]] || [[ "$reponse" = "y" ]]; then
   VPN_SERVICE_PROVIDER=custom
@@ -45,11 +45,13 @@ if [[ "$reponse" = "Y" ]] || [[ "$reponse" = "y" ]]; then
     manage_account_yml vpn.wireguard_publique "$WIREGUARD_PUBLIC_KEY"
 
     echo -e "\e[32m"$(gettext "Votre clé privée :")"\e[0m"
-    read WIREGUARD_PRIVATE_KEY
+    read -rs WIREGUARD_PRIVATE_KEY
+    echo
     manage_account_yml vpn.wireguard_prive "$WIREGUARD_PRIVATE_KEY"
 
     echo -e "\e[32m"$(gettext "Votre clé preshared :")"\e[0m"
-    read WIREGUARD_PRESHARED_KEY
+    read -rs WIREGUARD_PRESHARED_KEY
+    echo
     manage_account_yml vpn.wireguard_preshared "$WIREGUARD_PRESHARED_KEY"
 
     echo -e "\e[32m"$(gettext "Entrer la plage adresse :")"\e[0m"
@@ -59,8 +61,7 @@ if [[ "$reponse" = "Y" ]] || [[ "$reponse" = "y" ]]; then
   else
 
     echo -e "\e[32m"$(gettext "Entrer le chemin ou se situe votre custom.conf openvpn ex: /home/toto/custom.conf")"\e[0m"
-    read OPENVPN_CUSTOM_CONFIG
-    OPENVPN_CUSTOM_CONFIG=$(echo $OPENVPN_CUSTOM_CONFIG  | tr '[A-Z]' '[a-z]')
+    read -r OPENVPN_CUSTOM_CONFIG
     manage_account_yml vpn.config "$OPENVPN_CUSTOM_CONFIG"
 
     echo -e "\e[32m"$(gettext "Nom d'utilsateur openvpn :")"\e[0m"
@@ -68,7 +69,8 @@ if [[ "$reponse" = "Y" ]] || [[ "$reponse" = "y" ]]; then
     manage_account_yml vpn.openvpn_user "$OPENVPN_USER"
 
     echo -e "\e[32m"$(gettext "Mot de passe de votre compte openvpn :")"\e[0m"
-    read OPENVPN_PASSWORD
+    read -rs OPENVPN_PASSWORD
+    echo
     manage_account_yml vpn.openvpn_password "$OPENVPN_PASSWORD"
 
   fi
@@ -91,7 +93,8 @@ else
     manage_account_yml vpn.openvpn_user "$OPENVPN_USER"
 
     echo -e "\e[32m"$(gettext "Mot de passe de votre compte openvpn :")"\e[0m"
-    read OPENVPN_PASSWORD
+    read -rs OPENVPN_PASSWORD
+    echo
     manage_account_yml vpn.openvpn_password "$OPENVPN_PASSWORD"
 
     echo -e "\e[32m"$(gettext "Localité du serveur vpn :")"\e[0m"
@@ -101,7 +104,8 @@ else
 
   elif [[ "$VPN_TYPE" = "wireguard" ]]; then
     echo -e "\e[32m"$(gettext "Clé privée de votre compte wireguard :")"\e[0m"
-    read WIREGUARD_PRIVATE_KEY
+    read -rs WIREGUARD_PRIVATE_KEY
+    echo
     manage_account_yml vpn.wireguard_prive "$WIREGUARD_PRIVATE_KEY"
 
     echo -e "\e[32m"$(gettext "Entrer la plage adresse de wireguard :")"\e[0m"
