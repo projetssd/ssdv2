@@ -16,5 +16,5 @@ pg_env:
   BUILTIN_STREMTHRU_URL: "https://stremthru.{{ user.domain }}"
   LOG_LEVEL: "http"
   LOG_FORMAT: "text"
-  LOG_SENSITIVE_INFO: "true"
+  LOG_SENSITIVE_INFO: "false"
   LOG_TIMEZONE: "Europe/Paris"

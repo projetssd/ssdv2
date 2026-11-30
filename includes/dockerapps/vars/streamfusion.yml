@@ -46,8 +46,9 @@ specific_docker_info:
   exposed_ports:
     - "8080"
 
+  # Loopback seulement : les routes publiques et /admin passent par Traefik.
   published_ports:
-    - "8080:8080"
+    - "127.0.0.1:8080:8080"
 
   cap_drop:
     - ALL
