@@ -1,3 +1,11 @@
 ---
 - name: Launch Pretask
   include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/mariadb.yml"
+
+- name: Terminer l'installation de MediaWiki
+  ansible.builtin.debug:
+    msg:
+      - "Assistant d'installation : base db-{{ pgrole }}, utilisateur {{ pgrole }}."
+      - "À la fin de l'assistant, télécharge LocalSettings.php et dépose-le dans"
+      - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config/ (conservé aux réinstallations)."
+  when: mediawiki_new_layout | default(false) | bool

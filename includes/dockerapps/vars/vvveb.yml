@@ -1,5 +1,8 @@
 ---
 pgrole: 'vvveb'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '80'
 image: 'vvveb/vvvebcms:latest'
 
@@ -12,5 +15,5 @@ pg_env:
   DB_HOST: "db-{{ pgrole }}"
   DB_DATABASE: "{{ pgrole }}"
   DB_USER: "{{ pgrole }}"
-  DB_PASSWORD: "{{ pgrole }}"
+  DB_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   DB_PORT: "3306"

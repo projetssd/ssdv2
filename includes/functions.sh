@@ -254,8 +254,12 @@ function install_ufw() {
   read -r
   echo -e "${BLUE}### UFW ###${NC}"
   ansible-playbook "${SETTINGS_SOURCE}/includes/config/roles/ufw/tasks/main.yml"
-  ansible-playbook "${SETTINGS_STORAGE}/conf/ufw.yml"
+  # Les règles sont appliquées par le dépôt (ordre sûr : SSH autorisé avant
+  # l'activation) ; ${SETTINGS_STORAGE}/conf/ufw.yml ne fournit que les ports
+  # et adresses (opened_ports, allow_ips).
+  ansible-playbook "${SETTINGS_SOURCE}/includes/config/roles/ufw/tasks/apply.yml"
   checking_errors $?
+  echo -e "${CCYAN}"$(gettext "Garde cette session ouverte et vérifie qu'une nouvelle connexion SSH aboutit dans un second terminal.")"${CEND}"
   echo ""
 }
 
@@ -2143,7 +2147,16 @@ function apply_auth_label() {
       continue
     fi
     echo "${c} : « ${current} » → « ${chain} »"
-    "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" || rc=1
+    # Routes supplémentaires de l'application (extra_routes, ex. ubooquity-admin-rtr) :
+    # même authentification que le router principal (hors routers -api-rtr).
+    local extra_args=() extra_label
+    while IFS= read -r extra_label; do
+      [ -z "${extra_label}" ] && continue
+      extra_args+=(--label "${extra_label}=${chain}")
+    done < <(docker inspect --format '{{ range $k, $v := .Config.Labels }}{{ $k }}{{ println }}{{ end }}' "$c" 2>/dev/null \
+      | grep -E "^traefik\.http\.routers\.${app}-[a-z0-9]+-rtr\.middlewares$" \
+      | grep -v -x "traefik.http.routers.${app}-api-rtr.middlewares")
+    "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" ${extra_args[@]+"${extra_args[@]}"} || rc=1
   done <<< "${conteneurs}"
   return ${rc}
 }

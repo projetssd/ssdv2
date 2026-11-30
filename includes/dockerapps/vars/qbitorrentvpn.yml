@@ -14,7 +14,9 @@ pg_env:
   VPN_PROV: 'wireguard'
   VPN_CLIENT: 'wireguard'
   VPN_INPUT_PORTS: '45000'
-  LAN_NETWORK: '192.168.1.0/24'
+  # 172.16.0.0/12 : réseaux Docker (dont traefik_proxy, sous-réseau attribué par Docker) ;
+  # sans lui le VPN bloque l'accès de Traefik à l'interface Web.
+  LAN_NETWORK: '172.16.0.0/12,192.168.1.0/24'
   dns_servers: '84.200.69.80,37.235.1.174,1.1.1.1,37.235.1.177,84.200.70.40,1.0.0.1'
   DEBUG: 'true'
 

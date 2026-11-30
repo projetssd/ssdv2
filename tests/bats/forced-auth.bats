@@ -47,3 +47,33 @@ teardown() {
   [[ "$output" == *'asked app'* ]]
   [[ "$output" != *'saved sub.app.auth=aucune'* ]]
 }
+
+@test "changement d'authentification : les routes supplémentaires suivent le router principal" {
+  mkdir -p "$SETTINGS_SOURCE/includes/config/scripts" "$TESTDIR/bin"
+  printf 'pass\n' > "$SETTINGS_SOURCE/includes/config/scripts/recreate_app_container.py"
+  # faux « python » : enregistre les arguments reçus par le helper
+  printf '#!/bin/sh\nshift\nprintf "%%s\\n" "$@" >> "%s/args"\n' "$TESTDIR" > "$TESTDIR/bin/python3"
+  chmod +x "$TESTDIR/bin/python3"
+  PATH="$TESTDIR/bin:$PATH"
+  collect_app_containers() { echo ubooquity; }
+  docker() {
+    case "$*" in
+      *index*) echo 'chain-no-auth@file' ;;
+      *range*) printf '%s\n' \
+        traefik.enable \
+        traefik.http.routers.ubooquity-rtr.middlewares \
+        traefik.http.routers.ubooquity-admin-rtr.middlewares \
+        traefik.http.routers.ubooquity-admin-api-rtr.middlewares \
+        traefik.http.routers.ubooquity-api-rtr.middlewares \
+        traefik.http.routers.autre-admin-rtr.middlewares ;;
+    esac
+  }
+  TEST_AUTH=basique
+  run apply_auth_label ubooquity
+  [ "$status" -eq 0 ]
+  grep -qx 'traefik.http.routers.ubooquity-rtr.middlewares=chain-basic-auth@file' "$TESTDIR/args"
+  grep -qx 'traefik.http.routers.ubooquity-admin-rtr.middlewares=chain-basic-auth@file' "$TESTDIR/args"
+  ! grep -q 'admin-api-rtr' "$TESTDIR/args"
+  ! grep -q 'ubooquity-api-rtr' "$TESTDIR/args"
+  ! grep -q 'autre-admin' "$TESTDIR/args"
+}

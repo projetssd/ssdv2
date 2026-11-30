@@ -9,7 +9,7 @@ baserow - Outil no-code pour BDD modulable
 baikal - logiciel de calendrier simple
 bazarr - Gestion de sous-titres Sonarr/Radarr
 beszel - Monitoring de serveur avec alertes
-bitwarden - Gestionnaire de mots de passeL
+bitwarden - Gestionnaire de mots de passe
 bookstack - Wiki gratuit et open source
 boxarr - Box Office dans Radarr
 cadvisor - Gestion des ressources docker
@@ -73,7 +73,7 @@ kavita - application de gestion PDF, eBook
 kitana - Plugin Plex
 komga - Gestion de bandes dessinées/mangas
 kresus - Gestionnaire de données personnelles
-kuma - Outil de surveillancer
+kuma - Outil de surveillance
 librespeed - Speedtest auto-hébergé pour HTML5
 lidarr - Gestionnaire de musiques
 linkding - Gestionnaire de favoris
@@ -140,7 +140,7 @@ seerr -  Gestion de contenu Plex/Emby
 seerrcatalog - Passerelle entre Jellyseerr et Stremio
 seasonarr - Assistant Sonarr pour packs de saisons
 sffs - Catalogue StreamFusion en bibliothèque Silo patché (prérequis : silosffs)
-sftorznab - Indexeurs Torznab StreamFusion (PostgreSQL + Meilisearch) pour Prowlarr
+sftorznab - Indexeurs Torznab StreamFusion (PostgreSQL + Redis) pour Prowlarr
 shaarli - Bookmarking personnel
 shieldcontroller - Gestion NVIDIA Shield / Android TV (écran, APK, applications)
 sickchill - Gestion Films/Séries
@@ -150,7 +150,7 @@ silosffs - Silo patché pour sffs, instance indépendante (installer avant sffs)
 slicksync - Gestion des utilisateurs et addons Stremio/Nuvio
 sismicsreader - Agrégateur flux Web
 sonarr4k - Gestion Séries 4K
-sonarr - Gestion Séries Usenet et BitTorren
+sonarr - Gestion Séries Usenet et BitTorrent
 speedtest - Teste vitesse Internet
 speedtesttracker - Teste vitesse Internet
 ssdv2-relay - Relais API AllDebrid via Cloudflare Worker (sans CA)

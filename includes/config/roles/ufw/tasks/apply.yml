@@ -1,0 +1,82 @@
+---
+# Applique le pare-feu UFW de SSDv2.
+# Les ports et adresses autorisés viennent du fichier de l'utilisateur
+# {{ settings.storage }}/conf/ufw.yml (variables opened_ports et allow_ips) ;
+# l'ordre des règles est géré ici, dans le dépôt, pour toutes les installations :
+# tout ce qui doit rester joignable (SSH en premier) est autorisé AVANT
+# d'appliquer la politique par défaut et d'activer UFW.
+- hosts: localhost
+  gather_facts: true
+  vars:
+    ufw_user_file: "{{ settings.storage }}/conf/ufw.yml"
+    ufw_user_vars: "{{ (lookup('file', ufw_user_file) | from_yaml)[0].vars | default({}) }}"
+    opened_ports: "{{ ufw_user_vars.opened_ports | default([80, 443, 8080, 45000]) }}"
+    allow_ips: "{{ ufw_user_vars.allow_ips | default(['172.17.0.1/12', '127.0.0.1']) }}"
+    ssh_client: "{{ ansible_facts['env']['SSH_CLIENT'] | default('') }}"
+  tasks:
+    - name: Installer UFW
+      become: true
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+
+    - name: Lire le port d'écoute de sshd
+      become: true
+      ansible.builtin.shell: "sshd -T 2>/dev/null | awk '$1 == \"port\" {print $2; exit}'"
+      register: sshd_port
+      changed_when: false
+      failed_when: false
+
+    - name: Déterminer les ports SSH à autoriser
+      ansible.builtin.set_fact:
+        ufw_ssh_ports: "{{ ufw_ssh_detected if ufw_ssh_detected | length > 0 else ['22'] }}"
+      vars:
+        ufw_ssh_detected: "{{ (([ssh_client.split() | last] if ssh_client | length > 0 else [])
+                               + ([sshd_port.stdout | trim] if sshd_port.stdout | default('') | trim | length > 0 else []))
+                              | unique }}"
+
+    - name: Autoriser SSH (avant toute activation)
+      become: true
+      community.general.ufw:
+        rule: allow
+        port: "{{ item }}"
+        proto: tcp
+      loop: "{{ ufw_ssh_ports }}"
+
+    - name: Autoriser l'adresse de la connexion en cours
+      become: true
+      community.general.ufw:
+        rule: allow
+        from_ip: "{{ ssh_client.split() | first }}"
+      when: ssh_client | length > 0
+
+    - name: Autoriser les adresses de ufw.yml
+      become: true
+      community.general.ufw:
+        rule: allow
+        from_ip: "{{ item }}"
+      loop: "{{ allow_ips }}"
+
+    - name: Ouvrir les ports de ufw.yml
+      become: true
+      community.general.ufw:
+        rule: allow
+        port: "{{ item | string }}"
+      loop: "{{ opened_ports }}"
+
+    - name: Ouvrir les ports de Plex
+      become: true
+      community.general.ufw:
+        name: plexmediaserver-all
+        rule: allow
+
+    - name: Rejeter par défaut les connexions entrantes
+      become: true
+      community.general.ufw:
+        direction: incoming
+        policy: reject
+
+    - name: Activer UFW (en dernier)
+      become: true
+      community.general.ufw:
+        state: enabled

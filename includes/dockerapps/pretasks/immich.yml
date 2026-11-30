@@ -136,8 +136,6 @@
     volumes:
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/immich-app/library:/data"
       - /etc/localtime:/etc/localtime:ro
-    ports:
-      - 2283:2283
     restart_policy: always
     networks:
       - name: traefik_proxy

@@ -64,7 +64,7 @@
       - engine=mysqli
       - host=db-{{ pgrole }}
       - user={{ pgrole }}
-      - password={{ pgrole }}
+      - password={{ pg_db_password | default(pgrole) }}
       - database={{ pgrole }}
       - admin[email]=admin@{{ user.domain }}
       - admin[username]=admin

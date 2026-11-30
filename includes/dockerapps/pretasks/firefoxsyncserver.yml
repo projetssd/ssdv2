@@ -12,5 +12,5 @@
 
 - name: Set 'url_public' variable
   set_fact:
-    url_public: "http://{{ nom_court }}.{{ user.domain }}"
+    url_public: "https://{{ nom_court }}.{{ user.domain }}"
 

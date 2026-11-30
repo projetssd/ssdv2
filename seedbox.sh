@@ -10,6 +10,21 @@ CURRENT_SCRIPT=$(readlink -f "$0")
 SETTINGS_SOURCE=$(dirname "$CURRENT_SCRIPT")
 export SETTINGS_SOURCE
 cd "${SETTINGS_SOURCE}" || exit 1
+################################################
+# TEST ROOT USER
+# Tout premier contrôle, avant de charger quoi que ce soit (choix de la langue,
+# premier_lancement, groupe docker, --migrate, actions automatiques) : un
+# lancement en root sans --force-root ne doit rien toucher.
+if [ "$(id -u)" -eq 0 ] && [[ " $* " != *" --force-root "* ]]; then
+  echo "-----------------------"
+  echo "[  Lancement en root  ]"
+  echo "-----------------------"
+  echo "$(gettext "Pour des raisons de sécurité, il n'est pas conseillé de lancer ce script en root")"
+  echo "-----------------------"
+  echo "$(gettext "Vous pouvez continuer en root en passant l'option --force-root en parametre")"
+  exit 1
+fi
+
 # On garantit la commande ssdv2ctl dans ~/.local/bin
 "${SETTINGS_SOURCE}/includes/config/scripts/ensure_ssdv2ctl_wrapper.sh" >/dev/null 2>&1 || true
 export TEXTDOMAINDIR="${SETTINGS_SOURCE}/i18n"
@@ -26,7 +41,7 @@ rm -f "${SETTINGS_STORAGE}/.account.cache.json" >/dev/null 2>&1
 
 # récupération des parametres
 # valeurs par défaut
-FORCE_ROOT=0
+DO_MIGRATE=0
 INI_FILE=${SETTINGS_SOURCE}/autoinstall.ini
 action=manuel
 export mode_install=manuel
@@ -51,7 +66,7 @@ while true; do
     ;;
 
   --force-root)
-    FORCE_ROOT=1
+    # Déjà pris en compte par le contrôle root en tête de script.
     shift
     ;;
 
@@ -61,9 +76,8 @@ while true; do
     ;;
 
   --migrate)
-    migrate
+    DO_MIGRATE=1
     shift 1
-    exit 0
     ;;
 
   --help)
@@ -82,6 +96,11 @@ while true; do
     ;;
   esac
 done
+
+if [ "$DO_MIGRATE" == 1 ]; then
+  migrate
+  exit 0
+fi
 
 #
 # Maintenant, on a toutes les infos
@@ -123,20 +142,6 @@ esac
 # Si on est ici, c'est a priori qu'on n'a pas passé d'option
 # ou en tout cas qu'on n'a pas redirigé vers une fonction
 # spécifique
-
-################################################
-# TEST ROOT USER
-if [ "$USER" == "root" ]; then
-  if [ "$FORCE_ROOT" == 0 ]; then
-    echo -e "${CCYAN}-----------------------${CEND}"
-    echo -e "${CCYAN}[  Lancement en root  ]${CEND}"
-    echo -e "${CCYAN}-----------------------${CEND}"
-    echo -e "${CCYAN}"$(gettext "Pour des raisons de sécurité, il n'est pas conseillé de lancer ce script en root")"${CEND}"
-    echo -e "${CCYAN}-----------------------${CEND}"
-    echo -e "${CCYAN}"$(gettext "Vous pouvez continuer en root en passant l'option --force-root en parametre")"${CEND}"
-    exit 1
-  fi
-fi
 
 IS_INSTALLED=$(select_seedbox_param "installed")
 

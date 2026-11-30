@@ -12,3 +12,11 @@ pg_env:
   VPN_ENABLED: 'yes'
   VPN_TYPE: 'openvpn'
   LAN_NETWORK: '172.18.0.0/16'
+
+# L'image VPN a besoin de NET_ADMIN et du périphérique TUN (OpenVPN) ; la doc
+# propose --privileged, inutile ici : on n'accorde que ce qui est requis.
+specific_docker_info:
+  capabilities:
+    - NET_ADMIN
+  devices:
+    - "/dev/net/tun:/dev/net/tun:rwm"

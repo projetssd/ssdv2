@@ -136,13 +136,16 @@ menu_secu_system_ajout_adresse_oauth2() {
   echo ""
   echo >&2 -n -e "${BWHITE}"$(gettext "Compte(s) Gmail utilisé(s), séparés d'une virgule si plusieurs :")"${CEND}"
   read email
-  manage_account_yml oauth.account $email
-  ansible-playbook ${SETTINGS_SOURCE}/includes/dockerapps/traefik.yml
-
-
-  echo -e "${CRED}---------------------------------------------------------------${CEND}"
-  echo -e "${CRED}     /!\ "$(gettext "MISE A JOUR EFFECTUEE AVEC SUCCES")" /!\  ${CEND}"
-  echo -e "${CRED}---------------------------------------------------------------${CEND}"
+  manage_account_yml oauth.account "$email"
+  if ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/oauth.yml"; then
+    echo -e "${CGREEN}---------------------------------------------------------------${CEND}"
+    echo -e "${CGREEN}     "$(gettext "MISE A JOUR EFFECTUEE AVEC SUCCES")"  ${CEND}"
+    echo -e "${CGREEN}---------------------------------------------------------------${CEND}"
+  else
+    echo -e "${CRED}---------------------------------------------------------------${CEND}"
+    echo -e "${CRED}     /!\ "$(gettext "ECHEC DE LA MISE A JOUR : le service oauth n'a pas été redéployé")" /!\  ${CEND}"
+    echo -e "${CRED}---------------------------------------------------------------${CEND}"
+  fi
 
 
   echo -e "\n"$(gettext "Appuyer sur")"${CCYAN} ["$(gettext "ENTREE")"]${CEND}" $(gettext "pour continuer")

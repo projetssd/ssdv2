@@ -1,11 +1,70 @@
 ---
-- name: Generate random secret key
-  ansible.builtin.command: "openssl rand -hex 32"
-  register: random_key
+# SECRET (clé Django) : généré une seule fois et conservé dans un fichier 0600.
+# Le régénérer à chaque installation déconnecterait les utilisateurs et
+# invaliderait les sessions et jetons existants.
+- name: Create the yamtrack application directory
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
+    state: directory
+    mode: '0775'
+
+- name: Look for a persisted yamtrack SECRET
+  ansible.builtin.stat:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/secret_key"
+  register: yamtrack_secret_file
+
+# Installation existante sans fichier : reprendre le SECRET du conteneur en cours
+# plutôt que d'en changer.
+- name: Read the SECRET of the existing yamtrack container
+  no_log: true
+  ansible.builtin.shell: >-
+    set -o pipefail;
+    docker inspect -f '{% raw %}{{range .Config.Env}}{{println .}}{{end}}{% endraw %}' {{ pgrole }}
+    | sed -n 's/^SECRET=//p' | head -n 1
+  args:
+    executable: /bin/bash
+  register: yamtrack_existing_secret
   changed_when: false
+  failed_when: false
+  when: not yamtrack_secret_file.stat.exists
+
+- name: Generate the yamtrack SECRET
+  no_log: true
+  ansible.builtin.command: "openssl rand -hex 32"
+  register: yamtrack_new_secret
+  changed_when: false
+  when:
+    - not yamtrack_secret_file.stat.exists
+    - (yamtrack_existing_secret.stdout | default('') | trim) == ''
+
+- name: Persist the yamtrack SECRET (0600)
+  no_log: true
+  ansible.builtin.copy:
+    content: "{{ (yamtrack_existing_secret.stdout | default('') | trim) or yamtrack_new_secret.stdout }}"
+    dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/secret_key"
+    mode: '0600'
+  when: not yamtrack_secret_file.stat.exists
+
+- name: Read the persisted yamtrack SECRET
+  no_log: true
+  ansible.builtin.slurp:
+    src: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/secret_key"
+  register: yamtrack_secret_content
+
+# random_key.stdout : nom conservé pour les copies personnalisées de vars/yamtrack.yml.
+- name: Expose the yamtrack SECRET
+  no_log: true
+  ansible.builtin.set_fact:
+    random_key:
+      stdout: "{{ (yamtrack_secret_content.content | b64decode) | trim }}"
+
+- name: Create the yamtrack-net network
+  community.docker.docker_network:
+    name: 'yamtrack-net'
+    state: present
 
 - name: Deploy redis container for yamtrack
-  docker_container:
+  community.docker.docker_container:
     labels:
       ssdv2.app: "{{pgrole}}"
     name: yamtrack-redis
@@ -14,4 +73,4 @@
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/yamtrack/redis:/data"
     restart_policy: unless-stopped
     networks:
-      - name: traefik_proxy
+      - name: yamtrack-net

@@ -1,5 +1,8 @@
 ---
 pgrole: 'kresus'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '9876'
 image: 'bnjbvr/kresus'
 pg_volumes:
@@ -10,4 +13,4 @@ pg_env:
   KRESUS_DB_HOST: "db-{{pgrole}}"
   KRESUS_DB_PORT: "5432"
   KRESUS_DB_USERNAME: "{{pgrole}}"
-  KRESUS_DB_PASSWORD: "{{pgrole}}"
+  KRESUS_DB_PASSWORD: "{{ pg_db_password | default(pgrole) }}"

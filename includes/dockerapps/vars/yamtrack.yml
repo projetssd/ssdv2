@@ -10,3 +10,10 @@ pg_env:
   TZ: 'Europe/Paris'
   SECRET: "{{ random_key.stdout }}"
   REDIS_URL: "redis://yamtrack-redis:6379"
+
+# Réseau dédié partagé avec yamtrack-redis (créé en pretask) ; traefik_proxy
+# reste nécessaire pour Traefik. Une liste remplace celle du playbook : les deux.
+specific_docker_info:
+  networks:
+    - name: traefik_proxy
+    - name: yamtrack-net

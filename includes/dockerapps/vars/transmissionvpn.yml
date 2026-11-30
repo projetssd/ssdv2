@@ -19,3 +19,9 @@ pg_env:
   OPENVPN_OPTS: '--inactive 3600 --ping 10 --ping-exit 60'
   TRANSMISSION_DOWNLOAD_DIR: "/home/{{lookup('env','USER')}}/transmission"
   TZ: 'Europe/Paris'
+
+# CREATE_TUN_DEVICE crée /dev/net/tun (mknod) : la doc de l'image l'associe à
+# NET_ADMIN, sans quoi OpenVPN ne peut pas configurer l'interface.
+specific_docker_info:
+  capabilities:
+    - NET_ADMIN

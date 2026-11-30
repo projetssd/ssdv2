@@ -1,0 +1,25 @@
+---
+# Redéploie uniquement le service Google OAuth2 (traefik-forward-auth),
+# par exemple après une modification de la liste des comptes autorisés
+# (oauth.account). Traefik n'est pas recréé.
+# Échoue si Google OAuth2 n'est pas le mode d'authentification configuré.
+- name: Redéployer le service OAuth (traefik-forward-auth)
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - "{{ playbook_dir }}/../../dockerapps/templates/generique/generique.yml"
+
+  vars:
+    pgrole: 'traefik'
+
+  tasks:
+    - name: Vérifier que Google OAuth2 est configuré
+      ansible.builtin.assert:
+        that:
+          - oauth_enabled | bool
+          - oauth_type | default('oauth') == 'oauth'
+        fail_msg: "Google OAuth2 n'est pas le mode d'authentification de Traefik : rien à redéployer."
+        quiet: true
+
+    - name: Redéployer le conteneur oauth
+      ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/traefik/oauth.yml"

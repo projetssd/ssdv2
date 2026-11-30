@@ -25,8 +25,8 @@
       MARIADB_HOST: paperless
       MARIADB_DATABASE: paperless
       MARIADB_USER: paperless
-      MARIADB_PASSWORD: paperless
-      MARIADB_ROOT_PASSWORD: paperless
+      MARIADB_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
+      MARIADB_ROOT_PASSWORD: "{{ paperless_mariadb_root_password }}"
     networks:
       - name: traefik_proxy
 

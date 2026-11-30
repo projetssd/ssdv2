@@ -1,6 +1,8 @@
 ---
 # https://github.com/vaggeliskls/webdav-server/tree/main ( Modifier les variables environnement en fonction de vos besoins )
 pgrole: 'webdav'
+# Apache de l'image : Listen 8080 (Dockerfile amont)
+intport: '8080'
 image: 'ghcr.io/vaggeliskls/webdav-server:latest'
 pg_volumes:
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config:/var/lib/dav/data"
@@ -52,7 +54,7 @@ specific_docker_info:
     traefik.http.routers.webdav-rtr.tls.certresolver: "letsencrypt"
     traefik.http.routers.webdav-rtr.middlewares: "chain-basic-auth@file"
     traefik.http.routers.webdav-rtr.service: "webdav-svc"
-    traefik.http.services.webdav-svc.loadbalancer.server.port: "8080"
+    traefik.http.services.webdav-svc.loadbalancer.server.port: "{{ intport }}"
     traefik.http.services.webdav-svc.loadbalancer.passhostheader: "true"
 
 

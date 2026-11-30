@@ -1,4 +1,12 @@
 ---
+- name: Create {{ pgrole }}-net network
+  community.docker.docker_network:
+    name: '{{ pgrole }}-net'
+    state: present
+
+# Installation neuve (mot de passe généré) : la base est isolée sur <app>-net.
+# Installation existante (mot de passe historique) : la base reste sur
+# traefik_proxy, déplacer son réseau recréerait le conteneur de données.
 - name: 'Deploying db-{{pgrole}}'
   no_log: true
   docker_container:
@@ -12,10 +20,10 @@
     env:
       POSTGRES_DB: grist
       POSTGRES_USER: grist
-      POSTGRES_PASSWORD: grist
+      POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
     restart_policy: unless-stopped
     networks:
-      - name: 'traefik_proxy'
+      - name: "{{ 'traefik_proxy' if (pg_db_password | default(pgrole)) == pgrole else pgrole ~ '-net' }}"
     state: started
     user: "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
 

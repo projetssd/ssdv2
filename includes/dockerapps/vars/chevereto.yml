@@ -1,15 +1,19 @@
 ---
 pgrole: 'chevereto'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '80'
 image: 'lscr.io/linuxserver/chevereto:latest'
 pg_volumes:
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/config:/config"
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/data:/data"
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/chevereto-php.ini:/config/php/php-local.ini"
   - "{{ lookup('env','HOME') }}:{{ lookup('env','HOME') }}"
   - '/etc/localtime:/etc/localtime:ro'
 pg_env:
   CHEVERETO_DB_HOST: "db-{{ pgrole }}"
   CHEVERETO_DB_USERNAME: "{{ pgrole }}"
-  CHEVERETO_DB_PASSWORD: "{{ pgrole }}"
+  CHEVERETO_DB_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   CHEVERETO_DB_NAME: "{{ pgrole }}"
   CHEVERETO_DB_PREFIX: "chv_"

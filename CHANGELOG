@@ -1,3 +1,120 @@
+30/11/2026 — Installation et sécurité : cinq correctifs (issue #120)
+
+- lancement en root : `seedbox.sh` refuse désormais dès son démarrage, avant
+  le choix de la langue, le premier lancement, le groupe docker ou `--migrate`
+  (avant, une première installation en root allait jusqu'au bout avant d'être
+  refusée). `--force-root` reste possible.
+- Cloudflare : la réponse `Y` (majuscule) est acceptée comme `y`.
+- Google OAuth2, ajout d'adresses autorisées : le service `oauth` est
+  réellement redéployé (`includes/config/playbooks/oauth.yml`) et le succès
+  n'est affiché que si le déploiement réussit ; un échec s'affiche en clair.
+  Avant, le menu appelait un fichier absent et annonçait toujours un succès.
+- UFW : le port SSH (celui de la session et celui de sshd) est autorisé avant
+  la politique par défaut et l'activation. Les règles sont maintenant
+  appliquées par le dépôt pour toutes les installations ; `conf/ufw.yml` ne
+  sert plus qu'à lister les ports et adresses (les fichiers existants restent
+  lus tels quels).
+- exemples de contournement d'authentification (Sonarr, Radarr, Prowlarr et
+  variantes 4K) : matcher Traefik v3 `Header(...)` au lieu de `Headers(...)`.
+- lien Discord du README : nouvelle invitation https://discord.gg/dytAsH9EAK.
+30/11/2026 — Libellés et messages corrigés (fautes, accents, descriptions)
+
+- Catalogue : fautes corrigées pour bitwarden (« mots de passe »), kuma
+  (« Outil de surveillance »), sonarr (« BitTorrent ») ; la description de
+  sftorznab ne cite plus Meilisearch, qui n'est pas utilisé (PostgreSQL et Redis).
+- Menu « Cache gate decypharr » : accents rétablis et « Sonarr v5+ » écrit de
+  la même façon partout.
+- Invite rtorrentvpn (« votre serveur vpn ») et message pterodactyl : commande
+  `php artisan p:user:make` complétée, nom du fichier de vars cité avec `.yml`.
+- changedetection : le message affiché avant l'installation est remplacé par
+  une information utile sur les conteneurs annexes (sockpuppetbrowser,
+  browser-chrome).
+- Aucun changement de comportement : seuls des textes affichés sont modifiés.
+30/11/2026 — Applications VPN, yamtrack et alfred : réseau, secret et invites
+
+- jackettvpn et transmissionvpn reçoivent la capacité `NET_ADMIN` requise par
+  leur image VPN (jackettvpn : aussi `/dev/net/tun`), sans mode `privileged`.
+  Les conteneurs sont recréés au prochain lancement de l'application.
+- qbitorrentvpn et rtorrentvpn : `LAN_NETWORK` couvre désormais les réseaux
+  Docker (`172.16.0.0/12`) en plus de `192.168.1.0/24`, pour que Traefik
+  atteigne l'interface Web derrière le VPN.
+- yamtrack : `SECRET` généré une seule fois et conservé dans
+  `~/seedbox/docker/<user>/yamtrack/secret_key` (0600) ; une installation
+  existante garde le SECRET de son conteneur actuel (plus de déconnexion à
+  chaque réinstallation). Redis passe sur un réseau dédié `yamtrack-net`
+  partagé avec l'application.
+- alfred : l'invite ne cite plus Zurg (supprimé) et annonce que l'application
+  démarre en mode simulation (`DRY_RUN=true`) ; emojis retirés du message final.
+30/11/2026 — Exposition et authentification : seafile, ports hôte, espocrm, aiostreams
+
+- seafile : l'authentification choisie (ou, à défaut, Authelia/OAuth/basique)
+  est désormais posée sur le routeur réellement utilisé ; elle l'était sur un
+  routeur inexistant, l'application était donc ouverte. Le sous-domaine choisi
+  est pris en compte, et le second routeur sans service ni authentification
+  est supprimé. Les clients de synchronisation devront passer l'authentification
+  Traefik, ou utiliser le choix « aucune ».
+- qflood : l'interface Flood (port 3000) n'est plus publiée que sur 127.0.0.1.
+- immich : le port 2283 n'est plus publié sur le serveur (accès par Traefik).
+- streamfusion : le port 8080 n'est plus publié que sur 127.0.0.1 ; le chemin
+  /admin ne peut plus être joint en direct.
+- espocrm : le routeur WebSocket suit le choix d'authentification de
+  l'application.
+- aiostreams : les informations sensibles (clés d'API) ne sont plus écrites
+  dans les journaux (LOG_SENSITIVE_INFO=false).
+- Appliqué à la réinstallation ou à la recréation de chaque application.
+30/11/2026 — Applications : correctifs de fonctionnement (issue #120, lot C2)
+
+- wireguard : plus de route Traefik vers un port d'interface inexistant (image
+  UDP seulement) ; ubooquity : l'adresse ouvre désormais la bibliothèque (2202),
+  l'administration reste sur /ubooquity/admin avec la même authentification ;
+  webdav : port interne déclaré (8080).
+- chevereto : le php.ini (upload 100 Mo) est enfin monté ; syncthing, emby :
+  détection de la première configuration corrigée (chemins) ; tautulli lit les
+  vrais journaux de Plex ; subsonic : chemin de la musique corrigé (Medias/Musiques).
+- scrutiny : les disques présents (sd*, nvme*) sont détectés au lieu de /dev/sda
+  en dur ; bazarr voit les médias FUSE de Decypharr (/mnt, comme Sonarr/Radarr).
+- nzbdav : une réinstallation met à jour le login/mot de passe dans rclone.conf et
+  utilise votre UID/GID ; seerr : propriétaire réel du dossier de configuration.
+- prestashop : nouvelle installation avec un volume (boutique persistée) et les
+  variables de langue/SSL/domaine ; une installation existante n'est pas
+  recréée (rien n'est perdu, sauvegardez le dossier avant toute migration).
+- gluetun (menu) : réponse « config custom » enregistrée correctement, clés et
+  mots de passe saisis sans écho, chemin du fichier OpenVPN gardé tel quel.
+- changer l'authentification d'une application met aussi à jour ses routes
+  supplémentaires (ex. administration d'ubooquity).
+30/11/2026 — Secrets et mots de passe par défaut remplacés par des valeurs générées
+
+- les bases de grist, vikunja, baserow, cypht, chevereto, kresus, mealie, n8nio,
+  mediawiki, nextcloud, vvveb, yourls, paperless, plausible et espocrm avaient
+  pour mot de passe le nom de l'application. Une nouvelle installation reçoit
+  maintenant un mot de passe aléatoire, gardé dans `<app>/db_password` (0600) et
+  identique côté application et côté base ; yourls n'avait pas la même valeur
+  des deux côtés.
+- une installation existante ne change pas : si la base a déjà des données ou
+  un conteneur, son ancien mot de passe est conservé et simplement écrit dans
+  le fichier. Le mot de passe est calculé avant les pretasks, ce qui permet aux
+  applications qui créent leur base dans une pretask d'en profiter.
+- Nextcloud et MediaWiki demandent le mot de passe de la base dans leur
+  assistant : SSDv2 affiche la commande pour le lire (jamais la valeur).
+- secrets applicatifs générés et gardés dans `<app>/` : mot de passe admin,
+  `ENCRYPTION_KEY` et `ENCRYPTION_SALT` de WeddingShare, `SECRET_KEY_BASE` de
+  Plausible, `PAPERLESS_SECRET_KEY` (qui reprenait le mot de passe SSDv2) et
+  mot de passe root MariaDB de Paperless, mot de passe de la page de
+  statistiques de LibreSpeed, mot de passe admin d'EspoCRM, mots de passe
+  utilisateur et administrateur de Neko. Une application déjà installée garde
+  ses valeurs historiques (changer une clé de chiffrement rendrait les
+  données illisibles) ; pour en changer, écrire la nouvelle valeur dans le
+  fichier puis relancer l'application.
+- Neko : `NEKO_WEBRTC_NAT1TO1` utilise l'adresse publique du serveur au lieu
+  d'une adresse codée en dur.
+- Coolify : `APP_ENV=production` et `APP_DEBUG=false`. Firefox Sync : adresse
+  publique en `https://` et mode debug désactivé.
+- Grist : l'adresse et le domaine suivent le sous-domaine choisi ; une
+  nouvelle installation place sa base sur un réseau dédié `grist-net`.
+- MediaWiki : une nouvelle installation conserve `LocalSettings.php` (dossier
+  `config`) et les images (dossier `images`) hors du conteneur ; une
+  installation existante n'est pas modifiée.
+
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 
 - les bases PostgreSQL (kresus, ttrss, mattermost) utilisaient l'image
