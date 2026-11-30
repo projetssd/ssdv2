@@ -19,11 +19,7 @@ def render(template, **context):
     return env.from_string(template).render(**context)
 
 
-def seafile_labels():
-    for task in load('pretasks/seafile.yml'):
-        if task.get('name') == 'Ajout label traefik':
-            return task['set_fact']['pg_labels']
-    raise AssertionError('tâche de labels seafile introuvable')
+TEMPLATE = APPS / 'templates/generique/traefik_labels.yml.j2'
 
 
 def seafile_fact(name):
@@ -33,35 +29,52 @@ def seafile_fact(name):
     raise AssertionError(name)
 
 
+def common_labels(auth=None, oauth2proxy=False):
+    """Labels produits par le template commun, tel que la pretask seafile l'utilise."""
+    env = jinja2.Environment()
+    env.filters['bool'] = lambda value: value in (True, 1, 'true', 'True', 'yes')
+    sub = {'seafile': {'auth': auth}} if auth else {'seafile': {}}
+    text = env.from_string(TEMPLATE.read_text()).render(
+        pgrole='seafile', intport='80', sub=sub, sub_enabled=False, user={'domain': 'exemple.fr'},
+        auth_enabled=bool(auth), oauth2proxy_enabled=oauth2proxy)
+    return yaml.safe_load(text)
+
+
 class SeafileTest(unittest.TestCase):
-    def test_middleware_sur_le_routeur_existant(self):
-        labels = seafile_labels()
-        routers = {k.split('.')[3] for k in labels if k.startswith('traefik.http.routers.')}
-        for key in labels:
-            if key.endswith('.middlewares'):
-                self.assertIn(key.split('.')[3], routers, key)
-        self.assertIn('traefik.http.routers.seafile-rtr.middlewares', labels)
+    """Seafile : labels Traefik du template commun et question d'authentification posée."""
 
-    def test_pas_de_routeur_sans_service_ni_auth(self):
-        labels = seafile_labels()
-        routers = {k.split('.')[3] for k in labels if k.startswith('traefik.http.routers.')}
-        self.assertEqual(routers, {'seafile-rtr'})
+    def test_pretask_utilise_le_template_commun(self):
+        tasks = load('pretasks/seafile.yml')
+        templates = [t['ansible.builtin.template'] for t in tasks if 'ansible.builtin.template' in t]
+        self.assertTrue(any(t['src'].endswith('/templates/generique/traefik_labels.yml.j2') for t in templates))
+        render_task = next(t for t in tasks if 'ansible.builtin.template' in t)
+        self.assertEqual(str(render_task['vars']['intport']), '80')
+        self.assertTrue(any(t.get('ansible.builtin.include_vars', {}).get('name') == 'pg_labels' for t in tasks))
+        self.assertFalse(any('pg_labels' in (t.get('set_fact') or {}) for t in tasks),
+                         'plus de chaîne de middlewares recopiée à la main')
 
-    def middleware(self, **context):
-        base = {'pgrole': 'seafile', 'check': {'stat': {'exists': False}}, 'oauth_enabled': False,
-                'auth_enabled': False, 'sub': {'seafile': {}}}
-        base.update(context)
-        return render(seafile_labels()['traefik.http.routers.seafile-rtr.middlewares'], **base)
+    def test_question_d_authentification_posee(self):
+        text = (ROOT / 'includes/functions.sh').read_text()
+        case = text[text.index('force_subdomain_auth=false\n\n    case'):]
+        case = case[:case.index('esac')]
+        self.assertIn('seafile', case.split('force_subdomain_auth=true')[0])
 
     def test_choix_utilisateur_respecte(self):
-        for auth, chain in (('basique', 'chain-basic-auth@file'), ('oauth', 'chain-oauth@file'),
-                            ('authelia', 'chain-authelia@file'), ('aucune', 'chain-no-auth@file')):
-            self.assertEqual(self.middleware(auth_enabled=True, sub={'seafile': {'auth': auth}}), chain)
+        for auth, chain in (('aucune', 'chain-no-auth@file'), ('basique', 'chain-basic-auth@file'),
+                            ('oauth', 'chain-oauth@file'), ('authelia', 'chain-authelia@file'),
+                            ('oauth2-proxy', 'chain-oauth2-proxy@file')):
+            labels = common_labels(auth)
+            self.assertEqual(labels['traefik.http.routers.seafile-rtr.middlewares'], chain, auth)
+            self.assertEqual(labels['traefik.http.services.seafile-svc.loadbalancer.server.port'], '80')
 
-    def test_repli_authentifie_sans_choix(self):
-        self.assertEqual(self.middleware(), 'chain-basic-auth@file')
-        self.assertEqual(self.middleware(oauth_enabled=True), 'chain-oauth@file')
-        self.assertEqual(self.middleware(check={'stat': {'exists': True}}), 'chain-authelia@file')
+    def test_oauth2_proxy_a_son_routeur_api(self):
+        labels = common_labels('oauth2-proxy')
+        self.assertEqual(labels['traefik.http.routers.seafile-api-rtr.middlewares'], 'chain-oauth2-proxy-api@file')
+
+    def test_sans_choix_enregistre_pas_d_authentification_imposee(self):
+        # Comme toutes les applications : sans choix, pas d'authentification Traefik
+        # (installations antérieures où la question n'était pas posée).
+        self.assertEqual(common_labels()['traefik.http.routers.seafile-rtr.middlewares'], 'chain-no-auth@file')
 
     def test_sous_domaine_lu_dans_sub_pgrole(self):
         condition = seafile_fact('sub_enabled')
@@ -69,8 +82,6 @@ class SeafileTest(unittest.TestCase):
         self.assertNotIn('sub.seafile', condition)
         self.assertEqual(render(condition, pgrole='seafile', sub={'seafile': {'seafile': 'cloud'}}).strip(), 'True')
         self.assertEqual(render(condition, pgrole='seafile', sub={'seafile': {'auth': 'basique'}}).strip(), 'False')
-        rule = seafile_labels()['traefik.http.routers.seafile-rtr.rule']
-        self.assertNotIn('sub.seafile', rule)
 
 
 class PortsHoteTest(unittest.TestCase):

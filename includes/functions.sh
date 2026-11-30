@@ -537,7 +537,7 @@ launch_service () {
     force_subdomain_auth=false
 
     case "${line}" in
-        prestashop|webui)
+        prestashop|webui|seafile)
             force_subdomain_auth=true
             ;;
         *)

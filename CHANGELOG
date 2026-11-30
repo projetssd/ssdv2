@@ -1,3 +1,15 @@
+30/11/2026 — Seafile : choix de l'authentification à l'installation
+
+- SSDv2 pose maintenant pour Seafile les questions communes (sous-domaine,
+  authentification), comme pour les autres applications : choisis « aucune »
+  si tu utilises les clients de synchronisation Seafile (bureau, mobile).
+- les labels Traefik de Seafile viennent du modèle commun : tous les choix
+  d'authentification sont pris en compte, y compris oauth2-proxy (qui était
+  ignoré depuis le correctif précédent).
+- installation existante sans choix enregistré : plus d'authentification
+  imposée par défaut (retour au comportement d'avant le 30/11/2026) ; la
+  question sera posée à la prochaine réinstallation.
+
 30/11/2026 — Installation et sécurité : cinq correctifs (issue #120)
 
 - lancement en root : `seedbox.sh` refuse désormais dès son démarrage, avant

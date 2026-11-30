@@ -64,26 +64,35 @@
     - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
 
 # LABELS #######################################################################
+# Labels Traefik produits par le template commun à toutes les applications :
+# même choix d'authentification (aucune, basique, oauth, authelia,
+# oauth2-proxy), même surcharge éventuelle, même sous-domaine. La question
+# d'authentification est posée par launch_service (seafile dans la liste
+# force_subdomain_auth, car ses vars désactivent les labels génériques).
 
-- name: Ajout label traefik
-  set_fact:
-    pg_labels:
-      traefik.enable: "true"
-      ## HTTP Routers
-      traefik.http.routers.seafile-rtr.entrypoints: "http,https"
-      traefik.http.routers.seafile-rtr.rule: "Host(`{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}`)"
-      traefik.http.routers.seafile-rtr.tls: "true"
-      ## Middlewares
-      traefik.http.routers.seafile-rtr.middlewares: "{{ 'chain-no-auth@file' if (auth_enabled | bool) and sub[pgrole].auth | default('') == 'aucune'
-        else 'chain-basic-auth@file' if (auth_enabled | bool) and sub[pgrole].auth | default('') == 'basique'
-        else 'chain-oauth@file' if (auth_enabled | bool) and sub[pgrole].auth | default('') == 'oauth'
-        else 'chain-authelia@file' if (auth_enabled | bool) and sub[pgrole].auth | default('') == 'authelia'
-        else 'chain-authelia@file' if check.stat.exists | default(false)
-        else 'chain-oauth@file' if oauth_enabled | default(false)
-        else 'chain-basic-auth@file' }}"
-      ## HTTP Services
-      traefik.http.routers.seafile-rtr.service: "seafile-svc"
-      traefik.http.services.seafile-svc.loadbalancer.server.port: "80"
+- name: Créer un fichier temporaire pour les labels Traefik
+  ansible.builtin.tempfile:
+    state: file
+  register: seafile_labels_file
+
+- name: Générer les labels Traefik de seafile
+  ansible.builtin.template:
+    src: "{{ settings.source }}/includes/dockerapps/templates/generique/traefik_labels.yml.j2"
+    dest: "{{ seafile_labels_file.path }}"
+    mode: "0600"
+    force: true
+  vars:
+    intport: '80'
+
+- name: Lire les labels Traefik de seafile
+  ansible.builtin.include_vars:
+    file: "{{ seafile_labels_file.path }}"
+    name: pg_labels
+
+- name: Supprimer le fichier temporaire des labels
+  ansible.builtin.file:
+    path: "{{ seafile_labels_file.path }}"
+    state: absent
 
 - name: Deploying memcached
   docker_container:
