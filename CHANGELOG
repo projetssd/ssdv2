@@ -1,3 +1,15 @@
+30/11/2026 — Ports « /tcp/tcp » réparés sur tous les conteneurs
+
+- au prochain lancement du menu (ou à la prochaine action de la WebUI), un
+  patch répare une fois tous les conteneurs du serveur dont un port porte un
+  protocole répété (`8989/tcp/tcp/tcp…`, `1900/udp/tcp…`). Ils sont recréés à
+  l'identique, sans téléchargement d'image ; les autres ne sont pas touchés.
+  Avant, Sonarr, Prowlarr, Plex… abîmés par d'anciennes recréations
+  bloquaient la prochaine action Ansible (« too many values to unpack »).
+- les ports UDP marqués à tort `/tcp` (cas de Plex) sont maintenant réparés
+  au lieu de faire échouer la recréation.
+- la WebUI ne se recrée jamais elle-même pendant cette réparation : elle est
+  réparée à son prochain déploiement.
 30/11/2026 — Réinstallation bloquée par un port « 8000/tcp/tcp »
 
 - installation ou réinstallation d'une application : les conteneurs dont un
