@@ -1,4 +1,7 @@
 pgrole: 'n8nio'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '5678'
 image: 'n8nio/n8n'
 pg_volumes:
@@ -9,7 +12,7 @@ pg_env:
   DB_POSTGRESDB_HOST: "db-{{ pgrole }}"
   DB_POSTGRESDB_PORT: "5432"
   DB_POSTGRESDB_USER: "{{ pgrole }}"
-  DB_POSTGRESDB_PASSWORD: "{{ pgrole }}"
+  DB_POSTGRESDB_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   TZ: "Europe/Paris"
   WEBHOOK_URL: "https://{{sub[pgrole][pgrole] if sub_enabled else pgrole}}.{{ user.domain }}"
   #N8N_LOG_LEVEL: "debug"

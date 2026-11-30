@@ -1,5 +1,16 @@
 ---
 pgrole: 'librespeed'
+# Mot de passe de la page des statistiques : généré une fois pour une installation
+# neuve ; une installation existante garde sa valeur historique.
+pg_secrets:
+  - name: stats_password
+    fact: librespeed_stats_password
+    legacy: PASSWORD
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/librespeed/config"
+    label: Mot de passe de la page des statistiques de LibreSpeed
+    show: true
+posttasks:
+  - show_secrets
 intport: '80'
 image: 'linuxserver/librespeed:latest'
 pg_volumes:
@@ -9,4 +20,4 @@ pg_volumes:
 pg_env:
   PUID: "{{ lookup('env','MYUID') }}"
   PGID: "{{ lookup('env','MYGID') }}"
-  PASSWORD: 'PASSWORD'
+  PASSWORD: "{{ librespeed_stats_password }}"

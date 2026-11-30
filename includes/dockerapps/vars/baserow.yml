@@ -1,5 +1,8 @@
 ---
 pgrole: 'baserow'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '80'
 image: 'baserow/baserow:latest'
 
@@ -12,7 +15,7 @@ pg_env:
   DATABASE_PORT: "5432"
   DATABASE_NAME: "{{ pgrole }}"
   DATABASE_USER: "{{ pgrole }}"
-  DATABASE_PASSWORD: "{{ pgrole }}"
+  DATABASE_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
 ### EMAIL SETTINGS ###
 ### a verifier pas de docs complete ###
 # EMAIL_SMTP: "True"

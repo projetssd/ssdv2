@@ -1,5 +1,23 @@
 ---
 pgrole: 'espocrm'
+# Base MySQL créée par pretasks/espocrm.yml (conteneur `mysql`, données dans
+# docker/<user>/mysql) : mot de passe généré pour une installation neuve, ancien
+# mot de passe conservé pour une base existante. L'application s'y connecte avec
+# le compte root, d'où un seul mot de passe pour root et pour l'utilisateur.
+pg_db_secret: true
+pg_db_data_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/mysql"
+pg_db_container: mysql
+# Mot de passe du compte `admin` créé au premier démarrage (une installation
+# existante garde `password`, valeur historique).
+pg_secrets:
+  - name: admin_password
+    fact: espocrm_admin_password
+    legacy: password
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/espocrm/data"
+    label: Mot de passe initial du compte admin d'EspoCRM (créé au premier démarrage)
+    show: true
+posttasks:
+  - show_secrets
 image: 'espocrm/espocrm'
 pg_volumes:
   # Disposition officielle de l'image (montage de /var/www/html interdit).
@@ -14,9 +32,9 @@ pg_env:
   ESPOCRM_DATABASE_PLATFORM: Mysql
   ESPOCRM_DATABASE_HOST: mysql
   ESPOCRM_DATABASE_USER: root
-  ESPOCRM_DATABASE_PASSWORD: espocrm
+  ESPOCRM_DATABASE_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   ESPOCRM_ADMIN_USERNAME: admin
-  ESPOCRM_ADMIN_PASSWORD: password
+  ESPOCRM_ADMIN_PASSWORD: "{{ espocrm_admin_password }}"
   ESPOCRM_SITE_URL: "https://{{sub[pgrole][pgrole] if sub_enabled else pgrole}}.{{user.domain}}"
 traefik_labels_enabled: false
 specific_docker_info:

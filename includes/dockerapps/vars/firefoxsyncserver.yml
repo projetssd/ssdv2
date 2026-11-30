@@ -13,6 +13,8 @@ pg_env:
   FF_SYNCSERVER_PUBLIC_URL: "{{ url_public }}"
   SYNCSERVER_BATCH_UPLOAD_ENABLED: 'true'
   FF_SYNCSERVER_FORCE_WSGI_ENVIRON: 'false'
-  SYNCSERVER_DEBUG_ENABLED: 'true'
+  SYNCSERVER_DEBUG_ENABLED: 'false'
+  # Ouvert : sans compte existant, personne ne pourrait se connecter (les comptes
+  # Firefox Sync sont créés à la première synchronisation).
   FF_SYNCSERVER_ALLOW_NEW_USERS: 'true'
   FF_SYNCSERVER_LOGLEVEL: info

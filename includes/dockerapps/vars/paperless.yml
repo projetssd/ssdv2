@@ -3,6 +3,24 @@
 # docker exec -ti paperless bash -c 'python /usr/src/paperless/src/manage.py createsuperuser'
 
 pgrole: 'paperless'
+# Base MariaDB créée par pretasks/paperless.yml (conteneur `mariadb`, données dans
+# docker/<user>/mariadb) : mot de passe généré pour une installation neuve, ancien
+# mot de passe conservé pour une base existante (templates/generique/db_password.yml).
+pg_db_secret: true
+pg_db_data_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/mariadb"
+pg_db_container: mariadb
+# Clé secrète de Django et mot de passe root de la base : générés une fois. Une
+# installation existante garde ses valeurs historiques (`user.pass`, `paperless`).
+pg_secrets:
+  - name: secret_key
+    fact: paperless_secret_key
+    length: 64
+    legacy: "{{ user.pass | string }}"
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/paperless/data"
+  - name: mariadb_root_password
+    fact: paperless_mariadb_root_password
+    legacy: paperless
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/mariadb"
 intport: '8000'
 image: 'ghcr.io/paperless-ngx/paperless-ngx:latest'
 pg_volumes:
@@ -17,9 +35,9 @@ pg_env:
   PAPERLESS_DBENGINE: "mariadb"
   PAPERLESS_DBHOST: "mariadb"
   PAPERLESS_DBUSER: "paperless"
-  PAPERLESS_DBPASS: "paperless"
+  PAPERLESS_DBPASS: "{{ pg_db_password | default(pgrole) }}"
   PAPERLESS_DBPORT: "3306"
   PAPERLESS_URL: "https://{{sub[pgrole][pgrole] if sub_enabled else pgrole}}.{{user.domain}}"
-  PAPERLESS_SECRET_KEY: "{{user.pass}}"
+  PAPERLESS_SECRET_KEY: "{{ paperless_secret_key }}"
   PAPERLESS_TIME_ZONE: "Europe/Paris"
   PAPERLESS_OCR_LANGUAGE: "fra"

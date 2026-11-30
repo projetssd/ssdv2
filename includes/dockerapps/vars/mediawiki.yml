@@ -1,10 +1,25 @@
 ---
 pgrole: 'mediawiki'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
+# Le mot de passe est saisi dans l'assistant de MediaWiki : le hook show_secrets
+# indique le fichier à lire.
+pg_db_show: true
+posttasks:
+  - show_secrets
 intport: '80'
 image: 'mediawiki'
-pg_volumes:
-  - "{{ lookup('env','HOME') }}:{{ lookup('env','HOME') }}"
-  - '/etc/localtime:/etc/localtime:ro'
-pg_env:
-  PUID: "{{ lookup('env','MYUID') }}"
-  PGID: "{{ lookup('env','MYGID') }}"
+# mediawiki_new_layout (pretasks/mediawiki.yml) : installation neuve, ou déjà
+# passée à la disposition ci-dessous. Une installation existante, dont
+# LocalSettings.php et les images vivent dans le conteneur, n'est pas modifiée :
+# la recréer sans ces volumes les perdrait.
+pg_volumes: >-
+  {{ [lookup('env','HOME') ~ ':' ~ lookup('env','HOME'), '/etc/localtime:/etc/localtime:ro']
+     + ([settings.storage ~ '/docker/' ~ lookup('env','USER') ~ '/' ~ pgrole ~ '/images:/var/www/html/images',
+         settings.storage ~ '/docker/' ~ lookup('env','USER') ~ '/' ~ pgrole ~ '/config:/var/www/html/config']
+        if mediawiki_new_layout | default(false) | bool else []) }}
+pg_env: >-
+  {{ {'PUID': lookup('env','MYUID'), 'PGID': lookup('env','MYGID')}
+     | combine({'MW_CONFIG_FILE': '/var/www/html/config/LocalSettings.php'}
+               if mediawiki_new_layout | default(false) | bool else {}) }}

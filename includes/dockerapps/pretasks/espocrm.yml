@@ -7,10 +7,10 @@
     name: mysql
     image: mysql:8
     env:
-      MYSQL_ROOT_PASSWORD: espocrm
+      MYSQL_ROOT_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
       MYSQL_DATABASE: espocrm
       MYSQL_USER: espocrm
-      MYSQL_PASSWORD: espocrm
+      MYSQL_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
     volumes:
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/mysql:/var/lib/mysql"
     networks:

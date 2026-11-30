@@ -82,6 +82,38 @@
   mots de passe saisis sans écho, chemin du fichier OpenVPN gardé tel quel.
 - changer l'authentification d'une application met aussi à jour ses routes
   supplémentaires (ex. administration d'ubooquity).
+30/11/2026 — Secrets et mots de passe par défaut remplacés par des valeurs générées
+
+- les bases de grist, vikunja, baserow, cypht, chevereto, kresus, mealie, n8nio,
+  mediawiki, nextcloud, vvveb, yourls, paperless, plausible et espocrm avaient
+  pour mot de passe le nom de l'application. Une nouvelle installation reçoit
+  maintenant un mot de passe aléatoire, gardé dans `<app>/db_password` (0600) et
+  identique côté application et côté base ; yourls n'avait pas la même valeur
+  des deux côtés.
+- une installation existante ne change pas : si la base a déjà des données ou
+  un conteneur, son ancien mot de passe est conservé et simplement écrit dans
+  le fichier. Le mot de passe est calculé avant les pretasks, ce qui permet aux
+  applications qui créent leur base dans une pretask d'en profiter.
+- Nextcloud et MediaWiki demandent le mot de passe de la base dans leur
+  assistant : SSDv2 affiche la commande pour le lire (jamais la valeur).
+- secrets applicatifs générés et gardés dans `<app>/` : mot de passe admin,
+  `ENCRYPTION_KEY` et `ENCRYPTION_SALT` de WeddingShare, `SECRET_KEY_BASE` de
+  Plausible, `PAPERLESS_SECRET_KEY` (qui reprenait le mot de passe SSDv2) et
+  mot de passe root MariaDB de Paperless, mot de passe de la page de
+  statistiques de LibreSpeed, mot de passe admin d'EspoCRM, mots de passe
+  utilisateur et administrateur de Neko. Une application déjà installée garde
+  ses valeurs historiques (changer une clé de chiffrement rendrait les
+  données illisibles) ; pour en changer, écrire la nouvelle valeur dans le
+  fichier puis relancer l'application.
+- Neko : `NEKO_WEBRTC_NAT1TO1` utilise l'adresse publique du serveur au lieu
+  d'une adresse codée en dur.
+- Coolify : `APP_ENV=production` et `APP_DEBUG=false`. Firefox Sync : adresse
+  publique en `https://` et mode debug désactivé.
+- Grist : l'adresse et le domaine suivent le sous-domaine choisi ; une
+  nouvelle installation place sa base sur un réseau dédié `grist-net`.
+- MediaWiki : une nouvelle installation conserve `LocalSettings.php` (dossier
+  `config`) et les images (dossier `images`) hors du conteneur ; une
+  installation existante n'est pas modifiée.
 
 29/11/2026 — PostgreSQL : version figée selon les données ; Debian 11 / Ubuntu 20.04 obsolètes
 

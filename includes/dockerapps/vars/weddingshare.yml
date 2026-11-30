@@ -1,5 +1,25 @@
 ---
 pgrole: 'weddingshare'
+# Secrets générés une fois pour une installation neuve. Une installation existante
+# garde ses valeurs historiques : changer ENCRYPTION_KEY ou ENCRYPTION_SALT rendrait
+# ses données chiffrées illisibles.
+pg_secrets:
+  - name: admin_password
+    fact: weddingshare_admin_password
+    legacy: admin
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/weddingshare/config"
+    label: Mot de passe du compte admin de WeddingShare
+    show: true
+  - name: encryption_key
+    fact: weddingshare_encryption_key
+    legacy: ChangeMe
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/weddingshare/config"
+  - name: encryption_salt
+    fact: weddingshare_encryption_salt
+    legacy: ChangeMe
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/weddingshare/config"
+posttasks:
+  - show_secrets
 intport: '5000'
 image: 'cirx08/wedding_share:latest'
 pg_volumes:
@@ -13,7 +33,7 @@ pg_env:
   PGID: "{{ lookup('env','MYGID') }}"
   TITLE: 'WeddingShare'
   ACCOUNT_OWNER_USERNAME: 'admin'
-  ACCOUNT_OWNER_PASSWORD: 'admin'
+  ACCOUNT_OWNER_PASSWORD: "{{ weddingshare_admin_password }}"
   DATABASE_TYPE: 'sqlite'
-  ENCRYPTION_KEY: 'ChangeMe'
-  ENCRYPTION_SALT: 'ChangeMe'
+  ENCRYPTION_KEY: "{{ weddingshare_encryption_key }}"
+  ENCRYPTION_SALT: "{{ weddingshare_encryption_salt }}"

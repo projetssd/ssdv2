@@ -1,5 +1,20 @@
 ---
 pgrole: 'neko'
+# Mots de passe de connexion : générés une fois pour une installation neuve ; une
+# installation existante garde ses valeurs historiques (`neko` et `admin`).
+pg_secrets:
+  - name: user_password
+    fact: neko_user_password
+    legacy: neko
+    label: Mot de passe utilisateur de Neko
+    show: true
+  - name: admin_password
+    fact: neko_admin_password
+    legacy: admin
+    label: Mot de passe administrateur de Neko
+    show: true
+posttasks:
+  - show_secrets
 intport: '8080'
 image: "ghcr.io/m1k1o/neko/firefox:latest"
 pg_volumes:
@@ -10,11 +25,12 @@ pg_env:
   PGID: "{{ lookup('env','MYGID') }}"
   TZ: "Europe/Paris"
   NEKO_DESKTOP_SCREEN: "1920x1080@30"
-  NEKO_MEMBER_MULTIUSER_USER_PASSWORD: "neko"
-  NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD: "admin"
+  NEKO_MEMBER_MULTIUSER_USER_PASSWORD: "{{ neko_user_password }}"
+  NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD: "{{ neko_admin_password }}"
   NEKO_WEBRTC_EPR: "52000-52100"
   NEKO_WEBRTC_ICELITE: "1"
-  NEKO_WEBRTC_NAT1TO1: "82.66.255.97"
+  # Adresse publique du serveur (account.yml, network.ipv4).
+  NEKO_WEBRTC_NAT1TO1: "{{ network.ipv4 }}"
 shm_size: "2gb"
 specific_docker_info:
   ports:

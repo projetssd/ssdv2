@@ -1,0 +1,33 @@
+---
+# Disposition des données de MediaWiki : LocalSettings.php (dossier config,
+# repéré par MW_CONFIG_FILE) et images téléversées (dossier images) sont
+# conservés hors du conteneur. Réservé aux installations neuves et à celles qui
+# ont déjà ce dossier : une installation existante garde son LocalSettings.php
+# dans le conteneur, qu'une recréation avec ces volumes ferait disparaître.
+- name: Chercher le dossier config de {{ pgrole }}
+  ansible.builtin.stat:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config"
+  register: mediawiki_config_dir
+
+- name: Choisir la disposition des données de {{ pgrole }}
+  ansible.builtin.set_fact:
+    mediawiki_new_layout: >-
+      {{ mediawiki_config_dir.stat.exists
+         or pgrole not in (ssdv2_containers_before.stdout_lines | default([])) }}
+
+- name: Créer les dossiers de {{ pgrole }}
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/{{ item.name }}"
+    state: directory
+    mode: "0775"
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+  loop:
+    # Apache (www-data, 33) écrit les images téléversées ; la configuration est
+    # seulement lue et déposée par l'utilisateur.
+    - { name: images, owner: "33", group: "33" }
+    - { name: config, owner: "{{ lookup('env', 'MYUID') }}", group: "{{ lookup('env', 'MYGID') }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  when: mediawiki_new_layout | bool
