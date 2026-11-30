@@ -1,4 +1,3 @@
 ---
 - debug:
-    msg: "🚀🚀🚀 IMPORTANT 🚀🚀🚀 | 📚 DOC ALFRED → https://github.com/Pukabyte/alfred | 💡 Consultez la documentation avant de continuer."
-
+    msg: "IMPORTANT | DOC ALFRED https://github.com/Pukabyte/alfred | Alfred démarre en mode simulation (DRY_RUN=true) : consultez la documentation et les journaux avant de passer DRY_RUN à false."
