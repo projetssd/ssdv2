@@ -390,7 +390,7 @@ def inspect_containers(names: list[str]) -> tuple[list[dict], bool]:
         return [], True
     try:
         result = subprocess.run(
-            ["docker", "inspect", *names],
+            ["docker", "inspect", "--type", "container", *names],
             capture_output=True,
             text=True,
             timeout=SUBPROCESS_TIMEOUT,

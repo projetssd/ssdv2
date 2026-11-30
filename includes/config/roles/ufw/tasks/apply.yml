@@ -9,7 +9,9 @@
   gather_facts: true
   vars:
     ufw_user_file: "{{ settings.storage }}/conf/ufw.yml"
-    ufw_user_vars: "{{ (lookup('file', ufw_user_file) | from_yaml)[0].vars | default({}) }}"
+    # Fichier absent (UFW jamais lancé depuis le menu) : valeurs par défaut ci-dessous.
+    ufw_user_text: "{{ lookup('file', ufw_user_file, errors='ignore') | default('', true) }}"
+    ufw_user_vars: "{{ ((ufw_user_text | from_yaml) or [{}])[0].vars | default({}) if ufw_user_text | length > 0 else {} }}"
     opened_ports: "{{ ufw_user_vars.opened_ports | default([80, 443, 8080, 45000]) }}"
     allow_ips: "{{ ufw_user_vars.allow_ips | default(['172.17.0.1/12', '127.0.0.1']) }}"
     ssh_client: "{{ ansible_facts['env']['SSH_CLIENT'] | default('') }}"
@@ -20,12 +22,32 @@
         name: ufw
         state: present
 
+    - name: Installer le profil UFW de Plex
+      become: true
+      ansible.builtin.copy:
+        src: "{{ settings.source }}/includes/config/roles/ufw/files/plexmediaserver"
+        dest: /etc/ufw/applications.d/plexmediaserver
+        owner: root
+        mode: "0644"
+
+    - name: Créer conf/ufw.yml s'il n'existe pas (ports et adresses modifiables)
+      ansible.builtin.copy:
+        src: "{{ settings.source }}/includes/config/roles/ufw/files/ufw.yml"
+        dest: "{{ ufw_user_file }}"
+        force: false
+
+    - name: Vérifier la présence du profil Plex
+      ansible.builtin.stat:
+        path: /etc/ufw/applications.d/plexmediaserver
+      register: plex_profile
+
     - name: Lire le port d'écoute de sshd
       become: true
       ansible.builtin.shell: "sshd -T 2>/dev/null | awk '$1 == \"port\" {print $2; exit}'"
       register: sshd_port
       changed_when: false
       failed_when: false
+      check_mode: false  # simple lecture : aussi en mode --check
 
     - name: Déterminer les ports SSH à autoriser
       ansible.builtin.set_fact:
@@ -69,6 +91,8 @@
       community.general.ufw:
         name: plexmediaserver-all
         rule: allow
+      # En --check, la copie du profil n'a pas eu lieu : ne pas échouer pour autant.
+      when: plex_profile.stat.exists or not ansible_check_mode
 
     - name: Rejeter par défaut les connexions entrantes
       become: true
