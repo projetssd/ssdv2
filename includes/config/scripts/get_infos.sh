@@ -76,7 +76,7 @@ echo ""
   echo >&2 -n -e "${BWHITE}"$(gettext "Souhaitez vous utiliser les DNS Cloudflare ? (y/n)") "${CEND}"
   read OUI
 
-if [[ "$OUI" == "y" ]] || [[ "$OUI" == "y" ]]; then
+if [[ "${OUI,,}" == "y" ]]; then
 
   CLOUD_EMAIL=$(get_from_account_yml cloudflare.login)
   if [ "$CLOUD_EMAIL" == notfound ]; then
