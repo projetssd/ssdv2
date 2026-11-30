@@ -1,4 +1,12 @@
 ---
 pgrole: 'nextcloud'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
+# Le mot de passe est saisi dans l'assistant de Nextcloud : le hook show_secrets
+# indique le fichier à lire.
+pg_db_show: true
+posttasks:
+  - show_secrets
 docker_deploy_enabled: false
 traefik_labels_enabled: false

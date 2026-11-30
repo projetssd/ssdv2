@@ -1,5 +1,8 @@
 ---
 pgrole: 'mealie'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 
 intport: '9000'
 
@@ -18,7 +21,7 @@ pg_env:
   BASE_URL: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{user.domain}}"
   DB_ENGINE: "postgres"
   POSTGRES_USER: "{{ pgrole }}"
-  POSTGRES_PASSWORD: "{{ pgrole }}"
+  POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   POSTGRES_SERVER: "db-{{ pgrole }}"
   POSTGRES_PORT: "5432"
   POSTGRES_DB: "{{ pgrole }}"
@@ -38,5 +41,7 @@ pg_env:
 posttasks:
   - default_login_and_password
 
+# Compte initial fourni par l'image Mealie (affiché en fin d'installation) : à
+# changer dès la première connexion.
 dlogin: "changeme@example.com"
 dpasswd: "MyPassword"

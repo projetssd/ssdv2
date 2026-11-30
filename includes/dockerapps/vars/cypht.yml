@@ -1,5 +1,8 @@
 ---
 pgrole: 'cypht'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '80'
 image: 'sailfrog/cypht-docker:latest'
 pg_volumes:
@@ -14,5 +17,5 @@ pg_env:
   CYPHT_DB_HOST: "db-{{ pgrole }}"
   CYPHT_DB_NAME: "{{ pgrole }}"
   CYPHT_DB_USER: "{{ pgrole }}"
-  CYPHT_DB_PASS: "{{ pgrole }}"
+  CYPHT_DB_PASS: "{{ pg_db_password | default(pgrole) }}"
   CYPHT_SESSION_TYPE: "DB"

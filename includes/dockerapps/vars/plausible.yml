@@ -1,4 +1,17 @@
 ---
 pgrole: 'plausible'
+# Base PostgreSQL créée par pretasks/plausible.yml (données dans <app>/db) : mot de
+# passe généré pour une installation neuve, ancien mot de passe conservé pour une
+# base existante (templates/generique/db_password.yml).
+pg_db_secret: true
+pg_db_data_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plausible/db"
+# Clé de signature des sessions : générée une fois ; une installation existante
+# garde l'ancienne valeur fixe du dépôt, pour ne pas déconnecter les utilisateurs.
+pg_secrets:
+  - name: secret_key_base
+    fact: plausible_secret_key_base
+    length: 64
+    legacy: UUz8NoHVhXd3XDyS7MFshvfcWZTeQBWtpnomgJzUt2WvqceQq7kbSGXCLq2AisusGwoQ5ui
+    existing_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plausible/db"
 docker_deploy_enabled: false
 traefik_labels_enabled: false

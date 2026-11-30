@@ -12,7 +12,7 @@
       - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/db-{{pgrole}}:/var/lib/postgresql"
     env:
       POSTGRES_USER: "{{pgrole}}"
-      POSTGRES_PASSWORD: "{{pgrole}}"
+      POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
     restart_policy: always
     networks:
       - name: 'traefik_proxy'

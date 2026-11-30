@@ -145,55 +145,11 @@ acknowledged:
   code: ORPHANROOT
   target: « wireguard »
   reason: Partage la configuration WireGuard gérée par l'application wireguard.
-- app: baserow
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
 - app: bookstack
   code: FIXEDSECRET
   target: ''
   reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: chevereto
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: cypht
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: espocrm
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: grist
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
 - app: guacamole
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: kresus
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: librespeed
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: mealie
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: n8nio
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: neko
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: paperless
   code: FIXEDSECRET
   target: ''
   reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
@@ -202,22 +158,6 @@ acknowledged:
   target: ''
   reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
 - app: stremthru
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: vikunja
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: vvveb
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: weddingshare
-  code: FIXEDSECRET
-  target: ''
-  reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.
-- app: yourls
   code: FIXEDSECRET
   target: ''
   reason: Base interne non exposée (réseau Docker, aucun port publié) et mot de passe historique conservé pour ne pas casser une installation existante. La génération persistante est appliquée aux bases créées par les templates (wordpress, mattermost, ttrss) ; ces applications initialisent leur base dans une pretask avant la détection, leur migration est reportée à un lot dédié.

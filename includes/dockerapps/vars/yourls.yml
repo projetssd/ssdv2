@@ -1,5 +1,8 @@
 ---
 pgrole: 'yourls'
+# Mot de passe de base généré et persisté pour une installation neuve ; une base
+# existante garde son ancien mot de passe (voir templates/generique/db_password.yml).
+pg_db_secret: true
 intport: '8080'
 image: 'yourls'
 pg_volumes:
@@ -9,7 +12,7 @@ pg_env:
   PGID: "{{ lookup('env','MYGID') }}"
   YOURLS_DB_HOST: "db-{{ pgrole }}"
   YOURLS_DB_USER: "{{ pgrole }}"
-  YOURLS_DB_PASS: "{{ pgrole }}"
+  YOURLS_DB_PASS: "{{ pg_db_password | default(pgrole) }}"
   YOURLS_USER: "{{ user.name }}"
   YOURLS_PASS: "{{ user.pass }}"
   YOURLS_SITE: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{user.domain}}"
