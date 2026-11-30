@@ -10,7 +10,7 @@
 - pause:
     prompt: |
       SSDV2_PROMPT {"id": "rtorrentvpn.port", "label": "Port forwarded", "kind": "text", "secret": false}
-      Port forwarded ouvert sur votr serveur vpn pour rtorrent (ex: 45000)
+      Port forwarded ouvert sur votre serveur vpn pour rtorrent (ex: 45000)
     echo: yes
   register: portforwarded
 - set_fact:
