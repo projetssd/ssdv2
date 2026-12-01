@@ -1,0 +1,29 @@
+---
+# Worker Twenty (tâches de fond : e-mails, synchronisations, workflows). Il part
+# du conteneur principal (même image, environnement et stockage) une fois le
+# serveur prêt : les migrations de base ne doivent tourner que côté serveur.
+- name: Attendre que {{ pgrole }} ait fini ses migrations
+  ansible.builtin.command: "docker exec {{ pgrole }} curl -sf http://localhost:3000/healthz"
+  register: twenty_health
+  until: twenty_health.rc == 0
+  retries: 60
+  delay: 10
+  changed_when: false
+
+- name: Préparer le conteneur {{ pgrole }}-worker
+  no_log: true
+  ansible.builtin.set_fact:
+    twenty_worker_info: >-
+      {{ docker_info | combine({
+           'name': pgrole ~ '-worker',
+           'command': ['yarn', 'worker:prod'],
+           'env': docker_info.env | combine({'DISABLE_DB_MIGRATIONS': 'true',
+                                             'DISABLE_CRON_JOBS_REGISTRATION': 'true'}),
+           'labels': {'ssdv2.app': pgrole},
+           'networks': [{'name': pgrole ~ '-net'}],
+           'pull': false
+         }) }}
+
+- name: Deploying {{ pgrole }}-worker
+  no_log: true
+  community.docker.docker_container: "{{ twenty_worker_info }}"  # noqa: args[module]
