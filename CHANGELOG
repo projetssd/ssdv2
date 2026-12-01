@@ -1,3 +1,14 @@
+01/12/2026 — CrowdSec ne bannit plus les utilisateurs de Twenty
+
+- les pages de Twenty (`/objects/…`, `/settings/…`) répondent 404 quand un
+  outil ou une extension du navigateur les relit sans demander de HTML :
+  CrowdSec y voyait un scan (`http-probing`) et bannissait l'utilisateur de
+  son propre CRM. Ces 404 sont désormais ignorés, pour ces seules URL
+  d'interface de forme stricte : les tentatives d'injection, de traversée ou
+  de fichiers sensibles sur Twenty restent détectées.
+- appliqué automatiquement au prochain lancement du menu (ou à la prochaine
+  action de la WebUI) sur les serveurs où CrowdSec tourne.
+
 01/12/2026 — Nouvelle application : Twenty (CRM)
 
 - `twenty` rejoint le catalogue : CRM open source (contacts, entreprises,
