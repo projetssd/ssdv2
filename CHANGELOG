@@ -1,3 +1,12 @@
+01/12/2026 — Nouvelle application : Twenty (CRM)
+
+- `twenty` rejoint le catalogue : CRM open source (contacts, entreprises,
+  opportunités, workflows), installable depuis le menu et la WebUI, sans
+  question supplémentaire. Le premier compte se crée dans l'interface.
+- SSDV2 installe aussi sa base PostgreSQL (`db-twenty`), son Redis
+  (`redis-twenty`) et son worker de tâches de fond (`twenty-worker`) ; mot de
+  passe de base et clé de chiffrement sont générés et conservés.
+
 30/11/2026 — Ports « /tcp/tcp » réparés sur tous les conteneurs
 
 - au prochain lancement du menu (ou à la prochaine action de la WebUI), un

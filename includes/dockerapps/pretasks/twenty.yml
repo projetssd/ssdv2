@@ -1,0 +1,69 @@
+---
+# Base et Redis de Twenty, créés AVANT le serveur : au démarrage, il initialise
+# ou migre la base, puis lit Redis. Le hook standard `posttasks: ['postgresql']`
+# arriverait trop tard (après le serveur).
+- name: Dossiers de {{ pgrole }}
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - storage
+    - redis
+
+- name: Create {{ pgrole }}-net network
+  community.docker.docker_network:
+    name: '{{ pgrole }}-net'
+    state: present
+
+# Version majeure figée selon les données existantes (postgresql_layout.yml).
+- name: Choisir la version de PostgreSQL de {{ pgrole }}
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/postgresql_layout.yml"
+
+- name: Deploying db-{{ pgrole }}
+  no_log: true
+  community.docker.docker_container:
+    name: 'db-{{ pgrole }}'
+    image: '{{ postgres_image }}'
+    pull: true
+    labels:
+      ssdv2.app: "{{ pgrole }}"
+    volumes:
+      - "{{ postgres_mount }}"
+      - '/etc/localtime:/etc/localtime:ro'
+    env:
+      POSTGRES_USER: "{{ pgrole }}"
+      POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
+      POSTGRES_DB: "{{ pgrole }}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ pgrole }} -d {{ pgrole }}"]
+      interval: 5s
+      retries: 20
+    restart_policy: unless-stopped
+    networks:
+      - name: '{{ pgrole }}-net'
+    state: started
+
+- name: Deploying redis-{{ pgrole }}
+  community.docker.docker_container:
+    name: 'redis-{{ pgrole }}'
+    image: 'redis:8-alpine'
+    pull: true
+    # Twenty utilise Redis comme file de tâches : pas d'éviction de clés.
+    command: ['--maxmemory-policy', 'noeviction']
+    labels:
+      ssdv2.app: "{{ pgrole }}"
+    volumes:
+      - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/redis:/data"
+    restart_policy: unless-stopped
+    networks:
+      - name: '{{ pgrole }}-net'
+    state: started
+
+- name: Attendre que db-{{ pgrole }} accepte les connexions
+  community.docker.docker_container_info:
+    name: 'db-{{ pgrole }}'
+  register: twenty_db_info
+  until: (twenty_db_info.container.State.Health.Status | default('')) == 'healthy'
+  retries: 30
+  delay: 5
