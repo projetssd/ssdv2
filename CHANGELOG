@@ -1,3 +1,15 @@
+02/12/2026 — Ether-Remix : le mot de passe collé à l'installation est enfin le bon
+
+- un mot de passe collé dans le terminal pouvait être enregistré avec des
+  caractères invisibles (codes de collage du terminal, espace en fin de
+  sélection) : le compte propriétaire était créé, mais la connexion refusait
+  ensuite le mot de passe. Ces caractères sont maintenant retirés de
+  l'identifiant et du mot de passe avant la création du compte.
+- le mot de passe est demandé deux fois ; s'ils diffèrent, l'installation
+  s'arrête sans créer de compte.
+- ne concerne que les nouvelles installations d'Ether-Remix (ou une
+  réinstallation sans compte existant) : un compte déjà créé n'est pas modifié.
+
 01/12/2026 — CrowdSec ne bannit plus les utilisateurs de Twenty
 
 - les pages de Twenty (`/objects/…`, `/settings/…`) répondent 404 quand un
