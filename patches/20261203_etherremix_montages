@@ -1,0 +1,59 @@
+#!/bin/bash
+# Ether-Remix montait tout le dossier personnel, alors que sa console est publique.
+# Recrée le conteneur avec les seuls dossiers de médias (données conservées).
+# Rejouable avec FORCE_PATCH=20261203_etherremix_montages.
+set -euo pipefail
+
+if [ -z "${SETTINGS_SOURCE:-}" ] && [ -f "${HOME}/.config/ssd/env" ]; then
+  # shellcheck disable=SC1090
+  source "${HOME}/.config/ssd/env"
+fi
+export SETTINGS_SOURCE="${SETTINGS_SOURCE:-${HOME}/seedbox-compose}"
+export SETTINGS_STORAGE="${SETTINGS_STORAGE:-${HOME}/seedbox}"
+export USER="${USER:-$(basename "${HOME}")}"
+MYUID="${MYUID:-$(id -u)}"
+MYGID="${MYGID:-$(id -g)}"
+export MYUID MYGID
+
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+  echo '[patch] Docker inaccessible : montages Ether-Remix non corrigés.' >&2
+  exit 1
+fi
+
+vars_file="${SETTINGS_STORAGE%/}/vars/etherremix.yml"
+if [ -f "${vars_file}" ]; then
+  echo "[patch] Fichier personnalisé ${vars_file} conservé : vérifier qu'il ne monte pas tout le dossier personnel."
+else
+  vars_file="${SETTINGS_SOURCE}/includes/dockerapps/vars/etherremix.yml"
+fi
+
+if ! mounts="$(docker inspect --format '{{range .Mounts}}{{println .Source}}{{end}}' etherremix 2>/dev/null)"; then
+  echo '[patch] Ether-Remix absent : rien à faire.'
+  exit 0
+fi
+if ! grep -qxF -- "${HOME%/}" <<<"${mounts}"; then
+  echo '[patch] Ether-Remix ne monte pas tout le dossier personnel : rien à faire.'
+  exit 0
+fi
+
+manual='[patch] Ether-Remix accède encore à tout le dossier personnel : réinstaller l'"'"'application depuis le menu SSDv2 (les données sont conservées).'
+
+# Aucune question n'est possible ici : sans propriétaire confirmé, on ne recrée pas.
+address="$(docker inspect --format '{{if .State.Running}}{{with index .NetworkSettings.Networks "traefik_proxy"}}{{.IPAddress}}{{end}}{{end}}' etherremix)"
+if [ -z "${address}" ] || ! python3 -c '
+import json, sys, urllib.request
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+data = json.load(opener.open(sys.argv[1], timeout=15))
+sys.exit(0 if data.get("ownerConfigured") is True else 1)
+' "http://${address}:32400/ether/api/bootstrap" 2>/dev/null; then
+  echo "${manual}"
+  exit 0
+fi
+
+if [ -x "${SETTINGS_SOURCE}/venv/bin/ansible-playbook" ]; then
+  ansible_command="${SETTINGS_SOURCE}/venv/bin/ansible-playbook"
+else
+  ansible_command=ansible-playbook
+fi
+"${ansible_command}" "${SETTINGS_SOURCE}/includes/dockerapps/vars/generique.yml" --extra-vars "@${vars_file}"
+echo '[patch] Ether-Remix recréé avec ses nouveaux montages.'

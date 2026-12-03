@@ -68,3 +68,28 @@
         mode: '0600'
         backup: true
       no_log: true
+
+# Docker créerait en root un dossier source absent. Passer par lui, avec l'UID de
+# l'utilisateur, vaut aussi depuis la WebUI, qui ne voit pas ces dossiers.
+- name: Créer les dossiers de médias absents
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - --network
+      - none
+      - --user
+      - "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
+      - --volume
+      - "{{ lookup('env','HOME') }}:/ssdv2-home"
+      - --entrypoint
+      - mkdir
+      - "{{ image }}"
+      - -p
+      - /ssdv2-home/Medias
+      - /ssdv2-home/local
+  changed_when: false
+
+- name: Détecter l'accélération matérielle
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/gpu.yml"

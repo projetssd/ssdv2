@@ -257,6 +257,10 @@
           loop: "{{ posttasks }}"
           when: posttasks is defined
       rescue:
+        - name: Mémoriser l'échec de la posttask
+          ansible.builtin.set_fact:
+            ssdv2_posttask_failed: true
+
         - name: Avertissement (posttask en échec)
           ansible.builtin.debug:
             msg:
@@ -353,3 +357,13 @@
               ('{{ pgrole }}', 2, '{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}', {{ intport }});
           EOF
       changed_when: false
+
+    # En dernier : l'application est déjà enregistrée, donc supprimable.
+    - name: Signaler l'échec d'une configuration obligatoire
+      ansible.builtin.fail:
+        msg: >-
+          La configuration de {{ pgrole }} n'est pas terminée (voir l'erreur plus haut).
+          Relancer l'installation de l'application.
+      when:
+        - posttask_obligatoire | default(false) | bool
+        - ssdv2_posttask_failed | default(false) | bool

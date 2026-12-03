@@ -1,3 +1,17 @@
+03/12/2026 — Ether-Remix : accès aux fichiers réduit, transcodage matériel
+
+- Ether-Remix ne voit plus tout le dossier personnel (clés SSH, configuration
+  SSDv2), mais seulement `~/Medias`, `~/local`, `/data` et `/mnt`, en lecture
+  seule. Une bibliothèque placée ailleurs n'est plus visible.
+- les installations existantes sont recréées automatiquement au prochain
+  lancement du menu ou à la prochaine action de la WebUI (lectures en cours
+  coupées, données conservées). Conteneur arrêté ou sans propriétaire : le
+  message demande de réinstaller l'application.
+- si le compte propriétaire n'est pas créé, l'installation se termine
+  maintenant en échec au lieu de paraître réussie.
+- `/dev/dri` et les GPU NVIDIA sont transmis au conteneur quand l'hôte en a.
+  La détection fonctionne aussi depuis la WebUI, y compris pour Silo.
+
 02/12/2026 — Ether-Remix : le mot de passe collé à l'installation est enfin le bon
 
 - un mot de passe collé dans le terminal pouvait être enregistré avec des
