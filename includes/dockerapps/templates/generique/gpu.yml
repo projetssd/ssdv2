@@ -1,5 +1,7 @@
 ---
-# Accélération matérielle du transcodage, ajoutée à specific_docker_info.
+# Accélération matérielle du transcodage, ajoutée à ssdv2_docker_extra (et non à
+# specific_docker_info : défini dans un fichier vars, donc passé en --extra-vars,
+# celui-ci ne peut plus être modifié par set_fact).
 # La détection passe par le démon Docker : depuis la WebUI, Ansible tourne dans un
 # conteneur qui ne voit pas /dev/dri de l'hôte. `docker create` refuse un montage
 # dont la source n'existe pas ; le conteneur n'est jamais démarré.
@@ -19,7 +21,7 @@
 
 - name: Activer VAAPI / Quick Sync
   ansible.builtin.set_fact:
-    specific_docker_info: "{{ specific_docker_info | default({}) | combine({'devices': ['/dev/dri:/dev/dri']}) }}"
+    ssdv2_docker_extra: "{{ ssdv2_docker_extra | default({}) | combine({'devices': ['/dev/dri:/dev/dri']}) }}"
   when: gpu_dri_probe.rc == 0
 
 - name: Rechercher le runtime Docker NVIDIA
@@ -30,8 +32,8 @@
 
 - name: Activer NVENC (GPU NVIDIA)
   ansible.builtin.set_fact:
-    specific_docker_info: >-
-      {{ specific_docker_info | default({}) | combine({'device_requests': [{'driver': 'nvidia', 'count': -1,
+    ssdv2_docker_extra: >-
+      {{ ssdv2_docker_extra | default({}) | combine({'device_requests': [{'driver': 'nvidia', 'count': -1,
          'capabilities': [['gpu', 'compute', 'utility', 'video']]}]}) }}
   when: "'nvidia' in gpu_docker_runtimes.stdout | default('')"
 

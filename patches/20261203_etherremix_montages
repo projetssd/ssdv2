@@ -28,11 +28,11 @@ else
   vars_file="${SETTINGS_SOURCE}/includes/dockerapps/vars/etherremix.yml"
 fi
 
-if ! mounts="$(docker inspect --format '{{range .Mounts}}{{println .Source}}{{end}}' etherremix 2>/dev/null)"; then
+if ! mounts="$(docker inspect --type container --format '{{range .Mounts}}{{println .Source}}{{end}}' etherremix 2>/dev/null)"; then
   echo '[patch] Ether-Remix absent : rien à faire.'
   exit 0
 fi
-environment="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' etherremix)"
+environment="$(docker inspect --type container --format '{{range .Config.Env}}{{println .}}{{end}}' etherremix)"
 if ! grep -qxF -- "${HOME%/}" <<<"${mounts}" && grep -q '^ETHER_TRUSTED_PROXIES=' <<<"${environment}"; then
   echo '[patch] Ether-Remix déjà à jour : rien à faire.'
   exit 0
@@ -41,7 +41,7 @@ fi
 manual='[patch] Ether-Remix n'"'"'est pas à jour : réinstaller l'"'"'application depuis le menu SSDv2 (les données sont conservées).'
 
 # Aucune question n'est possible ici : sans propriétaire confirmé, on ne recrée pas.
-address="$(docker inspect --format '{{if .State.Running}}{{with index .NetworkSettings.Networks "traefik_proxy"}}{{.IPAddress}}{{end}}{{end}}' etherremix)"
+address="$(docker inspect --type container --format '{{if .State.Running}}{{with index .NetworkSettings.Networks "traefik_proxy"}}{{.IPAddress}}{{end}}{{end}}' etherremix)"
 if [ -z "${address}" ] || ! python3 -c '
 import json, sys, urllib.request
 opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -57,5 +57,8 @@ if [ -x "${SETTINGS_SOURCE}/venv/bin/ansible-playbook" ]; then
 else
   ansible_command=ansible-playbook
 fi
-"${ansible_command}" "${SETTINGS_SOURCE}/includes/dockerapps/vars/generique.yml" --extra-vars "@${vars_file}"
+# dns_required=false : l'enregistrement existe déjà, et sans Cloudflare cette étape
+# attendrait une saisie puis la résolution DNS, en bloquant les patchs suivants.
+"${ansible_command}" "${SETTINGS_SOURCE}/includes/dockerapps/vars/generique.yml" \
+  --extra-vars "@${vars_file}" --extra-vars '{"dns_required": false}'
 echo '[patch] Ether-Remix recréé avec la configuration corrigée.'

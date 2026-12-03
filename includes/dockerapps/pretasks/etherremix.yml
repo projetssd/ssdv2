@@ -92,8 +92,8 @@
   changed_when: false
 
 # Sans cela, Ether-Remix ne sait pas déterminer l'adresse d'un visiteur relayé par
-# Traefik et refuse toute connexion (« try again later »). specific_docker_info :
-# appliqué aussi avec un fichier vars personnalisé.
+# Traefik et refuse toute connexion (« try again later »). Les plages Cloudflare
+# sont ajoutées, sinon tous les visiteurs d'un même relais partagent le quota.
 - name: Lire les sous-réseaux de Traefik
   ansible.builtin.command:
     argv: [docker, network, inspect, traefik_proxy, --format, "{% raw %}{{range .IPAM.Config}}{{.Subnet}} {{end}}{% endraw %}"]
@@ -101,11 +101,16 @@
   changed_when: false
   failed_when: etherremix_proxy_network.rc != 0 or not etherremix_proxy_network.stdout | trim
 
-- name: Faire confiance à Traefik comme proxy
+- name: Faire confiance à Traefik et à Cloudflare comme proxys
   ansible.builtin.set_fact:
-    specific_docker_info: >-
-      {{ specific_docker_info | default({}) | combine({'env': {'ETHER_TRUSTED_PROXIES':
-         etherremix_proxy_network.stdout.split() | join(',')}}, recursive=True) }}
+    ssdv2_docker_extra: >-
+      {{ ssdv2_docker_extra | default({}) | combine({'env': {'ETHER_TRUSTED_PROXIES':
+         (etherremix_proxy_network.stdout.split() + cloudflare_ips) | join(',')}}, recursive=True) }}
+  vars:
+    # Source unique : includes/dockerapps/vars/traefik.yml
+    cloudflare_ips: >-
+      {{ (lookup('file', settings.source ~ '/includes/dockerapps/vars/traefik.yml')
+          | from_yaml)[0].vars.traefik_cloudflare_ips }}
 
 - name: Détecter l'accélération matérielle
   ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/gpu.yml"

@@ -209,6 +209,14 @@
         docker_info: "{{ docker_info | combine(specific_docker_info, recursive=True) }}"
       when: docker_deploy_enabled | bool and specific_docker_info is defined
 
+    # Ajouts calculés par les pretasks (GPU, proxy de confiance) : ils survivent à
+    # un specific_docker_info défini dans le fichier vars.
+    - name: Add docker info from pretasks
+      no_log: "{{ docker_no_log | default(true) | bool }}"
+      ansible.builtin.set_fact:
+        docker_info: "{{ docker_info | combine(ssdv2_docker_extra, recursive=True) }}"
+      when: docker_deploy_enabled | bool and ssdv2_docker_extra is defined
+
     - name: Normalize security_opts for docker_container
       no_log: "{{ docker_no_log | default(true) | bool }}"
       ansible.builtin.set_fact:

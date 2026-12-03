@@ -12,7 +12,9 @@
 - si le compte propriétaire n'est pas créé, l'installation se termine
   maintenant en échec au lieu de paraître réussie.
 - `/dev/dri` et les GPU NVIDIA sont transmis au conteneur quand l'hôte en a.
-  La détection fonctionne aussi depuis la WebUI, y compris pour Silo.
+  La détection fonctionne aussi depuis la WebUI.
+- Silo et Silo SFFS : le GPU détecté n'était jamais transmis au conteneur. Il
+  l'est désormais à la prochaine réinstallation.
 
 02/12/2026 — Ether-Remix : le mot de passe collé à l'installation est enfin le bon
 

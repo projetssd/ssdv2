@@ -12,7 +12,7 @@ setup() {
   cat > "$TESTDIR/bin/docker" <<'EOT'
 #!/bin/bash
 [ "$1" = info ] && exit 0
-case "$3" in
+case "$*" in
   *Config.Env*) printf '%s\n' "${CENV:-}" ;;
   *Mounts*) [ -n "${MOUNTS:-}" ] || exit 1; printf '%s\n' $MOUNTS ;;
   *) printf '%s' "${ADDRESS:-}" ;;
@@ -40,6 +40,11 @@ teardown() {
   grep -q 'posttask_obligatoire | default(false)' "$APPS/vars/generique.yml"
   grep -q 'templates/generique/gpu.yml' "$APPS/pretasks/etherremix.yml"
   grep -q 'templates/generique/gpu.yml' "$APPS/templates/generique/silo_stack.yml"
+}
+
+@test "ajouts des pretasks : jamais via specific_docker_info" {
+  ! grep -qE '^ +specific_docker_info:' "$APPS/templates/generique/gpu.yml" "$APPS/pretasks/etherremix.yml"
+  grep -q 'combine(ssdv2_docker_extra, recursive=True)' "$APPS/vars/generique.yml"
 }
 
 @test "patch : conteneur absent, rien à faire" {
@@ -80,4 +85,5 @@ teardown() {
   MOUNTS="$HOME /mnt" ADDRESS=172.0.0.2 run bash "$PATCH"
   [ "$status" -eq 0 ]
   grep -qF -- "--extra-vars @$SETTINGS_STORAGE/vars/etherremix.yml" "$LOG"
+  grep -qF '"dns_required": false' "$LOG"
 }
