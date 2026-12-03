@@ -151,36 +151,8 @@
 
 # --- Accélération matérielle du transcodage ----------------------------------------------
 
-- name: Rechercher /dev/dri (Intel Quick Sync, AMD VAAPI)
-  ansible.builtin.stat:
-    path: /dev/dri
-  register: silo_dev_dri
-
-- name: Activer VAAPI / Quick Sync
-  ansible.builtin.set_fact:
-    specific_docker_info: "{{ specific_docker_info | default({}) | combine({'devices': ['/dev/dri:/dev/dri']}) }}"
-  when: silo_dev_dri.stat.exists
-
-- name: Rechercher le runtime Docker NVIDIA
-  ansible.builtin.command: docker info --format '{% raw %}{{json .Runtimes}}{% endraw %}'
-  register: silo_docker_runtimes
-  changed_when: false
-  failed_when: false
-
-- name: Activer NVENC (GPU NVIDIA)
-  ansible.builtin.set_fact:
-    specific_docker_info: >-
-      {{ specific_docker_info | default({}) | combine({'device_requests': [{'driver': 'nvidia', 'count': -1,
-         'capabilities': [['gpu', 'compute', 'utility', 'video']]}]}) }}
-  when: "'nvidia' in silo_docker_runtimes.stdout | default('')"
-
-- name: Accélération matérielle détectée
-  ansible.builtin.debug:
-    msg: >-
-      Transcodage matériel :
-      {{ ([('VAAPI/Quick Sync (/dev/dri)' if silo_dev_dri.stat.exists else ''),
-           ('NVIDIA' if 'nvidia' in silo_docker_runtimes.stdout | default('') else '')]
-          | select | join(' + ')) or 'aucun (transcodage logiciel)' }}
+- name: Détecter l'accélération matérielle
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/gpu.yml"
 
 # --- Sauvegarde de la base ------------------------------------------------------------------
 # Chaque nuit, pg_dump de la base (copie cohérente, Silo en marche) dans <dossier>/backups ; les 7

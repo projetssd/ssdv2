@@ -68,3 +68,49 @@
         mode: '0600'
         backup: true
       no_log: true
+
+# Docker créerait en root un dossier source absent. Passer par lui, avec l'UID de
+# l'utilisateur, vaut aussi depuis la WebUI, qui ne voit pas ces dossiers.
+- name: Créer les dossiers de médias absents
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - --network
+      - none
+      - --user
+      - "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
+      - --volume
+      - "{{ lookup('env','HOME') }}:/ssdv2-home"
+      - --entrypoint
+      - mkdir
+      - "{{ image }}"
+      - -p
+      - /ssdv2-home/Medias
+      - /ssdv2-home/local
+  changed_when: false
+
+# Sans cela, Ether-Remix ne sait pas déterminer l'adresse d'un visiteur relayé par
+# Traefik et refuse toute connexion (« try again later »). Les plages Cloudflare
+# sont ajoutées, sinon tous les visiteurs d'un même relais partagent le quota.
+- name: Lire les sous-réseaux de Traefik
+  ansible.builtin.command:
+    argv: [docker, network, inspect, traefik_proxy, --format, "{% raw %}{{range .IPAM.Config}}{{.Subnet}} {{end}}{% endraw %}"]
+  register: etherremix_proxy_network
+  changed_when: false
+  failed_when: etherremix_proxy_network.rc != 0 or not etherremix_proxy_network.stdout | trim
+
+- name: Faire confiance à Traefik et à Cloudflare comme proxys
+  ansible.builtin.set_fact:
+    ssdv2_docker_extra: >-
+      {{ ssdv2_docker_extra | default({}) | combine({'env': {'ETHER_TRUSTED_PROXIES':
+         (etherremix_proxy_network.stdout.split() + cloudflare_ips) | join(',')}}, recursive=True) }}
+  vars:
+    # Source unique : includes/dockerapps/vars/traefik.yml
+    cloudflare_ips: >-
+      {{ (lookup('file', settings.source ~ '/includes/dockerapps/vars/traefik.yml')
+          | from_yaml)[0].vars.traefik_cloudflare_ips }}
+
+- name: Détecter l'accélération matérielle
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/gpu.yml"
