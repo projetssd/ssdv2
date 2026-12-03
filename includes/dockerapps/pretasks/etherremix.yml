@@ -91,5 +91,21 @@
       - /ssdv2-home/local
   changed_when: false
 
+# Sans cela, Ether-Remix ne sait pas déterminer l'adresse d'un visiteur relayé par
+# Traefik et refuse toute connexion (« try again later »). specific_docker_info :
+# appliqué aussi avec un fichier vars personnalisé.
+- name: Lire les sous-réseaux de Traefik
+  ansible.builtin.command:
+    argv: [docker, network, inspect, traefik_proxy, --format, "{% raw %}{{range .IPAM.Config}}{{.Subnet}} {{end}}{% endraw %}"]
+  register: etherremix_proxy_network
+  changed_when: false
+  failed_when: etherremix_proxy_network.rc != 0 or not etherremix_proxy_network.stdout | trim
+
+- name: Faire confiance à Traefik comme proxy
+  ansible.builtin.set_fact:
+    specific_docker_info: >-
+      {{ specific_docker_info | default({}) | combine({'env': {'ETHER_TRUSTED_PROXIES':
+         etherremix_proxy_network.stdout.split() | join(',')}}, recursive=True) }}
+
 - name: Détecter l'accélération matérielle
   ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/gpu.yml"

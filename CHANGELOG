@@ -1,5 +1,7 @@
-03/12/2026 — Ether-Remix : accès aux fichiers réduit, transcodage matériel
+03/12/2026 — Ether-Remix : connexion réparée, accès aux fichiers réduit, transcodage matériel
 
+- la connexion à la console et aux comptes ne répond plus « try again later » :
+  Traefik est maintenant déclaré comme proxy de confiance.
 - Ether-Remix ne voit plus tout le dossier personnel (clés SSH, configuration
   SSDv2), mais seulement `~/Medias`, `~/local`, `/data` et `/mnt`, en lecture
   seule. Une bibliothèque placée ailleurs n'est plus visible.

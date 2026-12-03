@@ -1,6 +1,7 @@
 #!/bin/bash
-# Ether-Remix montait tout le dossier personnel, alors que sa console est publique.
-# Recrée le conteneur avec les seuls dossiers de médias (données conservées).
+# Ether-Remix montait tout le dossier personnel, alors que sa console est publique,
+# et refusait les connexions via Traefik (ETHER_TRUSTED_PROXIES absent).
+# Recrée le conteneur avec la configuration corrigée (données conservées).
 # Rejouable avec FORCE_PATCH=20261203_etherremix_montages.
 set -euo pipefail
 
@@ -16,7 +17,7 @@ MYGID="${MYGID:-$(id -g)}"
 export MYUID MYGID
 
 if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-  echo '[patch] Docker inaccessible : montages Ether-Remix non corrigés.' >&2
+  echo '[patch] Docker inaccessible : Ether-Remix non corrigé.' >&2
   exit 1
 fi
 
@@ -31,12 +32,13 @@ if ! mounts="$(docker inspect --format '{{range .Mounts}}{{println .Source}}{{en
   echo '[patch] Ether-Remix absent : rien à faire.'
   exit 0
 fi
-if ! grep -qxF -- "${HOME%/}" <<<"${mounts}"; then
-  echo '[patch] Ether-Remix ne monte pas tout le dossier personnel : rien à faire.'
+environment="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' etherremix)"
+if ! grep -qxF -- "${HOME%/}" <<<"${mounts}" && grep -q '^ETHER_TRUSTED_PROXIES=' <<<"${environment}"; then
+  echo '[patch] Ether-Remix déjà à jour : rien à faire.'
   exit 0
 fi
 
-manual='[patch] Ether-Remix accède encore à tout le dossier personnel : réinstaller l'"'"'application depuis le menu SSDv2 (les données sont conservées).'
+manual='[patch] Ether-Remix n'"'"'est pas à jour : réinstaller l'"'"'application depuis le menu SSDv2 (les données sont conservées).'
 
 # Aucune question n'est possible ici : sans propriétaire confirmé, on ne recrée pas.
 address="$(docker inspect --format '{{if .State.Running}}{{with index .NetworkSettings.Networks "traefik_proxy"}}{{.IPAddress}}{{end}}{{end}}' etherremix)"
@@ -56,4 +58,4 @@ else
   ansible_command=ansible-playbook
 fi
 "${ansible_command}" "${SETTINGS_SOURCE}/includes/dockerapps/vars/generique.yml" --extra-vars "@${vars_file}"
-echo '[patch] Ether-Remix recréé avec ses nouveaux montages.'
+echo '[patch] Ether-Remix recréé avec la configuration corrigée.'

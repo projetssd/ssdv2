@@ -8,11 +8,12 @@ setup() {
   export HOME="$TESTDIR/home" SETTINGS_SOURCE="$TESTDIR/source" SETTINGS_STORAGE="$TESTDIR/storage"
   mkdir -p "$HOME" "$TESTDIR/bin" "$SETTINGS_SOURCE/venv/bin"
   export PATH="$TESTDIR/bin:$PATH" LOG="$TESTDIR/ansible.log"
-  # Faux docker : MOUNTS = sources montées (vide = conteneur absent), ADDRESS = IP.
+  # Faux docker : MOUNTS = sources montées (vide = conteneur absent), CENV = env, ADDRESS = IP.
   cat > "$TESTDIR/bin/docker" <<'EOT'
 #!/bin/bash
 [ "$1" = info ] && exit 0
 case "$3" in
+  *Config.Env*) printf '%s\n' "${CENV:-}" ;;
   *Mounts*) [ -n "${MOUNTS:-}" ] || exit 1; printf '%s\n' $MOUNTS ;;
   *) printf '%s' "${ADDRESS:-}" ;;
 esac
@@ -47,8 +48,18 @@ teardown() {
   [ ! -f "$LOG" ]
 }
 
-@test "patch : montages déjà réduits, pas de recréation" {
-  MOUNTS="$HOME/Medias /mnt" run bash "$PATCH"
+@test "etherremix : Traefik déclaré comme proxy de confiance" {
+  grep -q 'ETHER_TRUSTED_PROXIES' "$APPS/pretasks/etherremix.yml"
+}
+
+@test "patch : proxy de confiance absent, recréation" {
+  MOUNTS="$HOME/Medias /mnt" ADDRESS=172.0.0.2 run bash "$PATCH"
+  [ "$status" -eq 0 ]
+  [ -f "$LOG" ]
+}
+
+@test "patch : déjà à jour, pas de recréation" {
+  MOUNTS="$HOME/Medias /mnt" CENV=ETHER_TRUSTED_PROXIES=172.18.0.0/16 ADDRESS=172.0.0.2 run bash "$PATCH"
   [ "$status" -eq 0 ]
   [ ! -f "$LOG" ]
 }
