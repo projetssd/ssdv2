@@ -83,3 +83,11 @@ PY
   [ "$status" -eq 0 ]
   [[ "$output" == *"ok"* ]]
 }
+
+@test "ssdv2ctl: même liste d'applications à questions forcées que launch_service" {
+  shell=$(sed -n '/^launch_service () {/,/force_subdomain_auth=true/p' "$SETTINGS_SOURCE/includes/functions.sh" |
+    grep -E '^[[:space:]]+[a-z0-9|_-]+\)$' | tr -d ' )' | tr '|' '\n' | sort)
+  ctl=$(grep '^FORCE_SUBDOMAIN_AUTH' "$SETTINGS_SOURCE/ssdv2ctl" | grep -o '"[a-z0-9_-]*"' | tr -d '"' | sort)
+  [ -n "$shell" ]
+  [ "$shell" = "$ctl" ]
+}

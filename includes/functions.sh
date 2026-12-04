@@ -589,8 +589,10 @@ launch_service () {
         echo ""
         echo -e " ${GREEN}"$(gettext "ATTENTION IMPORTANT - NE PAS FAIRE D'ERREUR - SINON DESINSTALLER ET REINSTALLER")"${NC}"
 
-        "${SETTINGS_SOURCE}/includes/config/scripts/plex_token.sh"
-        rc=$?
+        rc=0
+        if [ "${PLEX_TOKEN_CHECKED:-0}" != "1" ]; then
+            plex_ensure_token || rc=$?
+        fi
         if [ ${rc} -ne 0 ]; then
             error=1
         fi
@@ -2051,8 +2053,76 @@ function streamfusion_proxy() {
   printf '%s' "$proxy_value" | SETTINGS_STORAGE="${SETTINGS_STORAGE}" "$py" "${SETTINGS_SOURCE}/includes/config/scripts/streamfusion_proxy.py"
 }
 
+# Identifiant d'appareil présenté à plex.tv, propre à chaque serveur.
+function plex_client_id() {
+  local id
+  id=$( (cat /etc/machine-id 2>/dev/null || hostname) | sha256sum | cut -c1-16)
+  echo "ssdv2-${id}"
+}
+
+# Code HTTP du contrôle d'un jeton Plex (000 si plex.tv est injoignable).
+# Le jeton passe par l'entrée standard pour rester invisible dans `ps`.
+function plex_token_status() {
+  local code
+  code=$(printf 'header = "X-Plex-Token: %s"\n' "$1" |
+    curl -q -sS -K - -o /dev/null -w '%{http_code}' --max-time 15 \
+      -H 'Accept: application/json' \
+      -H 'X-Plex-Product: Plex Media Server' \
+      -H "X-Plex-Client-Identifier: $(plex_client_id)" \
+      'https://plex.tv/api/v2/user' 2>/dev/null) || code=000
+  echo "${code:-000}"
+}
+
+# Garantit un jeton Plex utilisable, en ne demandant les identifiants que si
+# nécessaire. Retourne 3 si une saisie est requise sans terminal.
+# La WebUI fournit un terminal : ne pas tester SSDV2_NON_INTERACTIVE ici.
+function plex_ensure_token() {
+  local token status ident answer prefs
+  token=$(get_from_account_yml plex.token)
+  status=401
+  case "${token}" in
+  "" | notfound | None | none) ;;
+  *) status=$(plex_token_status "${token}") ;;
+  esac
+
+  if [ "${status}" != "401" ] && [ "${status}" != "403" ]; then
+    if [ "${status}" != "200" ]; then
+      echo >&2 "$(gettext "Impossible de vérifier le jeton Plex, il est conservé.") (HTTP ${status})"
+      return 0
+    fi
+    [ -t 0 ] || return 0
+    ident=$(get_from_account_yml plex.ident)
+    [ "${ident}" != "notfound" ] || ident=""
+    ident=${ident//[\"\\]/}
+    printf >&2 'SSDV2_PROMPT {"id": "plex.keep_account", "label": "Conserver le compte Plex actuel %s ?", "kind": "confirm", "secret": false, "default": "o"}\n' "${ident}"
+    echo >&2 "$(gettext "Conserver le compte Plex actuel ? (O/n) ") ${ident}"
+    read -r answer
+    case "${answer}" in
+    n | N) ;;
+    *) return 0 ;;
+    esac
+    prefs="${SETTINGS_STORAGE}/docker/${USER}/plex/config/Library/Application Support/Plex Media Server/Preferences.xml"
+    if grep -q 'PlexOnlineToken="' "${prefs}" 2>/dev/null; then
+      echo >&2 "$(gettext "Attention : ce serveur reste rattaché à son compte actuel. Changer de compte ne le déplace pas.")"
+    fi
+  fi
+
+  if [ ! -t 0 ]; then
+    echo >&2 "$(gettext "Connexion Plex requise : lancez launch_service plex dans un terminal.")"
+    return 3
+  fi
+  "${SETTINGS_SOURCE}/includes/config/scripts/plex_token.sh"
+}
+
 function relance_container() {
   line=$1
+  local rc=0
+  # Contrôle avant toute destruction : sans connexion possible, rien n'est supprimé.
+  local PLEX_TOKEN_CHECKED=0
+  if [ "${line}" = "plex" ]; then
+    plex_ensure_token || return $?
+    PLEX_TOKEN_CHECKED=1
+  fi
   log_write "Relance du container ${line}" >/dev/null 2>&1
   echo -e "\e[32m"$(gettext "Les volumes ne seront pas supprimés")"\e[0m" 
   echo -e "\e[32m"$(gettext "L'image sera mise à jour si nécessaire")"\e[0m" 
@@ -2060,8 +2130,9 @@ function relance_container() {
   docker rm -f ${line} > /dev/null 2>&1
   [ -n "$img" ] && docker rmi "$img" > /dev/null 2>&1
   echo ""
-  launch_service ${line}
+  launch_service ${line} || rc=$?
   pause
+  return ${rc}
 }
 
 # Recrée les conteneurs d'une application à l'identique en mettant l'image à

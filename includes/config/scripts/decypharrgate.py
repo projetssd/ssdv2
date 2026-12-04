@@ -181,8 +181,13 @@ def docker_host_port(app: str, port: int) -> str | None:
 
 
 def container_ip(app: str) -> str | None:
+    # traefik_proxy en premier : c'est le réseau que la WebUI partage.
+    template = (
+        '{{with index .NetworkSettings.Networks "traefik_proxy"}}{{.IPAddress}} {{end}}'
+        "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}"
+    )
     out = run(
-        ["docker", "inspect", "-f", "{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}", app],
+        ["docker", "inspect", "-f", template, app],
         timeout=10,
     )
     if out.returncode != 0:
@@ -194,13 +199,13 @@ def container_ip(app: str) -> str | None:
 
 
 def arr_base_url(app: str, port: int) -> str | None:
-    published = docker_host_port(app, port)
-    if published:
-        return published
+    # L'adresse du conteneur est joignable depuis l'hôte comme depuis la WebUI,
+    # où 127.0.0.1 désigne son propre conteneur. Le port publié reste le repli
+    # des applications sans adresse (réseau de l'hôte ou d'un autre conteneur).
     ip = container_ip(app)
     if ip:
         return f"http://{ip}:{port}"
-    return None
+    return docker_host_port(app, port)
 
 
 def api_request(base: str, key: str, path: str, method: str = "GET", payload: dict | None = None):

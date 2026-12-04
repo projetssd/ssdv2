@@ -1,4 +1,4 @@
-30/11/2026 — Seafile, UFW et ssdv2ctl : correctifs issus des tests réels
+04/12/2026 — Seafile, UFW et ssdv2ctl : correctifs issus des tests réels
 
 - SSDv2 pose maintenant pour Seafile les questions communes (sous-domaine,
   authentification), comme pour les autres applications : choisis « aucune »
@@ -14,6 +14,89 @@
 - ssdv2ctl : une image locale portant le nom du conteneur (ex. yourls) n'est
   plus prise pour un conteneur ; une application supprimée pouvait être
   déclarée « déjà installée » et ne plus se réinstaller depuis la WebUI.
+
+04/12/2026 — Plex : double authentification, compte réutilisé, WebUI réparée
+
+- la connexion à Plex accepte la double authentification, et l'ancien mot de
+  passe enregistré est supprimé automatiquement : seul le jeton est conservé.
+- les identifiants ne sont plus redemandés tant que le jeton est valide ;
+  `ssdv2ctl` ne supprime plus Plex quand une saisie serait nécessaire.
+- la réinstallation et la recréation depuis la WebUI n'échouent plus sur
+  l'attente de Plex, et une relance en échec n'est plus annoncée réussie.
+- decypharrgate joint de nouveau Sonarr et Radarr depuis la WebUI.
+
+03/12/2026 — Ether-Remix : connexion réparée, accès aux fichiers réduit, transcodage matériel
+
+- la connexion à la console et aux comptes ne répond plus « try again later » :
+  Traefik est maintenant déclaré comme proxy de confiance.
+- Ether-Remix ne voit plus tout le dossier personnel (clés SSH, configuration
+  SSDv2), mais seulement `~/Medias`, `~/local`, `/data` et `/mnt`, en lecture
+  seule. Une bibliothèque placée ailleurs n'est plus visible.
+- les installations existantes sont recréées automatiquement au prochain
+  lancement du menu ou à la prochaine action de la WebUI (lectures en cours
+  coupées, données conservées). Conteneur arrêté ou sans propriétaire : le
+  message demande de réinstaller l'application.
+- si le compte propriétaire n'est pas créé, l'installation se termine
+  maintenant en échec au lieu de paraître réussie.
+- `/dev/dri` et les GPU NVIDIA sont transmis au conteneur quand l'hôte en a.
+  La détection fonctionne aussi depuis la WebUI.
+- Silo et Silo SFFS : le GPU détecté n'était jamais transmis au conteneur. Il
+  l'est désormais à la prochaine réinstallation.
+
+02/12/2026 — Ether-Remix : le mot de passe collé à l'installation est enfin le bon
+
+- un mot de passe collé dans le terminal pouvait être enregistré avec des
+  caractères invisibles (codes de collage du terminal, espace en fin de
+  sélection) : le compte propriétaire était créé, mais la connexion refusait
+  ensuite le mot de passe. Ces caractères sont maintenant retirés de
+  l'identifiant et du mot de passe avant la création du compte.
+- le mot de passe est demandé deux fois ; s'ils diffèrent, l'installation
+  s'arrête sans créer de compte.
+- ne concerne que les nouvelles installations d'Ether-Remix (ou une
+  réinstallation sans compte existant) : un compte déjà créé n'est pas modifié.
+
+01/12/2026 — CrowdSec ne bannit plus les utilisateurs de Twenty
+
+- les pages de Twenty (`/objects/…`, `/settings/…`) répondent 404 quand un
+  outil ou une extension du navigateur les relit sans demander de HTML :
+  CrowdSec y voyait un scan (`http-probing`) et bannissait l'utilisateur de
+  son propre CRM. Ces 404 sont désormais ignorés, pour ces seules URL
+  d'interface de forme stricte : les tentatives d'injection, de traversée ou
+  de fichiers sensibles sur Twenty restent détectées.
+- appliqué automatiquement au prochain lancement du menu (ou à la prochaine
+  action de la WebUI) sur les serveurs où CrowdSec tourne.
+
+01/12/2026 — Nouvelle application : Twenty (CRM)
+
+- `twenty` rejoint le catalogue : CRM open source (contacts, entreprises,
+  opportunités, workflows), installable depuis le menu et la WebUI, sans
+  question supplémentaire. Le premier compte se crée dans l'interface.
+- SSDV2 installe aussi sa base PostgreSQL (`db-twenty`), son Redis
+  (`redis-twenty`) et son worker de tâches de fond (`twenty-worker`) ; mot de
+  passe de base et clé de chiffrement sont générés et conservés.
+
+30/11/2026 — Ports « /tcp/tcp » réparés sur tous les conteneurs
+
+- au prochain lancement du menu (ou à la prochaine action de la WebUI), un
+  patch répare une fois tous les conteneurs du serveur dont un port porte un
+  protocole répété (`8989/tcp/tcp/tcp…`, `1900/udp/tcp…`). Ils sont recréés à
+  l'identique, sans téléchargement d'image ; les autres ne sont pas touchés.
+  Avant, Sonarr, Prowlarr, Plex… abîmés par d'anciennes recréations
+  bloquaient la prochaine action Ansible (« too many values to unpack »).
+- les ports UDP marqués à tort `/tcp` (cas de Plex) sont maintenant réparés
+  au lieu de faire échouer la recréation.
+- la WebUI ne se recrée jamais elle-même pendant cette réparation : elle est
+  réparée à son prochain déploiement.
+30/11/2026 — Réinstallation bloquée par un port « 8000/tcp/tcp »
+
+- installation ou réinstallation d'une application : les conteneurs dont un
+  port exposé porte un protocole répété (ex. `8000/tcp/tcp`, laissé par une
+  recréation depuis la WebUI ou `ssdv2ctl` avant le 15/11/2026) sont réparés
+  automatiquement avant le déploiement. Avant, Ansible s'arrêtait sur
+  « too many values to unpack (expected 2) » (vu sur `ssdv2webui`). Seuls les
+  conteneurs abîmés de l'application (et ses bases, redis…) sont recréés, à
+  l'identique et sans téléchargement d'image.
+- Stream Fusion utilise désormais la même réparation commune.
 
 30/11/2026 — Installation et sécurité : cinq correctifs (issue #120)
 

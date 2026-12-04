@@ -170,6 +170,21 @@
     # DEPLOY
     ########################################################################
 
+    # Recréations antérieures au 15/11/2026 : clés de ports « 8000/tcp/tcp »
+    # sur lesquelles docker_container plante (« too many values to unpack »).
+    # Seuls les conteneurs abîmés de l'application sont recréés à l'identique.
+    - name: Réparer les ports exposés dupliqués de {{ pgrole }}
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ settings.source }}/includes/config/scripts/repair_duplicated_ports.py"
+          - --app
+          - "{{ pgrole }}"
+          - "{{ pgrole }}"
+      register: pg_port_repair
+      changed_when: (pg_port_repair.stdout | from_json).repaired | length > 0
+      when: docker_deploy_enabled | bool
+
     - name: Prepare docker info
       no_log: "{{ docker_no_log | default(true) | bool }}"
       ansible.builtin.set_fact:
@@ -193,6 +208,14 @@
       ansible.builtin.set_fact:
         docker_info: "{{ docker_info | combine(specific_docker_info, recursive=True) }}"
       when: docker_deploy_enabled | bool and specific_docker_info is defined
+
+    # Ajouts calculés par les pretasks (GPU, proxy de confiance) : ils survivent à
+    # un specific_docker_info défini dans le fichier vars.
+    - name: Add docker info from pretasks
+      no_log: "{{ docker_no_log | default(true) | bool }}"
+      ansible.builtin.set_fact:
+        docker_info: "{{ docker_info | combine(ssdv2_docker_extra, recursive=True) }}"
+      when: docker_deploy_enabled | bool and ssdv2_docker_extra is defined
 
     - name: Normalize security_opts for docker_container
       no_log: "{{ docker_no_log | default(true) | bool }}"
@@ -242,6 +265,10 @@
           loop: "{{ posttasks }}"
           when: posttasks is defined
       rescue:
+        - name: Mémoriser l'échec de la posttask
+          ansible.builtin.set_fact:
+            ssdv2_posttask_failed: true
+
         - name: Avertissement (posttask en échec)
           ansible.builtin.debug:
             msg:
@@ -338,3 +365,13 @@
               ('{{ pgrole }}', 2, '{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}', {{ intport }});
           EOF
       changed_when: false
+
+    # En dernier : l'application est déjà enregistrée, donc supprimable.
+    - name: Signaler l'échec d'une configuration obligatoire
+      ansible.builtin.fail:
+        msg: >-
+          La configuration de {{ pgrole }} n'est pas terminée (voir l'erreur plus haut).
+          Relancer l'installation de l'application.
+      when:
+        - posttask_obligatoire | default(false) | bool
+        - ssdv2_posttask_failed | default(false) | bool

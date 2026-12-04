@@ -40,13 +40,24 @@
           Identifiant du propriétaire Ether-Remix
       register: etherremix_owner_username
 
+    # Un terminal peut entourer un texte collé de codes invisibles (« bracketed
+    # paste » : ESC[200~ … ESC[201~) ou y ajouter une espace : Ansible les garde
+    # tels quels. On les retire, ainsi que les autres caractères de contrôle et
+    # les espaces aux extrémités, avant de créer le compte.
+    - name: Nettoyer l'identifiant Ether-Remix
+      ansible.builtin.set_fact:
+        etherremix_username: >-
+          {{ etherremix_owner_username.user_input
+             | regex_replace('\x1b\[20[01]~', '')
+             | regex_replace('[\x00-\x1f\x7f]', '')
+             | trim }}
+
     - name: Vérifier l'identifiant Ether-Remix
       ansible.builtin.assert:
         that:
-          - etherremix_owner_username.user_input | length > 0
-          - etherremix_owner_username.user_input | length <= 128
-          - etherremix_owner_username.user_input == (etherremix_owner_username.user_input | trim)
-        fail_msg: "Saisir un identifiant de 1 à 128 caractères sans espace au début ni à la fin, puis relancer l'installation."
+          - etherremix_username | string | length > 0
+          - etherremix_username | string | length <= 128
+        fail_msg: "Saisir un identifiant de 1 à 128 caractères, puis relancer l'installation."
 
     - name: Demander le mot de passe du propriétaire Ether-Remix
       ansible.builtin.pause:
@@ -57,10 +68,40 @@
       register: etherremix_owner_password
       no_log: true
 
-    - name: Contrôler la longueur du mot de passe Ether-Remix
-      ansible.builtin.set_fact:
-        etherremix_password_valid: "{{ 12 <= (etherremix_owner_password.user_input | length) <= 1024 }}"
+    - name: Confirmer le mot de passe du propriétaire Ether-Remix
+      ansible.builtin.pause:
+        prompt: |
+          SSDV2_PROMPT {"id":"etherremix.password_confirm","label":"Confirmer le mot de passe Ether-Remix","kind":"secret","secret":true}
+          Confirmer le mot de passe du propriétaire Ether-Remix
+        echo: false
+      register: etherremix_owner_password_confirm
       no_log: true
+
+    - name: Nettoyer et comparer les mots de passe Ether-Remix
+      ansible.builtin.set_fact:
+        etherremix_password: >-
+          {{ etherremix_owner_password.user_input
+             | regex_replace('\x1b\[20[01]~', '')
+             | regex_replace('[\x00-\x1f\x7f]', '')
+             | trim }}
+        etherremix_password_confirm: >-
+          {{ etherremix_owner_password_confirm.user_input
+             | regex_replace('\x1b\[20[01]~', '')
+             | regex_replace('[\x00-\x1f\x7f]', '')
+             | trim }}
+      no_log: true
+
+    - name: Contrôler le mot de passe Ether-Remix
+      ansible.builtin.set_fact:
+        etherremix_password_match: "{{ (etherremix_password | string) == (etherremix_password_confirm | string) }}"
+        etherremix_password_valid: "{{ 12 <= (etherremix_password | string | length) <= 1024 }}"
+      no_log: true
+
+    - name: Vérifier que les deux mots de passe Ether-Remix correspondent
+      ansible.builtin.assert:
+        that:
+          - etherremix_password_match | bool
+        fail_msg: "Les deux mots de passe saisis sont différents. Aucun compte n'a été créé : relancer l'installation."
 
     - name: Vérifier le mot de passe Ether-Remix
       ansible.builtin.assert:
@@ -77,8 +118,8 @@
           X-Ether-Request: '1'
         body_format: json
         body:
-          username: "{{ etherremix_owner_username.user_input }}"
-          password: "{{ etherremix_owner_password.user_input }}"
+          username: "{{ etherremix_username | string }}"
+          password: "{{ etherremix_password | string }}"
         status_code: 200
       changed_when: true
       no_log: true
@@ -95,6 +136,10 @@
       ansible.builtin.set_fact:
         etherremix_owner_username: {}
         etherremix_owner_password: {}
+        etherremix_owner_password_confirm: {}
+        etherremix_password: ''
+        etherremix_password_confirm: ''
+
       no_log: true
 
 - name: Indiquer l'accès à la console Ether-Remix

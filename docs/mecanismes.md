@@ -72,11 +72,11 @@ Le marqueur va en **première ligne** du `prompt` (bloc `|`). Pour un secret : `
 
 ```bash
 printf 'SSDV2_PROMPT %s\n' '{"id":"plex.login","label":"Login Plex","kind":"text","secret":false}' >&2
-printf 'Votre login Plex : ' >&2
+printf 'Votre login Plex :\n' >&2
 read -r PLEX_LOGIN
 
 printf 'SSDV2_PROMPT %s\n' '{"id":"plex.password","label":"Mot de passe Plex","kind":"secret","secret":true}' >&2
-printf 'Votre mot de passe Plex : ' >&2
+printf 'Votre mot de passe Plex :\n' >&2
 read -rs PLEX_PASSWORD
 ```
 

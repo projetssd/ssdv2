@@ -1,0 +1,38 @@
+---
+# Twenty (CRM). Compose officiel : server + worker + PostgreSQL + Redis.
+# - pretasks/twenty.yml : réseau twenty-net, db-twenty et redis-twenty, créés
+#   AVANT le serveur, qui applique les migrations de base à son démarrage ;
+# - posttasks/twenty.yml : twenty-worker (même image, `yarn worker:prod`), lancé
+#   une fois le serveur prêt (migrations terminées).
+# Le premier compte et l'espace de travail se créent dans l'interface.
+pgrole: 'twenty'
+# Mot de passe de base généré (lettres et chiffres : il est inséré tel quel dans
+# PG_DATABASE_URL) et persisté dans twenty/db_password.
+pg_db_secret: true
+# ENCRYPTION_KEY chiffre les secrets stockés en base (jetons OAuth, TOTP…) :
+# générée une fois et conservée, la perdre rend ces secrets illisibles.
+pg_secrets:
+  - name: encryption_key
+    fact: twenty_encryption_key
+    length: 48
+intport: '3000'
+image: 'twentycrm/twenty:latest'
+pg_volumes:
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/storage:/app/packages/twenty-server/.local-storage"
+pg_env:
+  NODE_PORT: "3000"
+  SERVER_URL: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
+  PG_DATABASE_URL: "postgres://{{ pgrole }}:{{ pg_db_password | default(pgrole) }}@db-{{ pgrole }}:5432/{{ pgrole }}"
+  REDIS_URL: "redis://redis-{{ pgrole }}:6379"
+  STORAGE_TYPE: "local"
+  ENCRYPTION_KEY: "{{ twenty_encryption_key }}"
+
+# L'image tourne en utilisateur `node` (1000) : on la lance avec l'utilisateur
+# du serveur pour qu'elle écrive dans le dossier storage qui lui appartient.
+# Réseau dédié twenty-net (base, Redis, worker) en plus de traefik_proxy.
+specific_docker_info:
+  user: "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
+  stop_timeout: 120
+  networks:
+    - name: traefik_proxy
+    - name: twenty-net

@@ -96,6 +96,11 @@ whitelist:
     # 404 normaux du WebUI SSDV2 : routes absentes selon la version.
     - 'evt.Meta.http_status == "404" && evt.Meta.http_verb == "GET" && evt.Meta.target_fqdn == "{{ sub.ssdv2webui.ssdv2webui | trim }}.{{ user.domain }}" && evt.Meta.http_path startsWith "/api/v1/"'
 {% endif %}
+    # Twenty : ses pages (/objects/…, /settings/…) répondent 404 à une requête
+    # qui ne demande pas de HTML (outil ou extension qui relit la page). Forme
+    # d'URL stricte (lettres, chiffres, _ -, %2F et %23) : les sondes SQLi, XSS,
+    # traversée ou fichiers sensibles ne correspondent pas et restent détectées.
+    - 'evt.Meta.traefik_router_name == "twenty-rtr@docker" && evt.Meta.http_verb == "GET" && evt.Meta.http_status == "404" && evt.Meta.http_path matches "^/((objects?|settings|welcome|workspace-activation|sync|create|invite-team|workflows|chat)(/[A-Za-z0-9_-]+)*)?(\\?([A-Za-z0-9_-]+=([A-Za-z0-9_-]|%2F|%23)*&?)*)?$"'
     # Racine du site www : un 404 normal n'est pas du probing.
     - 'evt.Meta.http_status == "404" && evt.Meta.http_verb == "GET" && evt.Meta.target_fqdn startsWith "www." && evt.Meta.http_path == "/"'
     # 403 normaux des clients média (Silo, Streamyfin, Polyfin).

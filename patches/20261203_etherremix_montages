@@ -1,0 +1,64 @@
+#!/bin/bash
+# Ether-Remix montait tout le dossier personnel, alors que sa console est publique,
+# et refusait les connexions via Traefik (ETHER_TRUSTED_PROXIES absent).
+# Recrée le conteneur avec la configuration corrigée (données conservées).
+# Rejouable avec FORCE_PATCH=20261203_etherremix_montages.
+set -euo pipefail
+
+if [ -z "${SETTINGS_SOURCE:-}" ] && [ -f "${HOME}/.config/ssd/env" ]; then
+  # shellcheck disable=SC1090
+  source "${HOME}/.config/ssd/env"
+fi
+export SETTINGS_SOURCE="${SETTINGS_SOURCE:-${HOME}/seedbox-compose}"
+export SETTINGS_STORAGE="${SETTINGS_STORAGE:-${HOME}/seedbox}"
+export USER="${USER:-$(basename "${HOME}")}"
+MYUID="${MYUID:-$(id -u)}"
+MYGID="${MYGID:-$(id -g)}"
+export MYUID MYGID
+
+if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+  echo '[patch] Docker inaccessible : Ether-Remix non corrigé.' >&2
+  exit 1
+fi
+
+vars_file="${SETTINGS_STORAGE%/}/vars/etherremix.yml"
+if [ -f "${vars_file}" ]; then
+  echo "[patch] Fichier personnalisé ${vars_file} conservé : vérifier qu'il ne monte pas tout le dossier personnel."
+else
+  vars_file="${SETTINGS_SOURCE}/includes/dockerapps/vars/etherremix.yml"
+fi
+
+if ! mounts="$(docker inspect --type container --format '{{range .Mounts}}{{println .Source}}{{end}}' etherremix 2>/dev/null)"; then
+  echo '[patch] Ether-Remix absent : rien à faire.'
+  exit 0
+fi
+environment="$(docker inspect --type container --format '{{range .Config.Env}}{{println .}}{{end}}' etherremix)"
+if ! grep -qxF -- "${HOME%/}" <<<"${mounts}" && grep -q '^ETHER_TRUSTED_PROXIES=' <<<"${environment}"; then
+  echo '[patch] Ether-Remix déjà à jour : rien à faire.'
+  exit 0
+fi
+
+manual='[patch] Ether-Remix n'"'"'est pas à jour : réinstaller l'"'"'application depuis le menu SSDv2 (les données sont conservées).'
+
+# Aucune question n'est possible ici : sans propriétaire confirmé, on ne recrée pas.
+address="$(docker inspect --type container --format '{{if .State.Running}}{{with index .NetworkSettings.Networks "traefik_proxy"}}{{.IPAddress}}{{end}}{{end}}' etherremix)"
+if [ -z "${address}" ] || ! python3 -c '
+import json, sys, urllib.request
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+data = json.load(opener.open(sys.argv[1], timeout=15))
+sys.exit(0 if data.get("ownerConfigured") is True else 1)
+' "http://${address}:32400/ether/api/bootstrap" 2>/dev/null; then
+  echo "${manual}"
+  exit 0
+fi
+
+if [ -x "${SETTINGS_SOURCE}/venv/bin/ansible-playbook" ]; then
+  ansible_command="${SETTINGS_SOURCE}/venv/bin/ansible-playbook"
+else
+  ansible_command=ansible-playbook
+fi
+# dns_required=false : l'enregistrement existe déjà, et sans Cloudflare cette étape
+# attendrait une saisie puis la résolution DNS, en bloquant les patchs suivants.
+"${ansible_command}" "${SETTINGS_SOURCE}/includes/dockerapps/vars/generique.yml" \
+  --extra-vars "@${vars_file}" --extra-vars '{"dns_required": false}'
+echo '[patch] Ether-Remix recréé avec la configuration corrigée.'

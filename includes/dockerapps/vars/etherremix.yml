@@ -7,11 +7,19 @@ image: 'ghcr.io/remix-media/ether-remix:latest'
 
 traefik_middleware_override: 'chain-no-auth@file'
 
+# Sans compte propriétaire, l'installation doit se terminer en échec.
+posttask_obligatoire: true
+
 pg_volumes:
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config:/config:rw"
   - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/cache:/cache:rw"
-  # Sources locales accessibles aux mêmes chemins que sur l'hôte, en lecture seule.
-  - "{{ lookup('env','HOME') }}:{{ lookup('env','HOME') }}:ro"
+  # Médias aux mêmes chemins que sur l'hôte, en lecture seule. Jamais tout le HOME :
+  # la console est publique (clés SSH, secrets SSDv2). Autre dossier : l'ajouter
+  # dans une copie personnalisée de ce fichier (<stockage>/vars/etherremix.yml).
+  - "{{ lookup('env','HOME') }}/Medias:{{ lookup('env','HOME') }}/Medias:ro"
+  - "{{ lookup('env','HOME') }}/local:{{ lookup('env','HOME') }}/local:ro"
+  - '/data:/data:ro'
+  # Les liens symboliques de Medias pointent vers les montages de /mnt.
   - '/mnt:/mnt:ro,rslave'
 
 pg_env:
