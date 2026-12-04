@@ -31,6 +31,11 @@ read -rs PLEX_CODE
 >&2 echo
 
 
+if [ -z "$PLEX_LOGIN" ] || [ -z "$PLEX_PASSWORD" ]; then
+    >&2 echo "$(gettext "Login ou mot de passe Plex vide : connexion abandonnée.")"
+    exit 3
+fi
+
 >&2 echo 'Retrieving a X-Plex-Token using Plex login/password ...'
 
 PLEX_SIGN_IN=$(mktemp "${TMPDIR:-/tmp}/plex_sign_in.XXXXXX")
@@ -48,8 +53,11 @@ print(urllib.parse.urlencode(data), end="")
 ' | curl -q -sS --max-time 30 -X POST 'https://plex.tv/api/v2/users/signin' \
     -H 'Accept: application/json' \
     -H 'X-Plex-Product: Plex Media Server' \
-    -H 'X-Plex-Client-Identifier: ssdv2' \
-    --data-binary @- >"$PLEX_SIGN_IN"
+    -H "X-Plex-Client-Identifier: $(plex_client_id)" \
+    --data-binary @- >"$PLEX_SIGN_IN" || {
+    >&2 echo "$(gettext "plex.tv est injoignable, réessayez plus tard.")"
+    exit 1
+}
 
 X_PLEX_TOKEN=$(python3 -c '
 import json, sys
@@ -74,6 +82,6 @@ except (ValueError, AttributeError, OSError):
 fi
 
 # Enregistrement seulement après une connexion réussie.
+# Le mot de passe n'est pas conservé : seul le jeton est utilisé ensuite.
 manage_account_yml plex.ident "$PLEX_LOGIN" &&
-    manage_account_yml plex.sesame "$PLEX_PASSWORD" &&
     manage_account_yml plex.token "$X_PLEX_TOKEN"

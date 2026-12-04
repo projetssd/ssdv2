@@ -576,6 +576,20 @@ def app_requires_subdomain(source: Path, storage: Path, app: str) -> bool:
     return True
 
 
+def require_plex_token(source: Path, storage: Path, app: str) -> None:
+    """Refuse avant toute destruction si Plex demandait une saisie."""
+    if app != "plex":
+        return
+    result = run_bash_function(source, storage, "plex_ensure_token")
+    if result.returncode == 3:
+        raise CtlError(
+            "interactive_required",
+            "connexion Plex requise : lancer launch_service plex dans un terminal",
+        )
+    if result.returncode != 0:
+        raise CtlError("plex_check_failed", "contrôle du jeton Plex impossible")
+
+
 def command_app_install(
     source: Path, storage: Path, app: str, subdomain: str | None, auth: str | None
 ) -> dict:
@@ -612,6 +626,7 @@ def command_app_install(
             "interactive_required",
             f"valeurs absentes de account.yml : fournir {' et '.join(missing)}",
         )
+    require_plex_token(source, storage, app)
     if subdomain is not None:
         write_account_value(source, storage, f"sub.{app}.{app}", subdomain)
     if auth is not None:
@@ -677,6 +692,8 @@ def command_app_reinstall(source: Path, storage: Path, app: str) -> dict:
             f"valeurs account.yml manquantes pour {app} ({' / '.join(required)})",
         )
 
+    require_plex_token(source, storage, app)
+
     saved_overrides: dict[Path, str] = {}
     for path in (storage / "conf" / f"{app}.yml", storage / "vars" / f"{app}.yml"):
         if path.is_file():
@@ -707,6 +724,7 @@ def command_app_recreate(source: Path, storage: Path, app: str) -> dict:
     require_app(source, app)
     if not is_installed(source, storage, app):
         raise CtlError("not_installed", f"{app} n'est pas installé")
+    require_plex_token(source, storage, app)
     return run_ssdv2_mutation(
         source,
         storage,
