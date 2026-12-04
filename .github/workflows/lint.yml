@@ -119,6 +119,8 @@ jobs:
           python3 tests/test_postgresql_layout.py
       - name: Menu Python sans sonde XTGETTCAP
         run: python3 tests/test_blessed_probe.py
+      - name: Tests de l'adresse des applications (decypharrgate)
+        run: python3 tests/test_decypharrgate_url.py
       - name: Fichier de versions Python cohérent
         run: |
           python3 - <<'PY'
