@@ -1,0 +1,29 @@
+#!/bin/bash
+# Supprime de account.yml le mot de passe Plex (plex.sesame) enregistré par les
+# anciennes versions : seul le jeton plex.token est utilisé désormais.
+# Rejouable avec FORCE_PATCH=20261204_plex_sesame.
+set -euo pipefail
+
+if [ -z "${SETTINGS_SOURCE:-}" ] && [ -f "${HOME}/.config/ssd/env" ]; then
+  # shellcheck disable=SC1090
+  source "${HOME}/.config/ssd/env"
+fi
+export SETTINGS_SOURCE="${SETTINGS_SOURCE:-${HOME}/seedbox-compose}"
+export SETTINGS_STORAGE="${SETTINGS_STORAGE:-${HOME}/seedbox}"
+
+set +u
+# shellcheck source=/dev/null
+source "${SETTINGS_SOURCE}/includes/variables.sh"
+# shellcheck source=/dev/null
+source "${SETTINGS_SOURCE}/includes/functions.sh"
+
+[ -f "${ANSIBLE_VARS}" ] || exit 0
+# Compte illisible : échouer pour que le patch soit retenté.
+if ! account_cache_ensure; then
+  echo '[patch] account.yml illisible : mot de passe Plex non supprimé.' >&2
+  exit 1
+fi
+[ -n "$(account_cache_get plex.sesame)" ] || exit 0
+
+manage_account_yml plex.sesame " " >/dev/null
+echo '[patch] Mot de passe Plex supprimé de account.yml.'
