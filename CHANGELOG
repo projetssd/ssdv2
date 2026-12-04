@@ -1,3 +1,20 @@
+04/12/2026 — Seafile, UFW et ssdv2ctl : correctifs issus des tests réels
+
+- SSDv2 pose maintenant pour Seafile les questions communes (sous-domaine,
+  authentification), comme pour les autres applications : choisis « aucune »
+  si tu utilises les clients de synchronisation Seafile (bureau, mobile).
+- les labels Traefik de Seafile viennent du modèle commun : tous les choix
+  d'authentification sont pris en compte, y compris oauth2-proxy (qui était
+  ignoré depuis le correctif précédent).
+- installation existante sans choix enregistré : plus d'authentification
+  imposée par défaut (retour au comportement d'avant le 30/11/2026) ; la
+  question sera posée à la prochaine réinstallation.
+- UFW : le playbook est autonome (profil Plex et conf/ufw.yml créés s'ils
+  manquent) et fonctionne en mode --check ; constaté lors d'un test réel.
+- ssdv2ctl : une image locale portant le nom du conteneur (ex. yourls) n'est
+  plus prise pour un conteneur ; une application supprimée pouvait être
+  déclarée « déjà installée » et ne plus se réinstaller depuis la WebUI.
+
 04/12/2026 — Plex : double authentification, compte réutilisé, WebUI réparée
 
 - la connexion à Plex accepte la double authentification, et l'ancien mot de
@@ -80,6 +97,7 @@
   conteneurs abîmés de l'application (et ses bases, redis…) sont recréés, à
   l'identique et sans téléchargement d'image.
 - Stream Fusion utilise désormais la même réparation commune.
+
 30/11/2026 — Installation et sécurité : cinq correctifs (issue #120)
 
 - lancement en root : `seedbox.sh` refuse désormais dès son démarrage, avant

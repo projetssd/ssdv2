@@ -113,6 +113,16 @@ class UfwOrder(unittest.TestCase):
         self.assertLess(policy, enable)
         self.assertEqual(enable, len(tasks) - 1, "UFW doit être activé en dernier")
 
+    def test_playbook_autonome_et_compatible_check(self):
+        text = (ROOT / "includes/config/roles/ufw/tasks/apply.yml").read_text()
+        self.assertIn("errors='ignore'", text, "conf/ufw.yml absent ne doit pas faire échouer")
+        self.assertIn("applications.d/plexmediaserver", text, "le profil Plex doit être installé par le playbook")
+        tasks = self.tasks()
+        plex = next(t for t in tasks if t.get("community.general.ufw", {}).get("name") == "plexmediaserver-all")
+        self.assertIn("ansible_check_mode", plex.get("when", ""))
+        sshd = next(t for t in tasks if "sshd -T" in str(t.get("ansible.builtin.shell", "")))
+        self.assertIs(sshd.get("check_mode"), False)
+
     def test_install_ufw_uses_repository_rules(self):
         text = (ROOT / "includes/functions.sh").read_text()
         body = text[text.index("function install_ufw()"):]
