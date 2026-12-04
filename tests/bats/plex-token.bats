@@ -144,3 +144,23 @@ assert calls == ["plex_ensure_token"] * 3, calls
 PY
   [ "$status" -eq 0 ]
 }
+
+@test "patch plex_sesame : supprime le mot de passe seulement s'il existe" {
+  cat > "$SETTINGS_SOURCE/includes/functions.sh" <<'STUB'
+account_cache_ensure() { [ -z "${UNREADABLE:-}" ]; }
+account_cache_get() { printf '%s' "${SESAME:-}"; }
+manage_account_yml() { printf '%s=[%s]\n' "$1" "$2" >> "$OUT/account"; }
+STUB
+  touch "$OUT/all.yml"
+  echo "ANSIBLE_VARS=$OUT/all.yml" > "$SETTINGS_SOURCE/includes/variables.sh"
+  patch="$BATS_TEST_DIRNAME/../../patches/20261204_plex_sesame"
+  run bash "$patch"
+  [ "$status" -eq 0 ]
+  [ ! -e "$OUT/account" ]
+  UNREADABLE=1 run bash "$patch"
+  [ "$status" -eq 1 ]
+  SESAME=secret run bash "$patch"
+  [ "$status" -eq 0 ]
+  grep -Fx 'plex.sesame=[ ]' "$OUT/account"
+  [[ "$output" != *secret* ]]
+}
