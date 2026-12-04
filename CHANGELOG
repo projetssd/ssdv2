@@ -1,3 +1,13 @@
+04/12/2026 — Plex : double authentification, compte réutilisé, WebUI réparée
+
+- la connexion à Plex accepte la double authentification, et l'ancien mot de
+  passe enregistré est supprimé automatiquement : seul le jeton est conservé.
+- les identifiants ne sont plus redemandés tant que le jeton est valide ;
+  `ssdv2ctl` ne supprime plus Plex quand une saisie serait nécessaire.
+- la réinstallation et la recréation depuis la WebUI n'échouent plus sur
+  l'attente de Plex, et une relance en échec n'est plus annoncée réussie.
+- decypharrgate joint de nouveau Sonarr et Radarr depuis la WebUI.
+
 03/12/2026 — Ether-Remix : connexion réparée, accès aux fichiers réduit, transcodage matériel
 
 - la connexion à la console et aux comptes ne répond plus « try again later » :
