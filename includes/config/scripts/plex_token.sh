@@ -15,28 +15,28 @@ source "${SETTINGS_SOURCE}/includes/variables.sh"
 
 
 >&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.login", "label": "Login Plex", "kind": "text", "secret": false}'
->&2 echo -n "$(gettext "Votre login Plex (e-mail or username) : ")"
+>&2 echo "$(gettext "Votre login Plex (e-mail or username) : ")"
 IFS= read -r PLEX_LOGIN
 
 
 >&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.password", "label": "Mot de passe Plex", "kind": "secret", "secret": true}'
->&2 echo -n "$(gettext "Votre password Plex : ")"
+>&2 echo "$(gettext "Votre password Plex : ")"
 IFS= read -rs PLEX_PASSWORD
 >&2 echo
 
 
 >&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.verification_code", "label": "Code de double authentification Plex (vide si désactivée)", "kind": "secret", "secret": true}'
->&2 echo -n "$(gettext "Code de double authentification Plex (Entrée si désactivée) : ")"
+>&2 echo "$(gettext "Code de double authentification Plex (Entrée si désactivée) : ")"
 read -rs PLEX_CODE
 >&2 echo
 
 
 if [ -z "$PLEX_LOGIN" ] || [ -z "$PLEX_PASSWORD" ]; then
-    >&2 echo "$(gettext "Login ou mot de passe Plex vide : connexion abandonnée.")"
+    >&2 echo "$(gettext "Saisie vide : connexion à Plex abandonnée.")"
     exit 3
 fi
 
->&2 echo 'Retrieving a X-Plex-Token using Plex login/password ...'
+>&2 echo 'Connexion à plex.tv en cours...'
 
 PLEX_SIGN_IN=$(mktemp "${TMPDIR:-/tmp}/plex_sign_in.XXXXXX")
 chmod 600 "$PLEX_SIGN_IN"
@@ -77,11 +77,14 @@ try:
 except (ValueError, AttributeError, OSError):
     pass
 ' "$PLEX_SIGN_IN"
-    >&2 echo "$(gettext "Connexion à Plex refusée. Vérifiez le login et le mot de passe sur https://app.plex.tv, et saisissez un code à jour si la double authentification est activée.")"
+    >&2 echo "$(gettext "Connexion refusée par plex.tv. Vérifiez vos accès sur https://app.plex.tv et, si elle est activée, le code de double authentification.")"
     exit 1
 fi
 
 # Enregistrement seulement après une connexion réussie.
 # Le mot de passe n'est pas conservé : seul le jeton est utilisé ensuite.
-manage_account_yml plex.ident "$PLEX_LOGIN" &&
-    manage_account_yml plex.token "$X_PLEX_TOKEN"
+{ manage_account_yml plex.ident "$PLEX_LOGIN" &&
+    manage_account_yml plex.token "$X_PLEX_TOKEN"; } >/dev/null || {
+    >&2 echo "Enregistrement du compte Plex impossible."
+    exit 1
+}

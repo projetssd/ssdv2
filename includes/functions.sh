@@ -2095,7 +2095,7 @@ function plex_ensure_token() {
     [ "${ident}" != "notfound" ] || ident=""
     ident=${ident//[\"\\]/}
     printf >&2 'SSDV2_PROMPT {"id": "plex.keep_account", "label": "Conserver le compte Plex actuel %s ?", "kind": "confirm", "secret": false, "default": "o"}\n' "${ident}"
-    echo >&2 -n "$(gettext "Conserver le compte Plex actuel ? (O/n) ") ${ident} "
+    echo >&2 "$(gettext "Conserver le compte Plex actuel ? (O/n) ") ${ident}"
     read -r answer
     case "${answer}" in
     n | N) ;;

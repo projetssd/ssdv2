@@ -206,10 +206,17 @@
       import_tasks: "{{ settings.source }}/includes/dockerapps/templates/plex/tasks/subtasks/extra.yml"
       ignore_errors: yes
 
+    # Adresse du conteneur : joignable depuis l'hote comme depuis la WebUI, ou
+    # 127.0.0.1 designe son propre conteneur et non Plex.
+    - name: "Get Plex container address"
+      community.docker.docker_container_info:
+        name: plex
+      register: plex_info
+
     - name: "Wait for Plex to be ready for Remote Access configuration"
       wait_for:
         port: 32400
-        host: 127.0.0.1
+        host: "{{ plex_info.container.NetworkSettings.Networks.traefik_proxy.IPAddress }}"
         timeout: 300
 
     # Le backend est en HTTPS local. On utilise validate_certs=no car le
@@ -223,7 +230,7 @@
         plex_custom_url: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
         plex_extra_prefs: "{{ '&secureConnections=0&RelayEnabled=0&PublishServerOnPlexOnlineKey=1' if plex_public_https | bool else '' }}"
       uri:
-        url: "https://127.0.0.1:32400/:/prefs?customConnections={{ plex_custom_url | urlencode }}&ManualPortMappingMode=0&ManualPortMappingPort=0{{ plex_extra_prefs }}"
+        url: "https://{{ plex_info.container.NetworkSettings.Networks.traefik_proxy.IPAddress }}:32400/:/prefs?customConnections={{ plex_custom_url | urlencode }}&ManualPortMappingMode=0&ManualPortMappingPort=0{{ plex_extra_prefs }}"
         method: PUT
         validate_certs: no
         headers:
