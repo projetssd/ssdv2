@@ -58,12 +58,17 @@ certificatesResolvers:
       email: "{{ user.mail }}"
       storage: /acme.json
       caServer: https://acme-v02.api.letsencrypt.org/directory
+{% if cloudflare_enabled | bool %}
       dnsChallenge:
         provider: cloudflare
         delayBeforeCheck: 10
         resolvers:
           - "1.1.1.1:53"
           - "1.0.0.1:53"
+{% else %}
+      # Sans Cloudflare : validation sur le port 443 du serveur.
+      tlsChallenge: {}
+{% endif %}
 
 experimental:
   plugins:

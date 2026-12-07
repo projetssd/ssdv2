@@ -11,6 +11,8 @@
   --repair` reprend une ancienne installation restée sans Traefik.
 - `--action install_gui`, `--migrate` et `autoinstall.ini.sample`, devenus
   inutilisables, sont retirés.
+- sans Cloudflare, les certificats HTTPS sont désormais obtenus (Traefik
+  restait réglé sur la validation Cloudflare).
 
 07/12/2026 — Web UI : passage à la nouvelle image, à nouveau mise à jour
 
