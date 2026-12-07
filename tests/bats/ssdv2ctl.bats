@@ -23,7 +23,6 @@ with tempfile.TemporaryDirectory() as tmp:
     storage = pathlib.Path(tmp)
     assert module.app_requires_subdomain(source, storage, "warp") is False
     assert module.app_requires_subdomain(source, storage, "prowlarr") is True
-    assert module.app_requires_subdomain(source, storage, "webui") is True
     assert module.app_requires_subdomain(source, storage, "prestashop") is True
     assert module.app_requires_subdomain(source, storage, "inconnue") is True
 

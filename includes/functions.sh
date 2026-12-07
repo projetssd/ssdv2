@@ -537,7 +537,7 @@ launch_service () {
     force_subdomain_auth=false
 
     case "${line}" in
-        prestashop|webui|seafile)
+        prestashop|seafile)
             force_subdomain_auth=true
             ;;
         *)
@@ -1211,6 +1211,7 @@ SQL
     fi
     ;;
 
+  # Ancienne interface (retirée du catalogue) : désinstallation seulement.
   ssd-backend|ssd-frontend|saison-frontend|webui)
     remove_app_containers "$APPSELECTED" ssd-backend ssd-frontend saison-frontend
 
