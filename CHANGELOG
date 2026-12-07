@@ -1,3 +1,8 @@
+08/12/2026 — Menu : les lignes « SSDV2_PROMPT » ne s'affichent plus
+
+- ces lignes, destinées à la WebUI, sont masquées dans le terminal ; la WebUI
+  les reçoit toujours et `SSDV2_VERBOSE=1 ./seedbox.sh` les affiche.
+
 08/12/2026 — Baserow : serveur MCP accessible
 
 - les chemins du serveur MCP (`/mcp`, `/oauth/`, découverte OAuth) ne passent

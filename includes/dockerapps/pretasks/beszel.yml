@@ -10,14 +10,18 @@
 
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "beszel.email", "label": "Email administrateur Beszel", "kind": "text", "secret": false}
+      {% endif %}
       Adresse email de l'administrateur Beszel
     echo: yes
   register: beszel_email_input
 
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "beszel.password", "label": "Mot de passe administrateur Beszel", "kind": "secret", "secret": true}
+      {% endif %}
       Mot de passe de l'administrateur Beszel
     echo: no
   register: beszel_password_input

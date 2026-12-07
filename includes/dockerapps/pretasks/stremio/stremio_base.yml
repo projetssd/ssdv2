@@ -2,7 +2,9 @@
 - name: Ask for TMDB_API_KEY
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "stremio.tmdb_key", "label": "Clé TMDB", "kind": "secret", "secret": true}
+      {% endif %}
       Entre ta clé TMDB_API_KEY
     echo: false
   register: tmdb_api_key_prompt
@@ -11,7 +13,9 @@
 - name: Ask for SECRET_API_KEY
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "stremio.secret_key", "label": "Clé secrète", "kind": "secret", "secret": true}
+      {% endif %}
       Entre ta SECRET_API_KEY
     echo: false
   register: secret_api_key_prompt

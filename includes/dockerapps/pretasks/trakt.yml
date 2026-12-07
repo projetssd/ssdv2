@@ -7,7 +7,9 @@
 - name: Ask TRAKT_CLIENT_ID if missing
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "trakt.client_id", "label": "Client ID Trakt", "kind": "text", "secret": false}
+      {% endif %}
       Please enter your TRAKT_CLIENT_ID
     echo: no
   register: trakt_client_id_input
@@ -17,7 +19,9 @@
 - name: Ask TRAKT_CLIENT_SECRET if missing
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "trakt.client_secret", "label": "Client secret Trakt", "kind": "secret", "secret": true}
+      {% endif %}
       Please enter your TRAKT_CLIENT_SECRET
     echo: no
   register: trakt_client_secret_input

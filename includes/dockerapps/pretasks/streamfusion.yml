@@ -54,7 +54,9 @@
 - name: Demander s'il faut modifier les réglages mémorisés
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"streamfusion.reconfigure","label":"Modifier les réglages mémorisés ?","kind":"confirm","secret":false,"default":"n"}
+      {% endif %}
       Entrée/n = conserver ; o = reposer les quatre questions. Les secrets restent masqués.
   register: streamfusion_reconfigure_prompt
   when:
@@ -68,7 +70,9 @@
 - name: Demander TMDB_API_KEY
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "streamfusion.tmdb_key", "label": "Clé TMDB", "kind": "secret", "secret": true}
+      {% endif %}
       Clé TMDB obligatoire. Entrée conserve une clé déjà mémorisée.
     echo: false
   register: streamfusion_tmdb_key_prompt
@@ -80,7 +84,9 @@
 - name: Demander ADMIN_SECRET_KEY
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "streamfusion.admin_key", "label": "Clé ADMIN (minimum 32 caractères)", "kind": "secret", "secret": true}
+      {% endif %}
       Clé ADMIN (minimum 32 caractères). Entrée = conserver la valeur existante.
     echo: false
   register: streamfusion_admin_key_prompt
@@ -92,7 +98,9 @@
 - name: Demander AD_BASE_URL
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "streamfusion.ad_base_url", "label": "URL API AllDebrid (recommandée : https://api.alldebrid.com)", "kind": "text", "secret": false}
+      {% endif %}
       AD_BASE_URL : Entrée conserve la valeur existante, sinon utilise https://api.alldebrid.com.
     echo: true
   register: streamfusion_ad_base_url_prompt
@@ -103,7 +111,9 @@
 - name: Demander PROXY_URL
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "streamfusion.proxy_url", "label": "URL du proxy (facultative)", "kind": "secret", "secret": true}
+      {% endif %}
       PROXY_URL facultatif. Entrée conserve le proxy existant, sinon aucun proxy ; - = désactiver.
     echo: false
   register: streamfusion_proxy_url_prompt

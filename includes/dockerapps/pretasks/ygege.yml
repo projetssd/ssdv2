@@ -3,7 +3,9 @@
 - name: prompt for YGG username
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "ygege.username", "label": "Identifiant YGG", "kind": "text", "secret": false}
+      {% endif %}
       Enter value for YGG_USERNAME (your YGG account username)
     echo: "yes"
   register: ygg_username_input
@@ -15,7 +17,9 @@
 - name: prompt for YGG password
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "ygege.password", "label": "Mot de passe YGG", "kind": "secret", "secret": true}
+      {% endif %}
       Enter value for YGG_PASSWORD (your YGG account password)
     echo: no
   register: ygg_password_input

@@ -1,20 +1,26 @@
 ---
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "alfred.symlink_dir", "label": "Chemin SYMLINK_DIR", "kind": "text", "secret": false}
+      {% endif %}
       Entrez le chemin pour SYMLINK_DIR (ex: /home/ubuntu/Medias)
     echo: yes
   register: symlink_input
 
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "alfred.torrents_dir", "label": "Chemin TORRENTS_DIR", "kind": "text", "secret": false}
+      {% endif %}
       Entrez le chemin pour TORRENTS_DIR (dossier des torrents/fichiers sources, ex: /home/ubuntu/torrents)
     echo: yes
   register: torrents_input
 
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "alfred.dry_run_info", "label": "Alfred démarre en mode simulation (DRY_RUN=true)", "kind": "confirm", "secret": false}
+      {% endif %}
       Alfred est installé en mode simulation (DRY_RUN=true) : il analyse et journalise sans rien supprimer. Pour agir réellement, passez DRY_RUN à "false" après avoir vérifié les journaux. Appuyez sur Entrée pour continuer.
     echo: yes

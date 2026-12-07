@@ -15,7 +15,7 @@ decypharrgate_status_json() {
 
 decypharrgate_confirm() {
   local id="$1" label="$2" default="$3" answer
-  printf 'SSDV2_PROMPT %s\n' "{\"id\":\"${id}\",\"label\":\"${label}\",\"kind\":\"confirm\",\"secret\":false}" >&2
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' "{\"id\":\"${id}\",\"label\":\"${label}\",\"kind\":\"confirm\",\"secret\":false}" >&2
   printf '%s [%s] : ' "${label}" "${default}" >&2
   read -r answer
   answer="${answer:-${default}}"
@@ -57,7 +57,7 @@ menu_decypharrgate() {
   echo -e " ${CGREEN}7)${CEND} Retour"
   echo -e "${CRED}---------------------------------------------------------------${CEND}"
 
-  printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.action","label":"Choix decypharrgate","kind":"choice","options":["1","2","3","4","5","6","7"]}' >&2
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.action","label":"Choix decypharrgate","kind":"choice","options":["1","2","3","4","5","6","7"]}' >&2
   read -rp "Votre choix : " choice
 
   case "${choice}" in
@@ -119,7 +119,7 @@ menu_decypharrgate() {
         inst_names+=("$(printf '%s' "${line}" | cut -f1)")
         echo -e " ${CGREEN}${i})${CEND} $(printf '%s' "${line}" | cut -f1) (cache: $(printf '%s' "${line}" | cut -f2))"
       done
-      printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.cache_choice","label":"Instance decypharr pour le cache","kind":"text","secret":false}' >&2
+      [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.cache_choice","label":"Instance decypharr pour le cache","kind":"text","secret":false}' >&2
       read -rp "Numéro ou nom de l'instance : " answer
       if [[ "${answer}" =~ ^[0-9]+$ ]] && [ "${answer}" -ge 1 ] && [ "${answer}" -le "${#inst_names[@]}" ]; then
         name="${inst_names[$((answer - 1))]}"
@@ -143,7 +143,7 @@ menu_decypharrgate() {
       fi
       echo -e " ${BWHITE}Gates installées :${CEND}"
       printf ' %s\n' "${gate_names[@]}"
-      printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.remove_gate","label":"Gate à désinstaller","kind":"text","secret":false}' >&2
+      [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"decypharrgate.remove_gate","label":"Gate à désinstaller","kind":"text","secret":false}' >&2
       read -rp "Nom de la gate : " gate
       if [ -z "${gate}" ]; then
         pause

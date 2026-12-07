@@ -20,7 +20,9 @@
 - name: Demander le mot de passe d'administration
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"ssdv2proxy.auth_pass","label":"Mot de passe d'administration du Proxy Manager (12 caractères minimum)","kind":"secret","secret":true}
+      {% endif %}
       Mot de passe de l'interface SSDv2 Proxy Manager — 12 caractères minimum :
     echo: no
   register: ssdv2proxy_auth_prompt

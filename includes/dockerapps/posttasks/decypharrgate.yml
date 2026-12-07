@@ -82,7 +82,9 @@
 - name: Proposer de configurer les Sonarr v5+ eligibles
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"decypharrgate.configure_sonarr","label":"Configurer les Sonarr v5+ eligibles ?","kind":"confirm","secret":false}
+      {% endif %}
       Sonarr detectes :
       {% for arr in decypharrgate_status.sonarrs | default([]) if arr.state in ['eligible', 'configured'] %}
       - {{ arr.name }} {{ arr.version }} ({{ arr.client_host }})
@@ -119,7 +121,9 @@
 - name: Proposer d'augmenter le cache DFS
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"decypharrgate.increase_cache","label":"Passer le cache DFS de l'upstream a 20 Go ?","kind":"confirm","secret":false}
+      {% endif %}
       Upstream : {{ decypharrgate_status.upstream | default('inconnu') }}
       Un backup de config.json sera cree, puis l'instance sera redemarree.
       Recommande si les logs contiennent « disk limit reached ».

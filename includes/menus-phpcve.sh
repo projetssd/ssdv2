@@ -29,7 +29,7 @@ phpcve_run() {
 phpcve_confirm() {
   local id="$1" label="$2" default="$3" answer prompt_label
   prompt_label="${label} (o/n)"
-  printf 'SSDV2_PROMPT %s\n' "{\"id\":\"${id}\",\"label\":\"${prompt_label}\",\"kind\":\"confirm\",\"secret\":false}" >&2
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' "{\"id\":\"${id}\",\"label\":\"${prompt_label}\",\"kind\":\"confirm\",\"secret\":false}" >&2
   printf '%s [%s] : ' "${prompt_label}" "${default}" >&2
   read -r answer
   answer="${answer:-${default}}"
@@ -140,7 +140,7 @@ menu_phpcve() {
     echo -e " ${CGREEN}8)${CEND} Retour"
     echo -e "${CRED}---------------------------------------------------------------${CEND}"
 
-    printf 'SSDV2_PROMPT %s\n' '{"id":"phpcve.action","label":"Choix php2shell","kind":"choice","options":["1","2","3","4","5","6","7","8"]}' >&2
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"phpcve.action","label":"Choix php2shell","kind":"choice","options":["1","2","3","4","5","6","7","8"]}' >&2
     read -rp "Votre choix : " choice
 
     case "${choice}" in
@@ -220,7 +220,7 @@ menu_phpcve() {
             "$(printf '%s' "${line}" | cut -f2)" \
             "$(printf '%s' "${line}" | cut -f3)"
         done
-        printf 'SSDV2_PROMPT %s\n' '{"id":"phpcve.stop_container","label":"Conteneur a arreter","kind":"text","secret":false}' >&2
+        [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"phpcve.stop_container","label":"Conteneur a arreter","kind":"text","secret":false}' >&2
         read -rp "Numero ou nom du conteneur : " answer
         if [[ "${answer}" =~ ^[0-9]+$ ]] && [ "${answer}" -ge 1 ] && [ "${answer}" -le "${#names[@]}" ]; then
           name="${names[$((answer - 1))]}"

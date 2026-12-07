@@ -112,6 +112,26 @@ read -rs PLEX_PASSWORD
 - Le comportement reste **identique au menu CLI** : le marqueur n'est qu'une information en plus
   lue par l'interface Web.
 
+### Masquage dans le terminal
+
+`seedbox.sh` exporte `SSDV2_HIDE_MARKERS=1` : le menu n'affiche pas les marqueurs. La WebUI ne passe pas par ce menu et les reçoit donc toujours. Tout nouveau marqueur doit pouvoir être masqué (test `tests/bats/invites.bats`).
+
+En Bash :
+
+```bash
+[ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"app.cle","label":"Libellé","kind":"text","secret":false}' >&2
+```
+
+Dans une invite Ansible :
+
+```yaml
+    prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+      SSDV2_PROMPT {"id":"app.cle","label":"Libellé","kind":"text","secret":false}
+      {% endif %}
+      Question affichée
+```
+
 ## Label `ssdv2.app`
 
 À partir de la version courante, tout conteneur géré par SSDV2 porte le label
