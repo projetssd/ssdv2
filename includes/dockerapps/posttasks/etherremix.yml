@@ -8,14 +8,15 @@
   ansible.builtin.set_fact:
     etherremix_api_url: "http://{{ etherremix_running.container.NetworkSettings.Networks.traefik_proxy.IPAddress }}:{{ intport }}/ether/api"
 
-- name: Attendre l'API Ether-Remix
+# Après une mise à jour, la sauvegarde puis la migration de la base précèdent l'ouverture de l'API.
+- name: Attendre l'API Ether-Remix (plusieurs minutes possibles après une mise à jour)
   ansible.builtin.uri:
     url: "{{ etherremix_api_url }}/bootstrap"
     use_proxy: false
     return_content: true
   register: etherremix_bootstrap
   until: etherremix_bootstrap.status | default(0) == 200
-  retries: 30
+  retries: 300
   delay: 2
   changed_when: false
 

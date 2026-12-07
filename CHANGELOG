@@ -1,3 +1,10 @@
+07/12/2026 — Ether-Remix : l'installation attend la fin de la migration de la base
+
+- après une mise à jour d'Ether-Remix, la sauvegarde puis la migration de sa
+  base peuvent durer plusieurs minutes : SSDv2 abandonnait au bout d'environ
+  une minute (« Attendre l'API Ether-Remix »). L'attente passe à 10 minutes
+  environ ; un démarrage normal n'est pas rallongé.
+
 04/12/2026 — Seafile, UFW et ssdv2ctl : correctifs issus des tests réels
 
 - SSDv2 pose maintenant pour Seafile les questions communes (sous-domaine,
