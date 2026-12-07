@@ -433,3 +433,11 @@ if [ -f "${SETTINGS_SOURCE}/includes/menus-plexcve.sh" ]; then
   source "${SETTINGS_SOURCE}/includes/menus-plexcve.sh"
 fi
 # END plexcve
+
+
+menu_installer_parcours() {
+  clear
+  bash "${SETTINGS_SOURCE}/includes/stacks.sh"
+  echo ""
+  read -r -p "$(gettext "Appuyer sur ENTRÉE pour continuer")" _
+}

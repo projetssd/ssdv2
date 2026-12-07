@@ -101,12 +101,15 @@
       Jeton : masqué.
       Entrée/o = conserver l'adresse et le jeton, n = ressaisir les deux.
   register: ssdv2_relay_keep_config_prompt
-  when: ssdv2_relay_has_stored | bool
+  when:
+    - ssdv2_relay_has_stored | bool
+    - ssdv2_relay_preset_url is not defined
 
 - name: Déterminer si une saisie est nécessaire
   ansible.builtin.set_fact:
     ssdv2_relay_configure: >-
-      {{ (not (ssdv2_relay_has_stored | bool))
+      {{ ssdv2_relay_preset_url is defined
+         or (not (ssdv2_relay_has_stored | bool))
          or ((ssdv2_relay_keep_config_prompt.user_input | default('') | trim | lower)
              in ['n', 'non', 'no', 'false']) }}
 
@@ -117,7 +120,9 @@
       URL racine du Worker Cloudflare, sans chemin ni slash final.
       Exemple : https://ssdv2-relay.xxxxxxxx.workers.dev
   register: ssdv2_relay_worker_url_prompt
-  when: ssdv2_relay_configure | bool
+  when:
+    - ssdv2_relay_configure | bool
+    - ssdv2_relay_preset_url is not defined
 
 - name: Demander le token du Worker Cloudflare
   ansible.builtin.pause:
@@ -126,18 +131,20 @@
       Token défini dans le Worker Cloudflare (64 caractères hexadécimaux).
     echo: false
   register: ssdv2_relay_token_prompt
-  when: ssdv2_relay_configure | bool
+  when:
+    - ssdv2_relay_configure | bool
+    - ssdv2_relay_preset_token is not defined
   no_log: true
 
 - name: Définir les paramètres du relais
   ansible.builtin.set_fact:
     RELAY_WORKER_URL: >-
-      {{ ((ssdv2_relay_worker_url_prompt.user_input | default('') | trim)
+      {{ ((ssdv2_relay_worker_url_prompt.user_input | default(ssdv2_relay_preset_url | default('')) | trim)
           if (ssdv2_relay_configure | bool)
           else (ssdv2_relay_stored_url | default('')))
          | regex_replace('/+$', '') }}
     RELAY_TOKEN: >-
-      {{ ((ssdv2_relay_token_prompt.user_input | default('') | trim)
+      {{ ((ssdv2_relay_token_prompt.user_input | default(ssdv2_relay_preset_token | default('')) | trim)
           if (ssdv2_relay_configure | bool)
           else (ssdv2_relay_stored_token | default('')))
          | trim }}
