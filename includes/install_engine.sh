@@ -264,9 +264,13 @@ run_runtime() {
   if [ ! -f "${HOME}/.vault_pass" ]; then
     (umask 077; tr -dc A-Za-z0-9 </dev/urandom | head -c 25 >"${HOME}/.vault_pass"; echo >>"${HOME}/.vault_pass")
   fi
+  # Étape jamais terminée : on repart d'un environnement vide. Après un arrêt brutal
+  # (coupure, machine figée), des fichiers restent vides et pip les croit installés.
+  state_is_done runtime || rm -rf "${SETTINGS_SOURCE:?}/venv"
   [ -x "${SETTINGS_SOURCE}/venv/bin/python" ] || python3 -m venv "${SETTINGS_SOURCE}/venv" || return 1
   activate_venv
   ensure_python_deps || return 1
+  sync
   mkdir -p "${HOME}/.ansible/inventories/group_vars" "${SETTINGS_SOURCE}/logs"
   printf '[local]\n127.0.0.1 ansible_connection=local\n' >"${HOME}/.ansible/inventories/local"
   cat >"${HOME}/.ansible.cfg" <<EOF
