@@ -43,6 +43,13 @@ if ! "${PY}" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; 
   exit 2
 fi
 
+# Avertissement sans objet (SSDV2 n'utilise pas DSA), émis par ansible-core à
+# chaque commande avec cryptography récent : seul ce message est masqué.
+for site in "${VENV}"/lib/python*/site-packages; do
+  [ -d "${site}" ] &&
+    echo 'import warnings; warnings.filterwarnings("ignore", message="DSA is deprecated")' >"${site}/ssdv2-warnings.pth"
+done
+
 wanted=$(cat "${REQUIREMENTS}" "${ROLES}" 2>/dev/null | sha256sum | cut -d' ' -f1)
 up_to_date() {
   [ "$(cat "${STAMP}" 2>/dev/null)" = "${wanted}" ] && [ -z "${SSDV2_FORCE_DEPS:-}" ]

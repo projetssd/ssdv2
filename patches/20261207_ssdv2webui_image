@@ -33,7 +33,13 @@ fi
 current=$(docker inspect -f '{{.Config.Image}}' "${app}" 2>/dev/null) || exit 0
 case "${current}" in
   "${old_image}" | "${old_image}":* | "${old_image}"@*) ;;
-  *) exit 0 ;;
+  *)
+    # Bascule faite : le conteneur d'aide arrêté n'a plus d'usage.
+    if [ "$(docker inspect -f '{{.State.Running}}' "${helper}" 2>/dev/null)" = "false" ]; then
+      docker rm "${helper}" >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
 esac
 
 # Depuis la WebUI elle-même, la recréation couperait l'action en cours : un
