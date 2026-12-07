@@ -214,7 +214,7 @@ stack_install() {
 }
 
 stack_summary() {
-  local app domain
+  local app domain path
   domain=$(get_from_account_yml user.domain)
   echo
   say "Le parcours est installé."
@@ -222,11 +222,13 @@ stack_summary() {
     case "${app}" in
     ssdv2-relay | decypharrgate) continue ;;
     esac
-    echo "  ${app} : https://$(get_from_account_yml "sub.${app}.${app}").${domain}"
+    path=""
+    [ "${app}" = etherremix ] && path=/ether/
+    echo "  ${app} : https://$(get_from_account_yml "sub.${app}.${app}").${domain}${path}"
   done
   echo
   say "Reste à relier les applications entre elles, en suivant le guide :"
-  echo "  https://web.kesurof.workers.dev/documentation/installation/configuration-des-applications/"
+  echo "  https://www.ssdv2.win/documentation/installation/configuration-des-applications/"
 }
 
 stacks_main() {
