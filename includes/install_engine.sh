@@ -627,6 +627,10 @@ engine_run_steps() {
   for step in "${ENGINE_STEPS[@]}"; do
     index=$((index + 1))
     if "check_${step}"; then
+      # La relance a interrompu l'affichage de l'étape Docker : la clore.
+      if [ "${step}" = docker ] && [ "${SSDV2_RELAUNCHED:-0}" = 1 ] && ! state_is_done docker && engine_quiet; then
+        printf '[%d/%d] %s \033[1;32m✔\033[0m\n' "${index}" "${total}" "$(step_label docker)"
+      fi
       state_mark "${step}" ok
       continue
     fi

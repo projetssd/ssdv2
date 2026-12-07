@@ -131,7 +131,7 @@ main() {
 
   target_home=$(getent passwd "${TARGET_USER}" | cut -d: -f6)
   if [ ! -d "${target_home}/seedbox-compose/.git" ]; then
-    sudo -u "${TARGET_USER}" -H git clone --branch "${BRANCH}" "${REPO}" "${target_home}/seedbox-compose" ||
+    sudo -u "${TARGET_USER}" -H git clone --quiet --branch "${BRANCH}" "${REPO}" "${target_home}/seedbox-compose" ||
       fail "git clone"
   fi
   if [ "$(id -un)" = "${TARGET_USER}" ]; then

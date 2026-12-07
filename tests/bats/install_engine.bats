@@ -213,3 +213,12 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   run run_step demo "[1/1] Démo"
   [[ "$output" == *bavardage* ]]
 }
+
+@test "affichage : l'étape Docker est close après la relance du moteur" {
+  fake_steps
+  ENGINE_QUIET=1 SSDV2_RELAUNCHED=1
+  touch "$BATS_TEST_TMPDIR/done_docker"
+  FAIL_AT=none
+  run engine_run_steps
+  [[ "$output" == *"Docker "*"✔"* ]]
+}
