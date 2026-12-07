@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://web.kesurof.workers.dev/documentation/"><img alt="Documentation" src="https://img.shields.io/badge/Documentation-2563EB?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
+  <a href="https://www.ssdv2.win/documentation/"><img alt="Documentation" src="https://img.shields.io/badge/Documentation-2563EB?style=for-the-badge&logo=readthedocs&logoColor=white"></a>
   <a href="https://discord.gg/dytAsH9EAK"><img alt="Communauté Discord" src="https://img.shields.io/badge/Discord-7C3AED?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="LICENCE.md"><img alt="Licence GPL v3" src="https://img.shields.io/badge/Licence-GPLv3-06B6D4?style=for-the-badge&logo=gnu&logoColor=white"></a>
 </p>
@@ -49,7 +49,7 @@ L'objectif reste le même : rendre l'administration de son serveur plus simple, 
 
 La documentation officielle vous accompagne dans la préparation de votre serveur, l'installation et la configuration des applications.
 
-**[Consulter le guide d'installation et la documentation →](https://web.kesurof.workers.dev/documentation/)**
+**[Consulter le guide d'installation et la documentation →](https://www.ssdv2.win/documentation/)**
 
 Avant de commencer, vérifiez les prérequis techniques et prenez connaissance des recommandations de sécurisation proposées dans la documentation.
 
@@ -69,7 +69,7 @@ La politique de fonctionnement, la conservation et la commande de suppression de
 
 | Ressource | Description |
 | :--- | :--- |
-| [Documentation officielle](https://web.kesurof.workers.dev/documentation/) | Installation, configuration, applications et maintenance |
+| [Documentation officielle](https://www.ssdv2.win/documentation/) | Installation, configuration, applications et maintenance |
 | [StreamFusion](docs/streamfusion.md) | Installation, utilisation, réglages réseau et SSDV2 Proxy Manager |
 | [Mécanismes internes](docs/mecanismes.md) | Fonctionnement du déploiement, registres et sécurité |
 | [Historique des changements](CHANGELOG) | Évolutions et corrections apportées au projet |
@@ -99,5 +99,5 @@ Merci à **[JetBrains](https://www.jetbrains.com/)** pour les licences open sour
 <sub>**Important :** SSDv2 est fourni à des fins d'expérimentation. Il appartient à chaque utilisateur de respecter la législation applicable, notamment les droits d'auteur. Pour vos essais, privilégiez les contenus libres de droits ou ceux pour lesquels vous disposez des autorisations nécessaires.</sub>
 
 <p align="center">
-  <sub>SSDv2 · <a href="LICENCE.md">Licence GNU GPL v3</a> · <a href="https://web.kesurof.workers.dev/documentation/">Documentation</a> · <a href="https://discord.gg/dytAsH9EAK">Discord</a></sub>
+  <sub>SSDv2 · <a href="LICENCE.md">Licence GNU GPL v3</a> · <a href="https://www.ssdv2.win/documentation/">Documentation</a> · <a href="https://discord.gg/dytAsH9EAK">Discord</a></sub>
 </p>
