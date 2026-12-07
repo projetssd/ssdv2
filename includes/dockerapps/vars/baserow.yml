@@ -29,3 +29,15 @@ pg_env:
   # EMAIL_SMTP_PASSWORD: "MOT_DE_PASSE"
   # EMAIL_SMTP_USE_TLS: "yes"        # port 587 ; pour le port 465 : EMAIL_SMTP_USE_SSL
   # FROM_EMAIL: "baserow@exemple.fr"
+
+# Serveur MCP : un client (Claude, ChatGPT…) ne peut pas passer par
+# l'authentification de Traefik. Seuls ces chemins en sont exemptés ; Baserow les
+# protège par son propre OAuth ou par la clé du point d'accès.
+extra_labels:
+  traefik.http.routers.baserow-mcp-rtr.entrypoints: 'http,https'
+  traefik.http.routers.baserow-mcp-rtr.rule: "Host(`{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}`) && (Path(`/mcp`) || PathPrefix(`/mcp/`) || PathPrefix(`/oauth/`) || PathPrefix(`/.well-known/oauth-`))"
+  traefik.http.routers.baserow-mcp-rtr.priority: '100'
+  traefik.http.routers.baserow-mcp-rtr.tls: 'true'
+  traefik.http.routers.baserow-mcp-rtr.tls.certresolver: 'letsencrypt'
+  traefik.http.routers.baserow-mcp-rtr.middlewares: 'chain-no-auth@file'
+  traefik.http.routers.baserow-mcp-rtr.service: 'baserow-svc'

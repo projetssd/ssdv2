@@ -1,3 +1,9 @@
+08/12/2026 — Baserow : serveur MCP accessible
+
+- les chemins du serveur MCP (`/mcp`, `/oauth/`, découverte OAuth) ne passent
+  plus par l'authentification de Traefik ; Baserow les protège lui-même.
+  Réinstaller Baserow pour l'appliquer.
+
 07/12/2026 — Baserow : base conservée à la réinstallation
 
 - la base garde la version de PostgreSQL de ses données : les premières
