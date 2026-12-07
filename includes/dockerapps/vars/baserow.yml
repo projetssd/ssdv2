@@ -18,6 +18,7 @@ pg_env:
   DATABASE_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   # Traefik termine le HTTPS : sans cela, certains liens de l'API sont en http.
   BASEROW_ENABLE_SECURE_PROXY_SSL_HEADER: "yes"
+  BASEROW_EMBEDDINGS_API_URL: "http://embeddings-{{ pgrole }}"
   # E-mails (invitations, mot de passe oublié) : sans SMTP, aucun message ne part.
   # Pour les activer, copier ce fichier dans <stockage>/vars/baserow.yml,
   # décommenter, compléter puis réinstaller Baserow.

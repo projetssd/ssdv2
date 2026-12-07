@@ -38,3 +38,17 @@
   until: baserow_db.container.State.Health.Status | default('') == 'healthy'
   retries: 60
   delay: 3
+
+# Service officiel d'embeddings (recherche sémantique et base de connaissances
+# de l'assistant) : accessible seulement depuis le réseau Docker, sans port publié.
+- name: Deploying embeddings-{{ pgrole }}
+  community.docker.docker_container:
+    labels:
+      ssdv2.app: "{{ pgrole }}"
+    name: 'embeddings-{{ pgrole }}'
+    image: 'baserow/embeddings:1.1.1'
+    pull: true
+    restart_policy: always
+    networks:
+      - name: 'traefik_proxy'
+    state: started
