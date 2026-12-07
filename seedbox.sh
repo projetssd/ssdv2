@@ -32,7 +32,7 @@ export TEXTDOMAIN=ks
 
 # Serveur pas encore installé : tout se passe dans le moteur d'installation,
 # avant variables.sh qui poserait ses propres questions.
-if [ ! -f "${SETTINGS_SOURCE}/ssddb" ] ||
+if [ ! -s "${SETTINGS_SOURCE}/ssddb" ] ||
   [ "$(sqlite3 "${SETTINGS_SOURCE}/ssddb" "select value from seedbox_params where param='installed'" 2>/dev/null)" = "0" ]; then
   exec bash "${SETTINGS_SOURCE}/includes/install_engine.sh"
 fi

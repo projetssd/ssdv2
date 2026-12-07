@@ -80,7 +80,7 @@ prepare_user() {
 
   TARGET_USER="${NEW_USER}"
   # Déjà installé : ne pas laisser un mot de passe en attente sur le disque.
-  [ -e "${home}/seedbox-compose/ssddb" ] && return 0
+  [ -s "${home}/seedbox-compose/ssddb" ] && return 0
   # Le moteur ne redemandera ni la langue ni le mot de passe.
   answers="${home}/.config/ssd/install/answers.env"
   install -d -m 755 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config" "${home}/.config/ssd"

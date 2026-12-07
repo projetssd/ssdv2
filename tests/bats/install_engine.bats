@@ -127,6 +127,9 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   echo 'echo MENU; exit 0' >"$copy/includes/functions.sh"
   run bash "$copy/seedbox.sh" --force-root
   [ "$output" = MOTEUR ]
+  : >"$copy/ssddb" # base laissée vide par un arrêt brutal
+  run bash "$copy/seedbox.sh" --force-root
+  [ "$output" = MOTEUR ]
   sqlite3 "$copy/ssddb" "create table seedbox_params(param,value); insert into seedbox_params values('installed',0)"
   run bash "$copy/seedbox.sh" --force-root
   [ "$output" = MOTEUR ]
