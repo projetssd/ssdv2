@@ -135,3 +135,14 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   [[ "$output" != *MOTEUR* ]]
   [[ "$output" == *MENU* ]]
 }
+
+@test "espace disque : exigé avant l'installation, pas à la reprise" {
+  stub df 'printf "h\nd 10 7 3000000 70%% /\n"'
+  stub dpkg 'echo amd64'
+  stub ss 'exit 0'
+  run preflight
+  [ "$status" -eq 1 ]
+  state_mark system ok
+  run preflight
+  [ "$status" -eq 0 ]
+}

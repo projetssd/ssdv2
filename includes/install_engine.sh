@@ -227,7 +227,9 @@ preflight() {
     *) engine_error "$(t "Architecture non prise en charge :") ${arch}"; return 1 ;;
   esac
   free=$(df -Pk "${HOME}" | awk 'NR==2 {print int($4/1048576)}')
-  if [ "${free}" -lt 5 ]; then
+  # Avant la première étape seulement : à la reprise, l'installation a déjà
+  # consommé une partie de cet espace.
+  if ! state_is_done system && [ "${free}" -lt 5 ]; then
     engine_error "$(t "Moins de 5 Go libres sur le disque.")"
     return 1
   fi
