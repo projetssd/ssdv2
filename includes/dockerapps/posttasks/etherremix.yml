@@ -113,6 +113,31 @@
           - etherremix_password_valid | bool
         fail_msg: "Le mot de passe doit contenir de 12 à 1024 caractères. Relancer l'installation pour le saisir à nouveau."
 
+    # Les versions récentes n'autorisent la création qu'après présentation du code
+    # écrit au premier démarrage : il est échangé contre un cookie temporaire.
+    - name: Lire le code de première configuration Ether-Remix
+      become: true
+      ansible.builtin.slurp:
+        src: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config/setup-code.txt"
+      register: etherremix_setup_code
+      when: etherremix_bootstrap.json.setupCodeRequired | default(false)
+      no_log: true
+
+    - name: Présenter le code de première configuration Ether-Remix
+      ansible.builtin.uri:
+        url: "{{ etherremix_api_url }}/setup/code"
+        method: POST
+        use_proxy: false
+        headers:
+          X-Ether-Request: '1'
+        body_format: json
+        body:
+          code: "{{ etherremix_setup_code.content | b64decode | trim }}"
+        status_code: 200
+      register: etherremix_setup_session
+      when: etherremix_bootstrap.json.setupCodeRequired | default(false)
+      no_log: true
+
     - name: Créer le propriétaire via l'API locale Ether-Remix
       ansible.builtin.uri:
         url: "{{ etherremix_api_url }}/setup/local"
@@ -120,6 +145,7 @@
         use_proxy: false
         headers:
           X-Ether-Request: '1'
+          Cookie: "{{ etherremix_setup_session.cookies_string | default('') }}"
         body_format: json
         body:
           username: "{{ etherremix_username | string }}"
