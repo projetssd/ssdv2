@@ -1,3 +1,9 @@
+07/12/2026 — Installation : affichage épuré
+
+- seules les étapes et leur durée s'affichent ; le détail va dans
+  `logs/install.log`, dont la fin apparaît en cas d'échec.
+- `SSDV2_VERBOSE=1 ./seedbox.sh` affiche tout, comme avant.
+
 07/12/2026 — Installation : une commande, des questions groupées et la reprise
 
 - l'avertissement répété « DSA is deprecated » d'Ansible est masqué ; relancer

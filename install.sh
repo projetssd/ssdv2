@@ -66,6 +66,14 @@ ask_account() {
   done
 }
 
+# N'affiche la sortie d'une commande que si elle échoue.
+quietly() {
+  local out
+  out=$("$@" 2>&1) && return 0
+  printf '%s\n' "${out}" >&2
+  return 1
+}
+
 # En root : prépare l'utilisateur, sans jamais installer SSDv2 sous root.
 prepare_user() {
   local home answers
@@ -113,17 +121,17 @@ main() {
   fi
 
   if [ "$(id -u)" -eq 0 ]; then
-    apt-get update && apt-get install -y git sudo curl || fail "apt-get"
+    quietly apt-get update && quietly apt-get install -y git sudo curl || fail "apt-get"
     prepare_user
   else
     sudo -v || fail "sudo requis / sudo required"
-    sudo apt-get update && sudo apt-get install -y git curl || fail "apt-get"
+    quietly sudo apt-get update && quietly sudo apt-get install -y git curl || fail "apt-get"
     TARGET_USER=$(id -un)
   fi
 
   target_home=$(getent passwd "${TARGET_USER}" | cut -d: -f6)
   if [ ! -d "${target_home}/seedbox-compose/.git" ]; then
-    sudo -u "${TARGET_USER}" -H git clone --branch "${BRANCH}" "${REPO}" "${target_home}/seedbox-compose" ||
+    sudo -u "${TARGET_USER}" -H git clone --quiet --branch "${BRANCH}" "${REPO}" "${target_home}/seedbox-compose" ||
       fail "git clone"
   fi
   if [ "$(id -un)" = "${TARGET_USER}" ]; then

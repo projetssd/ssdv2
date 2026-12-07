@@ -193,3 +193,32 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   run stop_if_installed bob
   [ -z "$output" ]
 }
+
+@test "affichage : étape silencieuse, détail dans le journal, entrée fermée" {
+  ENGINE_QUIET=1 ENGINE_LOG="$BATS_TEST_TMPDIR/install.log"
+  run_demo() { echo bavardage; echo erreur >&2; ! read -r _; }
+  run run_step demo "[1/1] Démo"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"[1/1] Démo"* && "$output" != *bavardage* ]]
+  grep -q bavardage "$ENGINE_LOG"
+  grep -q erreur "$ENGINE_LOG"
+  run_demo() { return 3; }
+  run run_step demo "[1/1] Démo"
+  [ "$status" -eq 3 ]
+}
+
+@test "affichage : SSDV2_VERBOSE montre tout" {
+  SSDV2_VERBOSE=1
+  run_demo() { echo bavardage; }
+  run run_step demo "[1/1] Démo"
+  [[ "$output" == *bavardage* ]]
+}
+
+@test "affichage : l'étape Docker est close après la relance du moteur" {
+  fake_steps
+  ENGINE_QUIET=1 SSDV2_RELAUNCHED=1 ENGINE_LOG="$BATS_TEST_TMPDIR/install.log"
+  touch "$BATS_TEST_TMPDIR/done_docker"
+  FAIL_AT=none
+  run engine_run_steps
+  [[ "$output" == *"Docker "*"✔"* ]]
+}
