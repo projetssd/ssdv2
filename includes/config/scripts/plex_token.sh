@@ -14,18 +14,18 @@ source "${SETTINGS_SOURCE}/includes/variables.sh"
 #########################################################################
 
 
->&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.login", "label": "Login Plex", "kind": "text", "secret": false}'
+[ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || >&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.login", "label": "Login Plex", "kind": "text", "secret": false}'
 >&2 echo "$(gettext "Votre login Plex (e-mail or username) : ")"
 IFS= read -r PLEX_LOGIN
 
 
->&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.password", "label": "Mot de passe Plex", "kind": "secret", "secret": true}'
+[ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || >&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.password", "label": "Mot de passe Plex", "kind": "secret", "secret": true}'
 >&2 echo "$(gettext "Votre password Plex : ")"
 IFS= read -rs PLEX_PASSWORD
 >&2 echo
 
 
->&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.verification_code", "label": "Code de double authentification Plex (vide si désactivée)", "kind": "secret", "secret": true}'
+[ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || >&2 printf 'SSDV2_PROMPT %s\n' '{"id": "plex.verification_code", "label": "Code de double authentification Plex (vide si désactivée)", "kind": "secret", "secret": true}'
 >&2 echo "$(gettext "Code de double authentification Plex (Entrée si désactivée) : ")"
 read -rs PLEX_CODE
 >&2 echo

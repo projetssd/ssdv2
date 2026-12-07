@@ -10,7 +10,9 @@
 
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "dozzle.enable_auth", "label": "Activer un mot de passe pour Dozzle ?", "kind": "confirm", "secret": false}
+      {% endif %}
       Activer un mot de passe pour Dozzle ? (o/N)
     echo: yes
   register: dozzle_auth_input
@@ -22,14 +24,18 @@
 - block:
     - pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id": "dozzle.username", "label": "Nom d'utilisateur pour Dozzle", "kind": "text", "secret": false}
+          {% endif %}
           Nom d'utilisateur pour Dozzle
         echo: yes
       register: dozzle_user_input
 
     - pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id": "dozzle.password", "label": "Mot de passe pour Dozzle", "kind": "secret", "secret": true}
+          {% endif %}
           Mot de passe pour Dozzle
         echo: no
       register: dozzle_pass_input

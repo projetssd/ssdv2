@@ -1,3 +1,8 @@
+08/12/2026 — Menu : les lignes « SSDV2_PROMPT » ne s'affichent plus
+
+- ces lignes, destinées à la WebUI, sont masquées dans le terminal ; la WebUI
+  les reçoit toujours et `SSDV2_VERBOSE=1 ./seedbox.sh` les affiche.
+
 07/12/2026 — Baserow : base conservée à la réinstallation
 
 - la base garde la version de PostgreSQL de ses données : les premières

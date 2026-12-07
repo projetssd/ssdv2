@@ -49,7 +49,9 @@
     - name: Prompt for AD_PSEUDO
       pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id": "stremthru.alldebrid_pseudo", "label": "Pseudo Alldebrid", "kind": "text", "secret": false}
+          {% endif %}
           Entrer le pseudo Alldebrid
         echo: no
       register: ad_pseudo_input
@@ -61,7 +63,9 @@
     - name: Prompt for AD_PASSWORD
       pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id": "stremthru.alldebrid_password", "label": "Mot de passe Alldebrid", "kind": "secret", "secret": true}
+          {% endif %}
           Entrer le password Alldebrid
         echo: no
       register: ad_password_input
@@ -75,7 +79,9 @@
     - name: Prompt for AD_TOKEN
       pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id": "stremthru.alldebrid_token", "label": "Token Alldebrid", "kind": "secret", "secret": true}
+          {% endif %}
           Entrer le token Alldebrid
         echo: no
       register: ad_token_input

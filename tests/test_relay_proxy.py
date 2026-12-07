@@ -122,8 +122,8 @@ class RelayConfigurationTest(unittest.TestCase):
                 tasks=json.loads(json.dumps(original[start:end]))
                 for task in tasks:
                     if 'ansible.builtin.pause' not in task: continue
-                    marker=task.pop('ansible.builtin.pause')['prompt'].splitlines()[0]
-                    key=json.loads(marker.split('SSDV2_PROMPT ',1)[1])['id'].split('.')[-1]
+                    marker=task.pop('ansible.builtin.pause')['prompt'].partition('SSDV2_PROMPT ')[2].splitlines()[0]
+                    key=json.loads(marker)['id'].split('.')[-1]
                     register=task.pop('register')
                     if key not in answers:
                         task['ansible.builtin.fail']={'msg':'Unexpected prompt: '+key}

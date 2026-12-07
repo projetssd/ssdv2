@@ -40,7 +40,9 @@
   - name: "Claim Server | Ask user for Plex Media Server claim code"
     pause:
       prompt: |
+        {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
         SSDV2_PROMPT {"id": "plex.claim_code", "label": "Code de claim Plex", "kind": "secret", "secret": true}
+        {% endif %}
         Please visit 'https://plex.tv/claim', login with your Plex account,
         copy the 'Claim Code', paste it below, and press ENTER.
       echo: no

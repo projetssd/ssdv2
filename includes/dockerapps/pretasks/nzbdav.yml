@@ -1,14 +1,18 @@
 ---
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "nzbdav.login", "label": "Login", "kind": "text", "secret": false}
+      {% endif %}
       Choisir votre login
     echo: yes
   register: login
 
 - pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "nzbdav.password", "label": "Mot de passe", "kind": "secret", "secret": true}
+      {% endif %}
       Choisir votre password
     echo: no
   register: password

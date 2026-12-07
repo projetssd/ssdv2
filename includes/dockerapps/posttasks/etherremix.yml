@@ -37,7 +37,9 @@
     - name: Demander l'identifiant du propriétaire Ether-Remix
       ansible.builtin.pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id":"etherremix.username","label":"Identifiant du propriétaire Ether-Remix","kind":"text","secret":false}
+          {% endif %}
           Identifiant du propriétaire Ether-Remix
       register: etherremix_owner_username
       when: etherremix_preset_username is not defined
@@ -64,7 +66,9 @@
     - name: Demander le mot de passe du propriétaire Ether-Remix
       ansible.builtin.pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id":"etherremix.password","label":"Mot de passe Ether-Remix (12 caractères minimum)","kind":"secret","secret":true}
+          {% endif %}
           Mot de passe du propriétaire Ether-Remix (12 caractères minimum)
         echo: false
       register: etherremix_owner_password
@@ -74,7 +78,9 @@
     - name: Confirmer le mot de passe du propriétaire Ether-Remix
       ansible.builtin.pause:
         prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
           SSDV2_PROMPT {"id":"etherremix.password_confirm","label":"Confirmer le mot de passe Ether-Remix","kind":"secret","secret":true}
+          {% endif %}
           Confirmer le mot de passe du propriétaire Ether-Remix
         echo: false
       register: etherremix_owner_password_confirm

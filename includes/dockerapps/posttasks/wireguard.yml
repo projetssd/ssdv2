@@ -7,5 +7,7 @@
 - name: Prendre connaissance du message ci dessus
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "wireguard.ack", "label": "Continuer", "kind": "confirm", "secret": false}
+      {% endif %}
       Prendre connaissance du message ci dessus, puis faire entrée

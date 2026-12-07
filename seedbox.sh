@@ -10,6 +10,11 @@ CURRENT_SCRIPT=$(readlink -f "$0")
 SETTINGS_SOURCE=$(dirname "$CURRENT_SCRIPT")
 export SETTINGS_SOURCE
 cd "${SETTINGS_SOURCE}" || exit 1
+# Les marqueurs SSDV2_PROMPT servent à la WebUI, qui ne passe pas par ce menu :
+# ils sont masqués dans le terminal (SSDV2_VERBOSE=1 les affiche).
+if [ "${SSDV2_NON_INTERACTIVE:-0}" != 1 ] && [ "${SSDV2_VERBOSE:-0}" != 1 ]; then
+  export SSDV2_HIDE_MARKERS=1
+fi
 ################################################
 # TEST ROOT USER
 # Tout premier contrôle, avant de charger quoi que ce soit (choix de la langue,

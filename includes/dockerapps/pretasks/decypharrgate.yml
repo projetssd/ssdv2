@@ -83,7 +83,9 @@
 - name: Choisir l'instance decypharr pour {{ pgrole }}
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"decypharrgate.upstream","label":"Instance decypharr pour {{ pgrole }}","kind":"text","secret":false}
+      {% endif %}
       Instances detectees :
       {% for item in decypharrgate_detected | default([]) %}
       - {{ item.name }} ({{ item.upstream }})

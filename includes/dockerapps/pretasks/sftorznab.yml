@@ -98,7 +98,9 @@
 - name: Demander la clé API AllDebrid si elle n'est pas fournie
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "sftorznab.alldebrid_key", "label": "Clé API AllDebrid", "kind": "secret", "secret": true}
+      {% endif %}
       Entre ta clé API AllDebrid (https://alldebrid.com/apikeys/)
     echo: false
   register: sftorznab_alldebrid_api_key_prompt
@@ -146,7 +148,9 @@
 - name: Demander s'il faut exposer l'indexeur Torznab via Traefik
   pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "sftorznab.expose_public", "label": "Exposer l'indexeur ?", "kind": "confirm", "secret": false}
+      {% endif %}
       Exposer l'indexeur Torznab PostgreSQL via Traefik sur un sous-domaine (accès public protégé par l'apikey) ? (o/n)
   register: sftorznab_expose_public_prompt
   when: sftorznab_expose_public is not defined

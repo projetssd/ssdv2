@@ -96,7 +96,9 @@
 - name: Demander s'il faut conserver la configuration
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"ssdv2_relay.keep_config","label":"Conserver la configuration actuelle ?","kind":"confirm","secret":false,"default":"o"}
+      {% endif %}
       Adresse du Worker : {{ ssdv2_relay_stored_url }}
       Jeton : masqué.
       Entrée/o = conserver l'adresse et le jeton, n = ressaisir les deux.
@@ -116,7 +118,9 @@
 - name: Demander l'URL du Worker Cloudflare
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"ssdv2_relay.worker_url","label":"Adresse du Worker Cloudflare","kind":"text","secret":false}
+      {% endif %}
       URL racine du Worker Cloudflare, sans chemin ni slash final.
       Exemple : https://ssdv2-relay.xxxxxxxx.workers.dev
   register: ssdv2_relay_worker_url_prompt
@@ -127,7 +131,9 @@
 - name: Demander le token du Worker Cloudflare
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id":"ssdv2_relay.token","label":"Jeton du Worker","kind":"secret","secret":true}
+      {% endif %}
       Token défini dans le Worker Cloudflare (64 caractères hexadécimaux).
     echo: false
   register: ssdv2_relay_token_prompt

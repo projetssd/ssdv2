@@ -387,7 +387,7 @@ function subdomain() {
 function subdomain_unitaire() {
   line=$1
   echo ""
-  printf 'SSDV2_PROMPT %s\n' '{"id": "app.subdomain_custom", "label": "Personnaliser le sous-domaine ?", "kind": "confirm", "secret": false}' >&2
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.subdomain_custom", "label": "Personnaliser le sous-domaine ?", "kind": "confirm", "secret": false}' >&2
   echo >&2 -n -e "${BWHITE}-->" $(gettext "Personnaliser le sous domaine pour") "${line} : (y/n) ?" "${CEND}"
   read OUI
 
@@ -395,7 +395,7 @@ function subdomain_unitaire() {
   if [[ "$OUI" == "y" ]] || [[ "$OUI" == "Y" ]]; then
     echo -e " ${CRED}-->"$(gettext "NE PAS SAISIR LE NOM DE DOMAINE - LES POINTS NE SONT PAS ACCEPTES")"${NC}"
     echo ""
-    printf 'SSDV2_PROMPT %s\n' '{"id": "app.subdomain", "label": "Sous-domaine", "kind": "text", "secret": false}' >&2
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.subdomain", "label": "Sous-domaine", "kind": "text", "secret": false}' >&2
     echo >&2 -n -e "${BWHITE}-->" $(gettext "Sous domaine pour") "${line} : " "${CEND}"
     read SUBDOMAIN
   else
@@ -409,7 +409,7 @@ function auth() {
   echo ""
   for line in $(cat $SERVICESPERUSER); do
 
-    printf 'SSDV2_PROMPT %s\n' '{"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, {"value": "2", "label": "oauth"}, {"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}' >&2
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, {"value": "2", "label": "oauth"}, {"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}' >&2
     read -rp $'\e\033[1;37m --> Authentification '${line}' [ Enter ] 1 => basique (défaut) | 2 => oauth | 3 => authelia | 4 => aucune | 5 => oauth2-proxy: ' AUTH
 
     case $AUTH in
@@ -447,7 +447,7 @@ function auth_unitaire() {
   line=$1
   echo ""
 
-  printf 'SSDV2_PROMPT %s\n' '{"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, {"value": "2", "label": "oauth"}, {"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}' >&2
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, {"value": "2", "label": "oauth"}, {"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}' >&2
   read -rp $'\e\033[1;37m --> Authentification '${line}' [ Enter ] 1 => basique (défaut) | 2 => oauth | 3 => authelia | 4 => aucune | 5 => oauth2-proxy: ' AUTH
 
   case $AUTH in
@@ -912,7 +912,7 @@ function demander_conservation_donnees() {
   local app="$1"
   local rep=""
   while :; do
-    printf 'SSDV2_PROMPT %s\n' '{"id": "app.keep_data", "label": "Conserver les données ?", "kind": "confirm", "secret": false}' >&2
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.keep_data", "label": "Conserver les données ?", "kind": "confirm", "secret": false}' >&2
     if ! read -rp "Conserver les données de ${app} ? (o/n) : " rep; then
       # EOF (Ctrl-D ou stdin épuisé) : on n'entame pas la suppression.
       return 2
@@ -1865,7 +1865,7 @@ function streamfusion_proxy() {
       if [ "$#" -eq 1 ]; then
         proxy_value=''
       else
-        printf 'SSDV2_PROMPT %s\n' '{"id":"streamfusion.proxy_url","label":"Nouveau proxy (- pour désactiver)","kind":"secret","secret":true}' >&2
+        [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"streamfusion.proxy_url","label":"Nouveau proxy (- pour désactiver)","kind":"secret","secret":true}' >&2
         printf 'PROXY_URL (- pour désactiver) : ' >&2
         IFS= read -rs proxy_value || return 1
         printf '\n' >&2
@@ -1925,7 +1925,7 @@ function plex_ensure_token() {
     ident=$(get_from_account_yml plex.ident)
     [ "${ident}" != "notfound" ] || ident=""
     ident=${ident//[\"\\]/}
-    printf >&2 'SSDV2_PROMPT {"id": "plex.keep_account", "label": "Conserver le compte Plex actuel %s ?", "kind": "confirm", "secret": false, "default": "o"}\n' "${ident}"
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf >&2 'SSDV2_PROMPT {"id": "plex.keep_account", "label": "Conserver le compte Plex actuel %s ?", "kind": "confirm", "secret": false, "default": "o"}\n' "${ident}"
     echo >&2 "$(gettext "Conserver le compte Plex actuel ? (O/n) ") ${ident}"
     read -r answer
     case "${answer}" in

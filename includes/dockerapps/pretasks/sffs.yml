@@ -308,7 +308,9 @@
 - name: Demander la clé AllDebrid
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "sffs.alldebrid_key", "label": "Clé API AllDebrid", "kind": "secret", "secret": true}
+      {% endif %}
       Entre ta clé API AllDebrid (https://alldebrid.com/apikeys)
     echo: false
   register: sffs_ad_prompt
@@ -357,7 +359,9 @@
 - name: Demander la clé TMDB
   ansible.builtin.pause:
     prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
       SSDV2_PROMPT {"id": "sffs.tmdb_key", "label": "Clé TMDB", "kind": "secret", "secret": true}
+      {% endif %}
       Entre ta clé API TMDB (v3), utilisée pour la liste des épisodes des séries
     echo: false
   register: sffs_tmdb_prompt

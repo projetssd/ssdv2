@@ -29,7 +29,7 @@ plexcve_run() {
 plexcve_confirm() {
   local id="$1" label="$2" default="$3" answer prompt_label
   prompt_label="${label} (o/n)"
-  printf 'SSDV2_PROMPT %s\n' "{\"id\":\"${id}\",\"label\":\"${prompt_label}\",\"kind\":\"confirm\",\"secret\":false}" >&2
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' "{\"id\":\"${id}\",\"label\":\"${prompt_label}\",\"kind\":\"confirm\",\"secret\":false}" >&2
   printf '%s [%s] : ' "${prompt_label}" "${default}" >&2
   read -r answer
   answer="${answer:-${default}}"
@@ -150,7 +150,7 @@ menu_plexcve() {
     echo -e " ${CGREEN}10)${CEND} Restaurer l'etat avant Plex public HTTPS (rollback)"
     echo -e "${CRED}---------------------------------------------------------------${CEND}"
 
-    printf 'SSDV2_PROMPT %s\n' '{"id":"plexcve.action","label":"Choix plex2shell","kind":"choice","options":["1","2","3","4","5","6","7","8","9","10"]}' >&2
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"plexcve.action","label":"Choix plex2shell","kind":"choice","options":["1","2","3","4","5","6","7","8","9","10"]}' >&2
     read -rp "Votre choix : " choice
 
     case "${choice}" in
@@ -350,7 +350,7 @@ EOF
           fi
           backup_index=$((backup_index + 1))
         done
-        printf 'SSDV2_PROMPT %s\n' '{"id":"plexcve.rollback_choice","label":"Numero de sauvegarde","kind":"text","secret":false}' >&2
+        [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id":"plexcve.rollback_choice","label":"Numero de sauvegarde","kind":"text","secret":false}' >&2
         read -rp "Numero de sauvegarde [1] : " backup_choice
         backup_choice="${backup_choice:-1}"
         if ! [[ "${backup_choice}" =~ ^[0-9]+$ ]] \
