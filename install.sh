@@ -32,6 +32,19 @@ check_system() {
 
 valid_username() { [[ "$1" =~ ^[a-z][a-z0-9_-]{2,31}$ ]] && [ "$1" != root ]; }
 
+# Relance sur un serveur déjà installé : ne rien redemander ni modifier.
+stop_if_installed() {
+  local home db
+  home=$(getent passwd "$1" | cut -d: -f6)
+  db="${home}/seedbox-compose/ssddb"
+  [ -n "${home}" ] && [ -s "${db}" ] && command -v sqlite3 >/dev/null 2>&1 || return 0
+  [ "$(sqlite3 -readonly "${db}" "select value from seedbox_params where param='installed'" 2>/dev/null)" = 1 ] || return 0
+  msg "SSDv2 est déjà installé. Connectez-vous avec « $1 » puis : cd ~/seedbox-compose && ./seedbox.sh" \
+    "SSDv2 is already installed. Log in as '$1' then: cd ~/seedbox-compose && ./seedbox.sh"
+  echo
+  exit 0
+}
+
 valid_password() { [ "${#1}" -ge 12 ] && [[ "$1" != *'{{'* && "$1" != *'{%'* ]]; }
 
 ask_account() {
@@ -42,6 +55,7 @@ ask_account() {
   while ! valid_username "${NEW_USER:-}"; do
     read -r -p "$(msg "Nom de l'utilisateur à créer : " "Name of the user to create: ")" NEW_USER || fail "Annulé"
   done
+  stop_if_installed "${NEW_USER}"
   while true; do
     read -r -s -p "$(msg "Mot de passe (12 caractères minimum, serveur et applications) : " "Password (12 characters minimum, server and applications): ")" NEW_PASSWORD || fail "Annulé"
     echo

@@ -180,3 +180,16 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   [ -x "$SETTINGS_SOURCE/venv/bin/python" ]
   [ ! -e "$SETTINGS_SOURCE/venv/vestige" ]
 }
+
+@test "install.sh relancé sur un serveur installé : s'arrête sans rien demander de plus" {
+  mkdir -p "$BATS_TEST_TMPDIR/h/seedbox-compose"
+  sqlite3 "$BATS_TEST_TMPDIR/h/seedbox-compose/ssddb" "create table seedbox_params(param,value); insert into seedbox_params values('installed',1)"
+  stub getent "echo 'bob:x:1:1::$BATS_TEST_TMPDIR/h:/bin/bash'"
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  run stop_if_installed bob
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"déjà installé"* ]]
+  sqlite3 "$BATS_TEST_TMPDIR/h/seedbox-compose/ssddb" "update seedbox_params set value=0"
+  run stop_if_installed bob
+  [ -z "$output" ]
+}

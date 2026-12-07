@@ -1,5 +1,7 @@
 07/12/2026 — Installation : une commande, des questions groupées et la reprise
 
+- l'avertissement répété « DSA is deprecated » d'Ansible est masqué ; relancer
+  la commande d'installation sur un serveur installé ne repose plus de questions.
 - une nouvelle installation demande désormais Ubuntu 24.04 ; les serveurs déjà
   installés (Debian ou Ubuntu 22.04 compris) continuent comme avant.
 - sur un serveur vierge, une seule commande installe le socle : Docker,
