@@ -1,3 +1,17 @@
+07/12/2026 — Installation : une commande, des questions groupées et la reprise
+
+- sur un serveur vierge, une seule commande installe le socle : Docker,
+  Traefik, CrowdSec, authentification basique et WebUI.
+- toutes les questions sont posées au début et vérifiées (domaine, clé
+  Cloudflare, mot de passe de 12 caractères au moins) ; le même mot de passe
+  sert à la WebUI.
+- plus de déconnexion en cours d'installation ; après un échec,
+  `./seedbox.sh` reprend à l'étape concernée.
+- les noms des dossiers de médias ne sont plus demandés ; `./seedbox.sh
+  --repair` reprend une ancienne installation restée sans Traefik.
+- `--action install_gui`, `--migrate` et `autoinstall.ini.sample`, devenus
+  inutilisables, sont retirés.
+
 07/12/2026 — Web UI : passage à la nouvelle image, à nouveau mise à jour
 
 - la WebUI est désormais publiée sous `ghcr.io/projetssd/ssdv2-webui` ;

@@ -735,3 +735,162 @@ msgid "ECHEC DE LA MISE A JOUR : le service oauth n'a pas été redéployé"
 msgstr "UPDATE FAILED: the oauth service was not redeployed"
 msgid "Garde cette session ouverte et vérifie qu'une nouvelle connexion SSH aboutit dans un second terminal."
 msgstr "Keep this session open and check that a new SSH connection succeeds in a second terminal."
+
+msgid "Mot de passe (12 caractères minimum) :"
+msgstr "Password (12 characters minimum):"
+
+msgid "Mot de passe trop court, ou contenant une séquence interdite."
+msgstr "Password too short, or containing a forbidden sequence."
+
+msgid "Confirmez le mot de passe :"
+msgstr "Confirm the password:"
+
+msgid "Les deux saisies sont différentes."
+msgstr "The two entries differ."
+
+msgid "Variables absentes ou invalides :"
+msgstr "Missing or invalid variables:"
+
+msgid "Langue / Language : 1. Français  2. English [1] :"
+msgstr "Langue / Language : 1. Français  2. English [1] :"
+
+msgid "Nom de domaine (exemple.fr) :"
+msgstr "Domain name (example.com):"
+
+msgid "Adresse e-mail :"
+msgstr "Email address:"
+
+msgid "Utiliser Cloudflare pour les DNS ? (O/n) :"
+msgstr "Use Cloudflare for DNS? (Y/n):"
+
+msgid "Cloudflare refuse ces identifiants, ou le domaine n'y est pas actif."
+msgstr "Cloudflare rejects these credentials, or the domain is not active there."
+
+msgid "E-mail du compte Cloudflare :"
+msgstr "Cloudflare account email:"
+
+msgid "Global API Key (vide : continuer sans Cloudflare) :"
+msgstr "Global API Key (empty: continue without Cloudflare):"
+
+msgid "Récapitulatif"
+msgstr "Summary"
+
+msgid "Domaine"
+msgstr "Domain"
+
+msgid "E-mail"
+msgstr "Email"
+
+msgid "Identifiant"
+msgstr "Username"
+
+msgid "oui"
+msgstr "yes"
+
+msgid "non"
+msgstr "no"
+
+msgid "Installation : Docker, Traefik, CrowdSec, WebUI"
+msgstr "Installing: Docker, Traefik, CrowdSec, WebUI"
+
+msgid "Des statistiques d'usage pseudonymes sont envoyées (désactivables, voir docs/telemetry.md)."
+msgstr "Pseudonymous usage statistics are sent (can be disabled, see docs/telemetry.md)."
+
+msgid "Lancer l'installation ? (O/n) :"
+msgstr "Start the installation? (Y/n):"
+
+msgid "Système obsolète : Debian 12/13 ou Ubuntu 22.04/24.04 requis."
+msgstr "Obsolete system: Debian 12/13 or Ubuntu 22.04/24.04 required."
+
+msgid "Architecture non prise en charge :"
+msgstr "Unsupported architecture:"
+
+msgid "Moins de 5 Go libres sur le disque."
+msgstr "Less than 5 GB free on disk."
+
+msgid "Un service occupe déjà le port"
+msgstr "A service already uses port"
+
+msgid "Adresse IP publique introuvable."
+msgstr "Public IP address not found."
+
+msgid "Le groupe docker reste inactif : déconnectez-vous puis relancez ./seedbox.sh"
+msgstr "The docker group is still inactive: log out, then run ./seedbox.sh again"
+
+msgid "Créez ces enregistrements DNS chez votre fournisseur :"
+msgstr "Create these DNS records at your provider:"
+
+msgid "Entrée pour vérifier à nouveau (q pour quitter) :"
+msgstr "Press Enter to check again (q to quit):"
+
+msgid "Compte WebUI non créé (identifiant ou mot de passe non conforme) : ouvrez /setup, jeton dans"
+msgstr "WebUI account not created (invalid username or password): open /setup, token in"
+
+msgid "(mot de passe choisi à l'installation)"
+msgstr "(password chosen during installation)"
+
+msgid "Et maintenant ? Quelques idées, à mettre en place si vous le souhaitez :"
+msgstr "What next? A few ideas, set them up if you wish:"
+
+msgid "Streaming : Stream Fusion Reborn et Ether-Remix"
+msgstr "Streaming: Stream Fusion Reborn and Ether-Remix"
+
+msgid "Médiathèque : Decypharr, Radarr, Sonarr"
+msgstr "Media library: Decypharr, Radarr, Sonarr"
+
+msgid "Site web : WordPress ou PrestaShop"
+msgstr "Website: WordPress or PrestaShop"
+
+msgid "Entreprise : Vaultwarden, Nextcloud, n8n"
+msgstr "Business: Vaultwarden, Nextcloud, n8n"
+
+msgid "À la prochaine connexion, la commande seedbox ouvrira le menu."
+msgstr "At your next login, the seedbox command will open the menu."
+
+msgid "Paquets du système"
+msgstr "System packages"
+
+msgid "Environnement Python et Ansible"
+msgstr "Python and Ansible environment"
+
+msgid "Base et compte chiffré"
+msgstr "Database and encrypted account"
+
+msgid "Enregistrement de vos réponses"
+msgstr "Saving your answers"
+
+msgid "Docker"
+msgstr "Docker"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "Traefik"
+msgstr "Traefik"
+
+msgid "CrowdSec"
+msgstr "CrowdSec"
+
+msgid "WebUI"
+msgstr "WebUI"
+
+msgid "Compte de la WebUI"
+msgstr "WebUI account"
+
+msgid "Finalisation"
+msgstr "Finishing"
+
+msgid "Échec à l'étape :"
+msgstr "Failed at step:"
+
+msgid "Journal :"
+msgstr "Log:"
+
+msgid "Pour reprendre :"
+msgstr "To resume:"
+
+msgid "Une installation est déjà en cours."
+msgstr "An installation is already running."
+
+msgid "Traefik est absent de ce serveur. Pour reprendre l'installation : ./seedbox.sh --repair"
+msgstr "Traefik is missing on this server. To resume the installation: ./seedbox.sh --repair"

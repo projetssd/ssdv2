@@ -63,7 +63,7 @@
           Please create an A record for the subdomain "{{ subdomain }}.{{ user.domain }}"
           with the IP address "{{ network.ipv4 }}" in your DNS provider.
           Press Enter to continue once the record has been created.
-      when: not cloudflare_enabled
+      when: not cloudflare_enabled and not (dns_verified | default(false) | bool)
 
     - name: "Wait for subdomain to resolve to correct IP"
       command: dig +short {{ subdomain }}.{{ user.domain }} @1.1.1.1

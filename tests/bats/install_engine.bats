@@ -1,0 +1,137 @@
+#!/usr/bin/env bats
+
+# Moteur de première installation : reprise, questions, secrets, points d'entrée.
+
+setup() {
+  ROOT="$BATS_TEST_DIRNAME/../.."
+  export HOME="$BATS_TEST_TMPDIR/home"
+  export SETTINGS_SOURCE="$BATS_TEST_TMPDIR/source" SETTINGS_STORAGE="$BATS_TEST_TMPDIR/storage"
+  mkdir -p "$HOME/.config/ssd/install" "$SETTINGS_SOURCE" "$SETTINGS_STORAGE" "$BATS_TEST_TMPDIR/bin"
+  export PATH="$BATS_TEST_TMPDIR/bin:$PATH" CALLS="$BATS_TEST_TMPDIR/calls"
+  : >"$CALLS"
+  source "$ROOT/includes/install_engine.sh"
+  source <(awk '/^function validate_domain_name\(\)/,/^}/' "$ROOT/includes/functions.sh")
+}
+
+stub() { # nom corps
+  printf '#!/bin/bash\n%s\n' "$2" >"$BATS_TEST_TMPDIR/bin/$1"
+  chmod +x "$BATS_TEST_TMPDIR/bin/$1"
+}
+
+fake_steps() {
+  local step
+  for step in "${ENGINE_STEPS[@]}"; do
+    eval "check_$step() { [ -f '$BATS_TEST_TMPDIR/done_$step' ]; }"
+    eval "run_$step() { echo $step >>'$CALLS'; [ \"\$FAIL_AT\" != $step ] || return 1; touch '$BATS_TEST_TMPDIR/done_$step'; }"
+  done
+}
+
+@test "reprise : un échec à chaque étape repart de cette étape, sans refaire les précédentes" {
+  local step
+  fake_steps
+  for step in "${ENGINE_STEPS[@]}"; do
+    rm -f "$BATS_TEST_TMPDIR"/done_* "$ENGINE_STATE"
+    : >"$CALLS"
+    FAIL_AT=$step
+    run engine_run_steps
+    [ "$status" -eq 1 ]
+    grep -qx "$step=failed" "$ENGINE_STATE"
+    [ "$(tail -1 "$CALLS")" = "$step" ]
+    : >"$CALLS"
+    FAIL_AT=none
+    run engine_run_steps
+    [ "$status" -eq 0 ]
+    [ "$(head -1 "$CALLS")" = "$step" ]
+  done
+}
+
+@test "la finalisation est la dernière étape, seule à marquer installed=1" {
+  [ "${ENGINE_STEPS[-1]}" = finalize ]
+  [ "$(grep -c "update_seedbox_param installed 1" "$ROOT/includes/install_engine.sh")" -eq 1 ]
+}
+
+@test "mot de passe : 12 caractères et aucune séquence Jinja" {
+  valid_password "abcdefghijkl"
+  ! valid_password "abcdefghijk"
+  ! valid_password 'abcdefgh{{ x }}'
+  ! valid_password 'abcdefgh{% x %}'
+}
+
+@test "non interactif : les variables manquantes sont nommées" {
+  SSD_DOMAIN="" SSD_EMAIL="a@b.fr" SSD_PASSWORD="" run answers_from_environment
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"SSD_DOMAIN SSD_PASSWORD"* ]]
+}
+
+@test "questions : saisies fausses refusées, réponses enregistrées en 0600" {
+  stub sudo 'exit 0'
+  printf '1\nfaux\nexemple.fr\nmail\nmoi@exemple.fr\ncourt\nmot-de-passe-long\nautre-chose-longue\nmot-de-passe-long\nmot-de-passe-long\nn\no\n' >"$BATS_TEST_TMPDIR/in"
+  ask_questions <"$BATS_TEST_TMPDIR/in"
+  [ "$A_DOMAIN" = exemple.fr ]
+  [ "$A_MAIL" = moi@exemple.fr ]
+  [ "$A_PASSWORD" = mot-de-passe-long ]
+  [ "$A_CF" = 0 ]
+  save_answers
+  [ "$(stat -c %a "$ENGINE_ANSWERS")" = 600 ]
+}
+
+@test "compte : le mot de passe n'apparaît dans aucun argument de htpasswd" {
+  stub htpasswd 'echo "htpasswd $*" >>"$CALLS"; read -r p; echo "u:hash"'
+  manage_account_yml() { :; }
+  get_from_account_yml() { echo 1.2.3.4; }
+  update_seedbox_param() { :; }
+  stocke_public_ip() { :; }
+  A_PASSWORD="secret-tres-long" A_CF=0 A_MAIL=a@b.fr A_DOMAIN=b.fr
+  save_answers
+  run_account
+  ! grep -q secret-tres-long "$CALLS"
+  [ ! -f "$ENGINE_ANSWERS" ]
+}
+
+@test "compte WebUI : jeton et mot de passe transmis par stdin" {
+  mkdir -p "$SETTINGS_STORAGE/docker/$USER/ssdv2webui/data"
+  echo jeton-secret >"$SETTINGS_STORAGE/docker/$USER/ssdv2webui/data/setup-token"
+  stub docker 'echo "docker $*" >>"$CALLS"
+case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] && echo false || echo true ;; esac'
+  get_from_account_yml() { echo secret-tres-long; }
+  USER=alice
+  mkdir -p "$SETTINGS_STORAGE/docker/alice/ssdv2webui/data"
+  echo jeton-secret >"$SETTINGS_STORAGE/docker/alice/ssdv2webui/data/setup-token"
+  run_webui_account
+  grep -q '"password": "secret-tres-long"' "$CALLS.stdin"
+  grep -q '"token": "jeton-secret"' "$CALLS.stdin"
+  ! grep -q "secret-tres-long\|jeton-secret" "$CALLS"
+}
+
+@test "groupe docker : nom exact, et pas de relance en boucle" {
+  stub id 'echo "alice dockerusers"'
+  ! process_in_docker_group
+  stub id 'echo "alice docker"'
+  process_in_docker_group
+  SSDV2_RELAUNCHED=1 run engine_relaunch
+  [ "$status" -eq 1 ]
+}
+
+@test "install.sh tronqué : rien n'est exécuté" {
+  stub apt-get 'echo apt >>"$CALLS"'
+  stub sudo 'echo sudo >>"$CALLS"'
+  head -n -1 "$ROOT/install.sh" | bash
+  [ ! -s "$CALLS" ]
+}
+
+@test "seedbox.sh : moteur sur serveur neuf ou inachevé, jamais sur un serveur installé" {
+  local copy="$BATS_TEST_TMPDIR/copy"
+  mkdir -p "$copy/includes/config/scripts" "$copy/i18n"
+  cp "$ROOT/seedbox.sh" "$copy/"
+  echo 'echo MOTEUR' >"$copy/includes/install_engine.sh"
+  echo 'echo MENU; exit 0' >"$copy/includes/functions.sh"
+  run bash "$copy/seedbox.sh" --force-root
+  [ "$output" = MOTEUR ]
+  sqlite3 "$copy/ssddb" "create table seedbox_params(param,value); insert into seedbox_params values('installed',0)"
+  run bash "$copy/seedbox.sh" --force-root
+  [ "$output" = MOTEUR ]
+  sqlite3 "$copy/ssddb" "update seedbox_params set value=1"
+  run bash "$copy/seedbox.sh" --force-root
+  [[ "$output" != *MOTEUR* ]]
+  [[ "$output" == *MENU* ]]
+}

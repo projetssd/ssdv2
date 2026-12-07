@@ -56,7 +56,9 @@
       - "  4. Étape « Sécurité » : le mode d'authentification est détecté"
       - "     (interne par défaut ; proxy si un proxy de confiance est configuré)."
       - "=================================================="
-  when: ssdv2webui_token_final.stat.exists
+  when:
+    - ssdv2webui_token_final.stat.exists
+    - not (ssdv2webui_auto_account | default(false) | bool)
 
 - name: Afficher les instructions (compte déjà initialisé)
   ansible.builtin.debug:

@@ -1,8 +1,7 @@
 """Non-régression des cinq bugs d'installation de l'issue #120.
 
-1. get_infos.sh : « Y » majuscule accepté pour Cloudflare.
 2. seedbox.sh : un lancement en root (sans --force-root) s'arrête avant toute
-   installation (premier_lancement, groupe docker, --migrate).
+   installation (moteur d'installation, groupe docker).
 3. Ajout d'une adresse OAuth2 : redéploie réellement `oauth` et n'affiche le
    succès que si le playbook réussit.
 4. Exemples Traefik des vars : matcher v3 `Header(...)`, plus `Headers(...)`.
@@ -24,28 +23,11 @@ ANSIBLE = Path(os.environ.get("ANSIBLE_PLAYBOOK") or shutil.which("ansible-playb
                or ROOT / "venv/bin/ansible-playbook")
 
 
-class CloudflareAnswer(unittest.TestCase):
-    def run_condition(self, answer):
-        """Exécute la vraie condition de get_infos.sh avec la réponse donnée."""
-        line = next(l for l in (ROOT / "includes/config/scripts/get_infos.sh").read_text().splitlines()
-                    if "OUI" in l and l.startswith("if "))
-        script = f'OUI="{answer}"\n{line}\n  echo oui\nelse\n  echo non\nfi\n'
-        return subprocess.run(["bash", "-c", script], capture_output=True, text=True).stdout.strip()
-
-    def test_uppercase_and_lowercase_y_are_yes(self):
-        self.assertEqual(self.run_condition("y"), "oui")
-        self.assertEqual(self.run_condition("Y"), "oui")
-
-    def test_other_answers_are_no(self):
-        for answer in ("n", "N", "", "yes"):
-            self.assertEqual(self.run_condition(answer), "non", answer)
-
-
 class RootCheck(unittest.TestCase):
     def test_root_check_runs_before_any_installation_step(self):
         text = (ROOT / "seedbox.sh").read_text()
         root = text.index('if [ "$(id -u)" -eq 0 ] && [[ " $* " != *" --force-root "* ]]; then')
-        for step in ("ensure_ssdv2ctl_wrapper", 'source "${SETTINGS_SOURCE}/includes/variables.sh"', "\ncheck_docker_group", "  premier_lancement\n", "\n  migrate\n", "install_gui\n\n  exit 0"):
+        for step in ("ensure_ssdv2ctl_wrapper", 'source "${SETTINGS_SOURCE}/includes/variables.sh"', "\ncheck_docker_group", "includes/install_engine.sh"):
             self.assertLess(root, text.index(step), f"le contrôle root doit précéder {step.strip()!r}")
         self.assertNotIn('"$USER" == "root"', text)
 
@@ -66,7 +48,7 @@ class RootCheck(unittest.TestCase):
                                     capture_output=True, text=True, timeout=60)
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn("Lancement en root", result.stdout)
-            self.assertFalse((src / "ssddb").exists(), "premier_lancement ne doit pas avoir tourné")
+            self.assertFalse((src / "ssddb").exists(), "l'installation ne doit pas avoir démarré")
 
 
 class OAuthAccounts(unittest.TestCase):

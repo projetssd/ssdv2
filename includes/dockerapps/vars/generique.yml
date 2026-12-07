@@ -113,7 +113,7 @@
           Please create an A record for the subdomain "{{ subdomain }}.{{ user.domain }}"
           with the IP address "{{ network.ipv4 }}" in your DNS provider.
           Press Enter to continue once the record has been created.
-      when: not cloudflare_enabled and dns_required
+      when: not cloudflare_enabled and dns_required and not (dns_verified | default(false) | bool)
 
     - name: "Wait for subdomain to resolve to correct IP"
       ansible.builtin.command:
@@ -127,7 +127,7 @@
       retries: 300  # Nombre de tentatives
       delay: 10  # Temps (en secondes) entre chaque tentative
       changed_when: false
-      when: not cloudflare_enabled and dns_required
+      when: not cloudflare_enabled and dns_required and not (dns_verified | default(false) | bool)
 
     - name: Initialize labels
       ansible.builtin.set_fact:

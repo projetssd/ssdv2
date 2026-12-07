@@ -1,0 +1,121 @@
+#!/bin/bash
+# Installation de SSDv2 sur un serveur vierge, en une commande :
+#   curl -fsSL https://raw.githubusercontent.com/projetssd/ssdv2/master/install.sh | bash
+# En root : crée l'utilisateur puis continue avec lui. Avec un utilisateur
+# sudo : installe Git, clone le dépôt et lance l'installation.
+#
+# Tout est dans des fonctions et l'appel est en dernière ligne : un
+# téléchargement tronqué n'exécute rien.
+
+REPO="${SSDV2_REPO:-https://github.com/projetssd/ssdv2.git}"
+BRANCH="${SSDV2_BRANCH:-master}"
+
+fail() {
+  printf '\033[1;31m%s\033[0m\n' "$*" >&2
+  exit 1
+}
+
+# msg "texte français" "english text"
+msg() {
+  if [ "${A_LANG:-fr}" = en ]; then printf '%s' "$2"; else printf '%s' "$1"; fi
+}
+
+check_system() {
+  [ -r /etc/os-release ] || fail "Système non reconnu / Unknown system"
+  # shellcheck disable=SC1091
+  . /etc/os-release
+  case "${ID}:${VERSION_ID}" in
+  debian:12 | debian:13 | ubuntu:22.04 | ubuntu:24.04) ;;
+  *) fail "Debian 12/13 ou/or Ubuntu 22.04/24.04 (${ID} ${VERSION_ID})" ;;
+  esac
+}
+
+valid_username() { [[ "$1" =~ ^[a-z][a-z0-9_-]{2,31}$ ]] && [ "$1" != root ]; }
+
+valid_password() { [ "${#1}" -ge 12 ] && [[ "$1" != *'{{'* && "$1" != *'{%'* ]]; }
+
+ask_account() {
+  local choice second
+  read -r -p "Langue / Language : 1. Français  2. English [1] : " choice || fail "Annulé"
+  A_LANG=fr
+  [ "${choice}" = 2 ] && A_LANG=en
+  while ! valid_username "${NEW_USER:-}"; do
+    read -r -p "$(msg "Nom de l'utilisateur à créer : " "Name of the user to create: ")" NEW_USER || fail "Annulé"
+  done
+  while true; do
+    read -r -s -p "$(msg "Mot de passe (12 caractères minimum, serveur et applications) : " "Password (12 characters minimum, server and applications): ")" NEW_PASSWORD || fail "Annulé"
+    echo
+    valid_password "${NEW_PASSWORD}" || continue
+    read -r -s -p "$(msg "Confirmez : " "Confirm: ")" second || fail "Annulé"
+    echo
+    [ "${NEW_PASSWORD}" = "${second}" ] && return 0
+  done
+}
+
+# En root : prépare l'utilisateur, sans jamais installer SSDv2 sous root.
+prepare_user() {
+  local home answers
+  ask_account
+  if id "${NEW_USER}" >/dev/null 2>&1; then
+    msg "Utilisateur existant : son mot de passe n'est pas modifié." "Existing user: password left unchanged."
+    echo
+  else
+    useradd -m -s /bin/bash "${NEW_USER}" || fail "useradd"
+    printf '%s:%s\n' "${NEW_USER}" "${NEW_PASSWORD}" | chpasswd || fail "chpasswd"
+  fi
+  usermod -aG sudo "${NEW_USER}" || fail "usermod"
+  home=$(getent passwd "${NEW_USER}" | cut -d: -f6)
+
+  if [ -s /root/.ssh/authorized_keys ] && [ ! -e "${home}/.ssh/authorized_keys" ]; then
+    install -d -m 700 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.ssh"
+    install -m 600 -o "${NEW_USER}" -g "${NEW_USER}" /root/.ssh/authorized_keys "${home}/.ssh/authorized_keys"
+  fi
+
+  echo "${NEW_USER} ALL=(ALL) NOPASSWD:ALL" >"/etc/sudoers.d/${NEW_USER}"
+  chmod 440 "/etc/sudoers.d/${NEW_USER}"
+  visudo -cf "/etc/sudoers.d/${NEW_USER}" >/dev/null || {
+    rm -f "/etc/sudoers.d/${NEW_USER}"
+    fail "sudoers"
+  }
+
+  TARGET_USER="${NEW_USER}"
+  # Déjà installé : ne pas laisser un mot de passe en attente sur le disque.
+  [ -e "${home}/seedbox-compose/ssddb" ] && return 0
+  # Le moteur ne redemandera ni la langue ni le mot de passe.
+  answers="${home}/.config/ssd/install/answers.env"
+  install -d -m 755 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config" "${home}/.config/ssd"
+  install -d -m 700 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config/ssd/install"
+  install -m 600 -o "${NEW_USER}" -g "${NEW_USER}" /dev/null "${answers}"
+  printf 'A_LANG=%q\nA_PASSWORD=%q\n' "${A_LANG}" "${NEW_PASSWORD}" >"${answers}"
+}
+
+main() {
+  local target_home
+  check_system
+  # Avec « curl | bash », l'entrée standard est le script : on lit le terminal.
+  if [ "${SSDV2_NONINTERACTIVE:-0}" != 1 ] && [ ! -t 0 ]; then
+    { : </dev/tty; } 2>/dev/null || fail "Terminal requis / A terminal is required"
+    exec </dev/tty
+  fi
+
+  if [ "$(id -u)" -eq 0 ]; then
+    apt-get update && apt-get install -y git sudo curl || fail "apt-get"
+    prepare_user
+  else
+    sudo -v || fail "sudo requis / sudo required"
+    sudo apt-get update && sudo apt-get install -y git curl || fail "apt-get"
+    TARGET_USER=$(id -un)
+  fi
+
+  target_home=$(getent passwd "${TARGET_USER}" | cut -d: -f6)
+  if [ ! -d "${target_home}/seedbox-compose/.git" ]; then
+    sudo -u "${TARGET_USER}" -H git clone --branch "${BRANCH}" "${REPO}" "${target_home}/seedbox-compose" ||
+      fail "git clone"
+  fi
+  if [ "$(id -un)" = "${TARGET_USER}" ]; then
+    exec "${target_home}/seedbox-compose/seedbox.sh"
+  fi
+  exec sudo --preserve-env=SSDV2_NONINTERACTIVE -u "${TARGET_USER}" -H "${target_home}/seedbox-compose/seedbox.sh"
+}
+
+main "$@"

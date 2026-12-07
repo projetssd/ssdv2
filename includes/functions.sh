@@ -263,6 +263,18 @@ function install_ufw() {
   echo ""
 }
 
+# Déploiement de Traefik sans question : sous-domaine et authentification sont
+# déjà dans account.yml.
+function deploy_traefik() {
+  local extra_vars_args=()
+  if [[ -n "${ANSIBLE_EXTRA_VARS_FILE:-}" && -f "${ANSIBLE_EXTRA_VARS_FILE}" ]]; then
+    extra_vars_args+=(--extra-vars "@${ANSIBLE_EXTRA_VARS_FILE}")
+  fi
+  create_dir "${SETTINGS_STORAGE}/docker/traefik/acme/"
+  ansible-playbook "${SETTINGS_SOURCE}/includes/dockerapps/templates/ansible/ansible.yml" || return 1
+  ansible-playbook "${SETTINGS_SOURCE}/includes/dockerapps/vars/traefik.yml" "${extra_vars_args[@]}"
+}
+
 function install_traefik() {
   create_dir "${SETTINGS_STORAGE}/docker/traefik/acme/"
   echo -e "${BLUE}### TRAEFIK ###${NC}"
@@ -321,7 +333,7 @@ function install_traefik() {
 
   echo ""
   echo -e " ${BWHITE}"* $(gettext "Installation") Traefik"${NC}"
-  ansible-playbook ${SETTINGS_SOURCE}/includes/dockerapps/vars/traefik.yml
+  deploy_traefik
   checking_errors $?
   if [[ ${CURRENT_ERROR} -eq 1 ]]; then
     echo -e "${CCYAN}"$(gettext "Cette étape peut ne pas aboutir lors d'une première installation")"${CEND}"
@@ -331,42 +343,6 @@ function install_traefik() {
   fi
 
   echo ""
-}
-
-function install_common() {
-  source "${SETTINGS_SOURCE}/venv/bin/activate"
-  # on contre le bug de debian et du venv qui ne trouve pas les paquets installés par galaxy
-  temppath=$(ls ${SETTINGS_SOURCE}/venv/lib)
-  pythonpath=${SETTINGS_SOURCE}/venv/lib/${temppath}/site-packages
-  export PYTHONPATH=${pythonpath}
-  # Paquets Python et rôles Ansible (kwoodson.yedit…) : sans effet s'ils sont à jour.
-  ensure_python_deps || true
-
-  manage_account_yml settings.storage "${SETTINGS_STORAGE}"
-  manage_account_yml settings.source "${SETTINGS_SOURCE}"
-
-  # On vérifie que le user ait bien les droits d'écriture
-  make_dir_writable "${SETTINGS_SOURCE}"
-  # on vérifie que le user ait bien les droits d'écriture dans la db
-  change_file_owner "${SETTINGS_SOURCE}/ssddb"
-  # On crée le conf dir (par défaut /opt/seedbox) s'il n'existe pas
-  conf_dir
-
-  stocke_public_ip
-  # On part à la pêche aux infos....
-  ${SETTINGS_SOURCE}/includes/config/scripts/get_infos.sh
-  echo ""
-  # Installation de docker
-  install_docker
-  # install de traefik
-  if docker ps | grep -q traefik; then
-    # on ne fait rien, traefik est déjà isntallé
-    :
-  else
-    install_traefik
-    launch_service crowdsec
-  fi
-  update_logrotate
 }
 
 function install_docker() {
@@ -1527,152 +1503,6 @@ function get_from_account_yml() {
   echo "$tempresult"
 }
 
-function premier_lancement() {
-
-  sudo chown -R ${USER}: ${SETTINGS_SOURCE}/
-
-  echo $(gettext "Certains composants doivent encore être installés/réglés")
-  echo $(gettext "Cette opération va prendre plusieurs minutes selon votre système")
-  echo "=================================================================="
-  echo -e "\n"$(gettext "Appuyer sur")"${CCYAN}["$(gettext "ENTREE")"]${CEND}" $(gettext "pour continuer")
-  read -r
-
-  # installation des paquets nécessaires
-  # on passe le user en parametre pour pouvoir créer le /etc/sudoers.d/${USER}
-  sudo "${SETTINGS_SOURCE}/includes/config/scripts/prerequis_root.sh" "${USER}"
-
-  # création d'un vault_pass vide
-
-  if [ ! -f "${HOME}/.vault_pass" ]; then
-    mypass=$(
-      tr -dc A-Za-z0-9 </dev/urandom | head -c 25
-      echo ''
-    )
-    echo "$mypass" >"${HOME}/.vault_pass"
-
-  fi
-  
-  # création d'un virtualenv
-  python3 -m venv ${SETTINGS_SOURCE}/venv
-
-  # activation du venv
-  source ${SETTINGS_SOURCE}/venv/bin/activate
-
-  temppath=$(ls ${SETTINGS_SOURCE}/venv/lib)
-  pythonpath=${SETTINGS_SOURCE}/venv/lib/${temppath}/site-packages
-  export PYTHONPATH=${pythonpath}
-
-  # Paquets Python et rôles Ansible (versions : includes/config/python-requirements.txt
-  # et ansible-requirements.yml).
-  if ! ensure_python_deps; then
-    echo "Échec de l'installation des dépendances Python, voir ${SETTINGS_SOURCE}/venv/.ssdv2-deps.log" >&2
-    exit 1
-  fi
-
-  ##########################################
-  # Pas de configuration existante
-  # On installe les prérequis
-  ##########################################
-
-  echo $(gettext "Installation en cours ....")
-
-  mkdir -p ~/.ansible/inventories
-
-  ###################################
-  # Configuration ansible
-  # Pour le user courant uniquement
-  ###################################
-  mkdir -p /etc/ansible/inventories/ 1>/dev/null 2>&1
-  cat << EOF >~/.ansible/inventories/local
-  [local]
-  127.0.0.1 ansible_connection=local
-EOF
-
-  cat <<EOF >~/.ansible.cfg
-  [defaults]
-  deprecation_warnings=False
-  # Les tâches peuvent passer leurs arguments complets en template
-  # (docker_container: "{{ docker_info }}"). On désactive l'injection des facts
-  # comme variables pour supprimer l'avertissement args-template et le risque
-  # d'écrasement. Les playbooks doivent donc utiliser ansible_facts['...']
-  # (ex. ansible_facts['env']) et non ansible_env / ansible_default_ipv4.
-  inject_facts_as_vars = False
-  inventory = ~/.ansible/inventories/local
-  interpreter_python=${SETTINGS_SOURCE}/venv/bin/python
-  vault_password_file = ~/.vault_pass
-  log_path=${SETTINGS_SOURCE}/logs/ansible.log
-EOF
-
-  echo $(gettext "Création de la configuration en cours")
-  # On créé la database
-  sqlite3 "${SETTINGS_SOURCE}/ssddb" <<EOF
-    create table seedbox_params(param varchar(50) PRIMARY KEY, value varchar(50));
-    replace into seedbox_params (param,value) values ('installed',0);
-    create table applications(name varchar(50) PRIMARY KEY,
-      status integer,
-      subdomain varchar(50),
-      port integer);
-    create table applications_params (appname varchar(50),
-      param varachar(50),
-      value varchar(50),
-      FOREIGN KEY(appname) REFERENCES applications(name));
-EOF
-
-  ##################################################
-  # Account.yml
-  sudo mkdir "${SETTINGS_SOURCE}/logs" > /dev/null 2>&1
-  sudo chown -R "${USER}:" "${SETTINGS_SOURCE}/logs"
-  sudo chmod 755 "${SETTINGS_SOURCE}/logs"
-
-  create_dir "${SETTINGS_STORAGE}"
-  create_dir "${SETTINGS_STORAGE}/vars"
-  if [ ! -f "${ANSIBLE_VARS}" ]; then
-    mkdir -p "${HOME}/.ansible/inventories/group_vars"
-    cp ${SETTINGS_SOURCE}/includes/config/account.yml "${ANSIBLE_VARS}"
-  fi
-
-  if [[ -d "${HOME}/.cache" ]]; then
-    sudo chown -R "${USER}": "${HOME}/.cache"
-  fi
-  if [[ -d "${HOME}/.local" ]]; then
-    sudo chown -R "${USER}": "${HOME}/.local"
-  fi
-  if [[ -d "${HOME}/.ansible" ]]; then
-    sudo chown -R "${USER}": "${HOME}/.ansible"
-  fi
-
-  touch "${SETTINGS_SOURCE}/.prerequis.lock"
-
-  install_common
-  # shellcheck disable=SC2162
-  echo -e "\e[33m"$(gettext "Les composants sont maintenants tous installés/réglés, poursuite de l'installation")"\e[0m"
-  echo""
-  # fin du venv
-}
-
-function usage() {
-  echo ""
-  echo "########################################"
-  echo "# SSD: Script Seedbox Docker           #"
-  echo "# USAGE                                #"
-  echo "########################################"
-  echo "./seedbox.sh [OPTIONS]"
-  echo ""
-  echo "Si aucune options passée, le script se lance en interactif"
-  echo "----------------------------------------"
-  echo "./seedbox.sh [OPTIONS]"
-  echo ""
-  echo "Si aucune options passée, le script se lance en interactif"
-  echo "----------------------------------------"
-  echo "Options possibles : "
-  echo "--help"
-  echo "  Affiche cette aide"
-  echo "--migrate"
-  echo "  gère la migration de la V1 vers la V2"
-  echo ""
-  exit 0
-}
-
 function log_write() {
   DATE=$(date +'%F %T')
   FILE=${SETTINGS_SOURCE}/logs/seedbox.log
@@ -1683,7 +1513,7 @@ function log_write() {
 function check_docker_group() {
   error=0
   if getent group docker >/dev/null 2>&1; then
-    if getent group docker | grep ${USER} >/dev/null 2>&1; then
+    if id -nG "${USER}" | tr ' ' '\n' | grep -qx docker; then
       :
     else
       error=1
@@ -2329,26 +2159,6 @@ function apply_patches() {
     fi
   done
   shopt -u nullglob
-}
-
-function create_folders() {
-  echo ""
-  create_dir "${HOME}/local"
-  create_dir "${HOME}/local/radarr"
-  create_dir "${HOME}/local/radarr4k"
-  create_dir "${HOME}/local/sonarr"
-  create_dir "${HOME}/local/sonarr4k"
-  create_dir "${HOME}/Medias"
-  echo -e "\e[36m"$(gettext "Noms de dossiers à créer dans Medias ex: Films, Series, Films d'animation etc .. [Enter] | Taper stop une fois terminé")"\e[0m"		
-  while :
-  do
-    read -rp "" EXCLUDEPATH
-    if [[ "$EXCLUDEPATH" = "STOP" ]] || [[ "$EXCLUDEPATH" = "stop" ]]; then
-      break
-    fi
-    [ -z "$EXCLUDEPATH" ] && continue
-    mkdir -p "${HOME}/Medias/${EXCLUDEPATH}"
-  done
 }
 
 function install_gluetun {
