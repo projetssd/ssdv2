@@ -1,3 +1,11 @@
+07/12/2026 — Baserow : base conservée à la réinstallation
+
+- la base garde la version de PostgreSQL de ses données : les premières
+  installations (PostgreSQL 15) pouvaient ne plus démarrer après réinstallation.
+- l'image de la base inclut pgvector, les liens de l'API sont en https et les
+  réglages d'e-mail sont documentés dans le fichier de l'application.
+- le service d'embeddings (recherche sémantique) est installé avec Baserow.
+
 07/12/2026 — Menu : installer un parcours
 
 - nouvelle entrée « Installer un parcours » : streaming, téléchargement debrid
