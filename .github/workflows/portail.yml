@@ -1,7 +1,7 @@
 name: Publier sur le portail
 # À chaque push sur master, demande au portail (projetssd/web) de lancer sa
 # synchronisation : catalogue, changelog et guides techniques en ligne en
-# quelques minutes sur https://web.kesurof.workers.dev.
+# quelques minutes sur https://www.ssdv2.win.
 # Secret WEB_SYNC_TOKEN : jeton à grain fin limité à projetssd/web,
 # permission « Actions : Read and write ». Sans lui, l'étape est ignorée.
 on:

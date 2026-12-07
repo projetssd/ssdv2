@@ -553,7 +553,7 @@ final_screen() {
   echo "  - $(t "Site web : WordPress ou PrestaShop")"
   echo "  - $(t "Entreprise : Vaultwarden, Nextcloud, n8n")"
   echo
-  echo "  https://web.kesurof.workers.dev/documentation/"
+  echo "  https://www.ssdv2.win/documentation/"
   echo
   say "À la prochaine connexion, la commande seedbox ouvrira le menu."
   [ -z "${ENGINE_NOTICE:-}" ] || engine_error "${ENGINE_NOTICE}"
