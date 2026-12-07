@@ -36,7 +36,7 @@ state_is_done() { grep -qx "$1=ok" "${ENGINE_STATE}" 2>/dev/null; }
 
 state_mark() {
   local tmp="${ENGINE_STATE}.tmp"
-  { grep -v "^$1=" "${ENGINE_STATE}" 2>/dev/null; echo "$1=$2"; } >"${tmp}"
+  { grep -v "^$1=" "${ENGINE_STATE}" 2>/dev/null || true; echo "$1=$2"; } >"${tmp}"
   mv "${tmp}" "${ENGINE_STATE}"
 }
 
