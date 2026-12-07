@@ -1,3 +1,11 @@
+07/12/2026 — Web UI : passage à la nouvelle image, à nouveau mise à jour
+
+- la WebUI est désormais publiée sous `ghcr.io/projetssd/ssdv2-webui` ;
+  l'ancienne image ne recevait plus de mises à jour.
+- les serveurs existants basculent au prochain lancement du menu ou à la
+  prochaine action dans la WebUI, qui redémarre alors une fois. Réglages et
+  compte sont conservés.
+
 07/12/2026 — Web UI : le menu installe la nouvelle interface, l'ancienne est retirée
 
 - **Installation Web UI** (menu Gestion) installe désormais `ssdv2webui` ; elle

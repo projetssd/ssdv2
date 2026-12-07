@@ -2289,7 +2289,7 @@ function apply_patches() {
   fi
 
   shopt -s nullglob
-  local patch_path patch
+  local patch_path patch rc
   for patch_path in "${SETTINGS_SOURCE}"/patches/*; do
     patch=$(basename "$patch_path")
     # Si on a demandé un patch spécifique
@@ -2300,7 +2300,10 @@ function apply_patches() {
     if grep -qxF -- "${patch}" "${marker}"; then
       if [ "$FORCE_PATCH" = "1" ] || [ "$FORCE_PATCH" = "$patch" ]; then
         echo "⚠ Réinstallation forcée du patch : ${patch}"
-        if ! bash "${SETTINGS_SOURCE}/patches/${patch}" >> "${SETTINGS_STORAGE}/conf/${patch}.log" 2>&1; then
+        rc=0
+        bash "${SETTINGS_SOURCE}/patches/${patch}" >> "${SETTINGS_STORAGE}/conf/${patch}.log" 2>&1 || rc=$?
+        # 75 : patch différé, voir plus bas.
+        if [ "${rc}" -ne 0 ] && [ "${rc}" -ne 75 ]; then
           echo "⚠ Échec du patch : ${patch} (voir ${SETTINGS_STORAGE}/conf/${patch}.log)" >&2
           shopt -u nullglob
           return 1
@@ -2312,7 +2315,12 @@ function apply_patches() {
     else
       # première installation du patch
       echo "✔ Application du patch : ${patch}"
-      if ! bash "${SETTINGS_SOURCE}/patches/${patch}"; then
+      rc=0
+      bash "${SETTINGS_SOURCE}/patches/${patch}" || rc=$?
+      # 75 : le patch ne peut pas s'appliquer maintenant. Ni marqueur, ni
+      # blocage des suivants ; il sera rejoué à la prochaine action.
+      [ "${rc}" -eq 75 ] && continue
+      if [ "${rc}" -ne 0 ]; then
         echo "⚠ Échec du patch : ${patch} ; il sera retenté à la prochaine action." >&2
         shopt -u nullglob
         return 1

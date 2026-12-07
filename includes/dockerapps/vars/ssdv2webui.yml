@@ -7,7 +7,7 @@
 # secret n'est stocké dans les variables de l'application.
 pgrole: 'ssdv2webui'
 intport: '8000'
-image: 'ghcr.io/kesurof/ssdv2-webui:latest'
+image: 'ghcr.io/projetssd/ssdv2-webui:latest'
 
 pg_volumes:
   - '/var/run/docker.sock:/var/run/docker.sock'
