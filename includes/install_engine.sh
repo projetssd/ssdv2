@@ -24,6 +24,7 @@ SETTINGS_STORAGE="${SETTINGS_STORAGE:-${HOME}/seedbox}"
 ENGINE_DIR="${HOME}/.config/ssd/install"
 ENGINE_STATE="${ENGINE_DIR}/state"
 ENGINE_ANSWERS="${ENGINE_DIR}/answers.env"
+ENGINE_LOG="${ENGINE_LOG:-${SETTINGS_SOURCE:-.}/logs/install.log}"
 
 t() { gettext "$1" 2>/dev/null || printf '%s' "$1"; }
 say() { printf '%s\n' "$(t "$1")"; }
@@ -391,7 +392,10 @@ engine_relaunch() {
   export SSDV2_RELAUNCHED=1
   local keep
   keep=$(compgen -e | grep -E '^(SSD_|SSDV2_|LANG|LANGUAGE|TERM)' | paste -sd, -)
+  spinner_stop
   flock -u 9
+  # Étape silencieuse : le moteur relancé doit retrouver le terminal.
+  if { true >&7; } 2>/dev/null; then exec <&6 >&7 2>&8 6<&- 7>&- 8>&-; fi
   exec sudo --preserve-env="${keep}" -u "${USER}" -H bash "${SETTINGS_SOURCE}/includes/install_engine.sh"
 }
 
@@ -487,7 +491,8 @@ check_webui_account() { [ "$(webui_setup_status)" = false ]; }
 run_webui_account() {
   local token_file="${SETTINGS_STORAGE}/docker/${USER}/ssdv2webui/data/setup-token" password
   if ! webui_account_possible; then
-    engine_error "$(t "Compte WebUI non créé (identifiant ou mot de passe non conforme) : ouvrez /setup, jeton dans") ${token_file}"
+    # Affiché à l'écran final, l'étape pouvant être silencieuse.
+    ENGINE_NOTICE="$(t "Compte WebUI non créé (identifiant ou mot de passe non conforme) : ouvrez /setup, jeton dans") ${token_file}"
     return 0
   fi
   for _ in $(seq 1 60); do
@@ -551,9 +556,62 @@ final_screen() {
   echo "  https://web.kesurof.workers.dev/documentation/"
   echo
   say "À la prochaine connexion, la commande seedbox ouvrira le menu."
+  [ -z "${ENGINE_NOTICE:-}" ] || engine_error "${ENGINE_NOTICE}"
 }
 
 #------------------------------------------------------------------- moteur ---
+
+#---------------------------------------------------------------- affichage ---
+
+# En terminal, seules les étapes s'affichent ; le détail va dans un journal.
+# SSDV2_VERBOSE=1 montre tout ; le mode sans question reste détaillé.
+engine_quiet() {
+  [ -n "${ENGINE_QUIET:-}" ] && { [ "${ENGINE_QUIET}" = 1 ]; return; }
+  engine_interactive && [ "${SSDV2_VERBOSE:-0}" != 1 ] && [ -t 1 ]
+}
+
+spinner_start() { # libellé
+  SPINNER_PID=""
+  [ -t 1 ] || return 0
+  (
+    start=${SECONDS}
+    while sleep 1; do printf '\r%s … %ds ' "$1" "$((SECONDS - start))"; done
+  ) 9>&- &
+  SPINNER_PID=$!
+}
+
+spinner_stop() {
+  [ -n "${SPINNER_PID:-}" ] || return 0
+  kill "${SPINNER_PID}" 2>/dev/null
+  wait "${SPINNER_PID}" 2>/dev/null
+  SPINNER_PID=""
+  printf '\r\033[K'
+}
+
+# Exécute une étape. L'étape DNS reste visible : elle peut demander d'agir.
+run_step() { # étape libellé
+  local started=${SECONDS} rc=0
+  if ! engine_quiet || { [ "$1" = dns ] && ! cloudflare_used; }; then
+    printf '\n\033[1;36m%s\033[0m\n' "$2"
+    "run_$1"
+    return
+  fi
+  printf '\n=== %s (%s)\n' "$2" "$(date -Is)" >>"${ENGINE_LOG}"
+  # Descripteurs du terminal, pour la relance après l'ajout au groupe docker.
+  exec 6<&0 7>&1 8>&2
+  printf '%s … ' "$2"
+  spinner_start "$2"
+  # Entrée fermée : une question inattendue échoue au lieu d'attendre sans se voir.
+  "run_$1" </dev/null >>"${ENGINE_LOG}" 2>&1 || rc=$?
+  spinner_stop
+  if [ "${rc}" = 0 ]; then
+    printf '\r%s \033[1;32m✔\033[0m %ds\n' "$2" "$((SECONDS - started))"
+  else
+    printf '\r%s \033[1;31m✘\033[0m\n' "$2"
+  fi
+  exec 6<&- 7>&- 8>&-
+  return "${rc}"
+}
 
 activate_venv() {
   local lib
@@ -572,9 +630,8 @@ engine_run_steps() {
       state_mark "${step}" ok
       continue
     fi
-    printf '\n\033[1;36m[%d/%d] %s\033[0m\n' "${index}" "${total}" "$(step_label "${step}")"
     ENGINE_CURRENT="${step}"
-    if ! "run_${step}"; then
+    if ! run_step "${step}" "[${index}/${total}] $(step_label "${step}")"; then
       state_mark "${step}" failed
       return 1
     fi
@@ -601,11 +658,21 @@ step_label() {
 
 engine_on_exit() {
   local rc=$?
+  spinner_stop
+  # Interruption pendant une étape silencieuse : revenir au terminal.
+  if { true >&7; } 2>/dev/null; then exec >&7 2>&8; fi
   rm -f "${SETTINGS_STORAGE}/.account.cache.json" "${ENGINE_DIR}/extra-vars.json"
   if [ "${rc}" -ne 0 ] && [ -n "${ENGINE_CURRENT:-}" ]; then
     echo
     engine_error "$(t "Échec à l'étape :") $(step_label "${ENGINE_CURRENT}")"
-    echo "$(t "Journal :") ${SETTINGS_SOURCE}/logs/ansible.log"
+    if engine_quiet && [ -s "${ENGINE_LOG}" ]; then
+      echo
+      tail -n 20 "${ENGINE_LOG}"
+      echo
+      echo "$(t "Journal :") ${ENGINE_LOG}"
+    else
+      echo "$(t "Journal :") ${SETTINGS_SOURCE}/logs/ansible.log"
+    fi
     echo "$(t "Pour reprendre :") cd ${SETTINGS_SOURCE} && ./seedbox.sh"
   fi
 }
@@ -628,6 +695,8 @@ engine_main() {
   source "${SETTINGS_SOURCE}/includes/variables.sh"
   SETTINGS_STORAGE="${SETTINGS_STORAGE%/}"
   mkdir -p "${SETTINGS_STORAGE}" "${SETTINGS_SOURCE}/logs"
+  ENGINE_LOG="${SETTINGS_SOURCE}/logs/install.log"
+  (umask 077; touch "${ENGINE_LOG}")
 
   exec 9>"${ENGINE_DIR}/lock"
   if ! flock -n 9; then
