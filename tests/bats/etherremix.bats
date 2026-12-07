@@ -87,3 +87,12 @@ teardown() {
   grep -qF -- "--extra-vars @$SETTINGS_STORAGE/vars/etherremix.yml" "$LOG"
   grep -qF '"dns_required": false' "$LOG"
 }
+
+@test "etherremix : le code de première configuration précède la création du compte" {
+  local task="$BATS_TEST_DIRNAME/../../includes/dockerapps/posttasks/etherremix.yml"
+  local code owner
+  code=$(grep -n '/setup/code"' "$task" | cut -d: -f1)
+  owner=$(grep -n '/setup/local"' "$task" | cut -d: -f1)
+  [ "$code" -lt "$owner" ]
+  grep -q 'Cookie: "{{ etherremix_setup_session.cookies_string' "$task"
+}
