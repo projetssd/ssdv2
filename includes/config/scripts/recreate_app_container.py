@@ -16,7 +16,7 @@ par ``ssdv2ctl`` et la WebUI.
 
 Usage :
     recreate_app_container.py <conteneur> [--env CLE=VALEUR]... [--label CLE=VALEUR]...
-                              [--no-pull]
+                              [--image IMAGE] [--no-pull]
 
 Sortie : un objet JSON sur stdout ``{"ok": true, "container": ..., "changed": ...}``.
 """
@@ -488,12 +488,21 @@ def recreate_container(
     label_overrides: dict[str, str] | None = None,
     pull: bool = True,
     overrides: dict | None = None,
+    image: str | None = None,
 ) -> str:
-    """Recrée un conteneur à l'identique ; retourne l'ID du nouveau conteneur."""
+    """Recrée un conteneur à l'identique ; retourne l'ID du nouveau conteneur.
+
+    ``image`` remplace la référence d'image ; en cas d'échec, l'ancien
+    conteneur est restauré avec la sienne.
+    """
     attrs = container.attrs
     name = container.name
     was_running = container.status == "running"
-    image = (attrs.get("Config") or {}).get("Image")
+    if image:
+        new_attrs = {**attrs, "Config": {**(attrs.get("Config") or {}), "Image": image}}
+    else:
+        new_attrs = attrs
+        image = (attrs.get("Config") or {}).get("Image")
 
     if pull and image:
         client.images.pull(image)
@@ -502,7 +511,7 @@ def recreate_container(
     temp_name = f"{name}.ssdv2-new"
     _remove_quietly(client, temp_name)
     new_id = _create_container(
-        client, attrs, temp_name, env_overrides, label_overrides, overrides
+        client, new_attrs, temp_name, env_overrides, label_overrides, overrides
     )
 
     try:
@@ -760,6 +769,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true", help="affiche les changements sans agir")
     parser.add_argument("--from-inspect", metavar="FILE",
                         help="recrée depuis un fichier docker inspect (rollback)")
+    parser.add_argument("--image", help="remplace la référence de l'image")
     parser.add_argument("--no-pull", action="store_true", help="ne pas puller l'image")
     parser.add_argument("--selftest", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
@@ -859,6 +869,7 @@ def main(argv: list[str] | None = None) -> int:
             label_overrides=label_overrides or None,
             pull=not args.no_pull,
             overrides=overrides,
+            image=args.image,
         )
     except docker.errors.DockerException as exc:
         print(json.dumps({"ok": False, "error": str(exc)}))
