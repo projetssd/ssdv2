@@ -35,6 +35,7 @@ PACKAGES = [
     "docker",
     "inquirer",
     "jsons",
+    "lxml",
     "netaddr",
     "python-debian",
     "requests",

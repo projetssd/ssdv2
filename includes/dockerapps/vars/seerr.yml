@@ -10,3 +10,7 @@ pg_env:
   PUID: "{{ lookup('env','MYUID') }}"
   PGID: "{{ lookup('env','MYGID') }}"
   TZ: "Europe/Paris"
+specific_docker_info:
+  # L'image tourne par défaut en uid 1000 : sans cela, elle ne peut pas écrire
+  # dans son dossier quand l'utilisateur du serveur a un autre identifiant.
+  user: "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"

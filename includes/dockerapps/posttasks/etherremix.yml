@@ -40,6 +40,7 @@
           SSDV2_PROMPT {"id":"etherremix.username","label":"Identifiant du propriétaire Ether-Remix","kind":"text","secret":false}
           Identifiant du propriétaire Ether-Remix
       register: etherremix_owner_username
+      when: etherremix_preset_username is not defined
 
     # Un terminal peut entourer un texte collé de codes invisibles (« bracketed
     # paste » : ESC[200~ … ESC[201~) ou y ajouter une espace : Ansible les garde
@@ -48,7 +49,7 @@
     - name: Nettoyer l'identifiant Ether-Remix
       ansible.builtin.set_fact:
         etherremix_username: >-
-          {{ etherremix_owner_username.user_input
+          {{ etherremix_owner_username.user_input | default(etherremix_preset_username | default(''))
              | regex_replace('\x1b\[20[01]~', '')
              | regex_replace('[\x00-\x1f\x7f]', '')
              | trim }}
@@ -67,6 +68,7 @@
           Mot de passe du propriétaire Ether-Remix (12 caractères minimum)
         echo: false
       register: etherremix_owner_password
+      when: etherremix_preset_password is not defined
       no_log: true
 
     - name: Confirmer le mot de passe du propriétaire Ether-Remix
@@ -76,17 +78,18 @@
           Confirmer le mot de passe du propriétaire Ether-Remix
         echo: false
       register: etherremix_owner_password_confirm
+      when: etherremix_preset_password is not defined
       no_log: true
 
     - name: Nettoyer et comparer les mots de passe Ether-Remix
       ansible.builtin.set_fact:
         etherremix_password: >-
-          {{ etherremix_owner_password.user_input
+          {{ etherremix_owner_password.user_input | default(etherremix_preset_password | default(''))
              | regex_replace('\x1b\[20[01]~', '')
              | regex_replace('[\x00-\x1f\x7f]', '')
              | trim }}
         etherremix_password_confirm: >-
-          {{ etherremix_owner_password_confirm.user_input
+          {{ etherremix_owner_password_confirm.user_input | default(etherremix_preset_password | default(''))
              | regex_replace('\x1b\[20[01]~', '')
              | regex_replace('[\x00-\x1f\x7f]', '')
              | trim }}

@@ -894,3 +894,78 @@ msgstr "An installation is already running."
 
 msgid "Traefik est absent de ce serveur. Pour reprendre l'installation : ./seedbox.sh --repair"
 msgstr "Traefik is missing on this server. To resume the installation: ./seedbox.sh --repair"
+
+msgid "Saisie trop courte ou contenant une séquence interdite."
+msgstr "Too short, or contains a forbidden sequence."
+
+msgid "Quel parcours voulez-vous installer ?"
+msgstr "Which stack do you want to install?"
+
+msgid "Streaming : Stream Fusion Reborn, Ether-Remix, Proxy Manager"
+msgstr "Streaming: Stream Fusion Reborn, Ether-Remix, Proxy Manager"
+
+msgid "Téléchargement debrid : Decypharr, Prowlarr, Radarr, Sonarr"
+msgstr "Debrid downloading: Decypharr, Prowlarr, Radarr, Sonarr"
+
+msgid "Torrent classique : qBittorrent, Prowlarr, Radarr, Sonarr, Bazarr, Seerr"
+msgstr "Classic torrent: qBittorrent, Prowlarr, Radarr, Sonarr, Bazarr, Seerr"
+
+msgid "Quitter"
+msgstr "Quit"
+
+msgid "Installer aussi le relais AllDebrid (Worker Cloudflare déjà déployé) ? (o/N) :"
+msgstr "Also install the AllDebrid relay (Cloudflare Worker already deployed)? (y/N):"
+
+msgid "Serveur multimédia : 1. Plex  2. Jellyfin  3. Emby [2] :"
+msgstr "Media server: 1. Plex  2. Jellyfin  3. Emby [2]:"
+
+msgid "Ajouter des bibliothèques 4K ? (o/N) :"
+msgstr "Add 4K libraries? (y/N):"
+
+msgid "Adresse du Worker Cloudflare (https://…) :"
+msgstr "Cloudflare Worker address (https://…):"
+
+msgid "Jeton du Worker :"
+msgstr "Worker token:"
+
+msgid "Clé TMDB :"
+msgstr "TMDB key:"
+
+msgid "Identifiant du compte Ether-Remix :"
+msgstr "Ether-Remix account name:"
+
+msgid "Mot de passe Ether-Remix (12 caractères minimum) :"
+msgstr "Ether-Remix password (12 characters minimum):"
+
+msgid "Mot de passe du Proxy Manager (12 caractères minimum) :"
+msgstr "Proxy Manager password (12 characters minimum):"
+
+msgid "déjà installée"
+msgstr "already installed"
+
+msgid "Échec à l'installation de"
+msgstr "Failed to install"
+
+msgid "Relancez le même parcours pour reprendre."
+msgstr "Run the same stack again to resume."
+
+msgid "Le parcours est installé."
+msgstr "The stack is installed."
+
+msgid "Reste à relier les applications entre elles, en suivant le guide :"
+msgstr "Next, connect the applications together, following the guide:"
+
+msgid "Applications"
+msgstr "Applications"
+
+msgid "Dossiers dans ~/Medias"
+msgstr "Folders in ~/Medias"
+
+msgid "Lancer l'installation ? (o/N) :"
+msgstr "Start the installation? (y/N):"
+
+msgid "Installer un parcours"
+msgstr "Install a stack"
+
+msgid "Le conteneur ne reste pas démarré :"
+msgstr "The container does not stay up:"
