@@ -11,3 +11,5 @@
         key: "{{ account_key }}"
         value: "{{ account_value }}"
         state: "{{ state }}"
+      # Les valeurs du compte ne doivent apparaître dans aucun journal.
+      no_log: true
