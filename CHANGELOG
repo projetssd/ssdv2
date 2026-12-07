@@ -1,3 +1,11 @@
+07/12/2026 — Web UI : le menu installe la nouvelle interface, l'ancienne est retirée
+
+- **Installation Web UI** (menu Gestion) installe désormais `ssdv2webui` ; elle
+  installait encore l'ancienne interface.
+- l'ancienne application `webui` (`ssd-frontend`, `ssd-backend`,
+  `saison-frontend`) est retirée du catalogue. Une installation existante
+  continue de fonctionner et reste désinstallable depuis le menu.
+
 07/12/2026 — Ether-Remix : l'installation attend la fin de la migration de la base
 
 - après une mise à jour d'Ether-Remix, la sauvegarde puis la migration de sa
