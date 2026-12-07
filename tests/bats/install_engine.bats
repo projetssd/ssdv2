@@ -216,7 +216,7 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
 
 @test "affichage : l'étape Docker est close après la relance du moteur" {
   fake_steps
-  ENGINE_QUIET=1 SSDV2_RELAUNCHED=1
+  ENGINE_QUIET=1 SSDV2_RELAUNCHED=1 ENGINE_LOG="$BATS_TEST_TMPDIR/install.log"
   touch "$BATS_TEST_TMPDIR/done_docker"
   FAIL_AT=none
   run engine_run_steps
