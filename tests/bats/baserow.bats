@@ -12,3 +12,10 @@
   grep -q "name: 'embeddings-{{ pgrole }}'" "$root/pretasks/baserow.yml"
   grep -q 'BASEROW_EMBEDDINGS_API_URL: "http://embeddings-{{ pgrole }}"' "$root/vars/baserow.yml"
 }
+
+@test "baserow : seuls les chemins MCP échappent à l'authentification" {
+  local vars="$BATS_TEST_DIRNAME/../../includes/dockerapps/vars/baserow.yml"
+  grep -q "baserow-mcp-rtr.middlewares: 'chain-no-auth@file'" "$vars"
+  grep 'baserow-mcp-rtr.rule' "$vars" | grep -q 'Path(`/mcp`)'
+  ! grep 'baserow-mcp-rtr.rule' "$vars" | grep -q '`/api'
+}
