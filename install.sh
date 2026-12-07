@@ -25,8 +25,8 @@ check_system() {
   # shellcheck disable=SC1091
   . /etc/os-release
   case "${ID}:${VERSION_ID}" in
-  debian:12 | debian:13 | ubuntu:22.04 | ubuntu:24.04) ;;
-  *) fail "Debian 12/13 ou/or Ubuntu 22.04/24.04 (${ID} ${VERSION_ID})" ;;
+  ubuntu:24.04) ;;
+  *) fail "Ubuntu 24.04 requis / required (${ID} ${VERSION_ID})" ;;
   esac
 }
 

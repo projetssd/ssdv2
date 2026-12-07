@@ -799,8 +799,8 @@ msgstr "Pseudonymous usage statistics are sent (can be disabled, see docs/teleme
 msgid "Lancer l'installation ? (O/n) :"
 msgstr "Start the installation? (Y/n):"
 
-msgid "Système obsolète : Debian 12/13 ou Ubuntu 22.04/24.04 requis."
-msgstr "Obsolete system: Debian 12/13 or Ubuntu 22.04/24.04 required."
+msgid "Système non pris en charge : Ubuntu 24.04 requis pour une nouvelle installation."
+msgstr "Unsupported system: a new installation requires Ubuntu 24.04."
 
 msgid "Architecture non prise en charge :"
 msgstr "Unsupported architecture:"

@@ -38,6 +38,7 @@ if [ ! -s "${SETTINGS_SOURCE}/ssddb" ] ||
 fi
 # Réparation à la demande d'une installation marquée terminée mais sans socle.
 if [[ " $* " == *" --repair "* ]]; then
+  mkdir -p "${HOME}/.config/ssd/install" && : >"${HOME}/.config/ssd/install/repair"
   sqlite3 "${SETTINGS_SOURCE}/ssddb" "update seedbox_params set value=0 where param='installed'" &&
     exec bash "${SETTINGS_SOURCE}/includes/install_engine.sh"
   exit 1

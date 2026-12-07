@@ -143,11 +143,27 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   stub df 'printf "h\nd 10 7 3000000 70%% /\n"'
   stub dpkg 'echo amd64'
   stub ss 'exit 0'
+  export OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+  printf 'ID=ubuntu\nVERSION_ID="24.04"\n' >"$OS_RELEASE"
   run preflight
   [ "$status" -eq 1 ]
   state_mark system ok
   run preflight
   [ "$status" -eq 0 ]
+}
+
+@test "système : Ubuntu 24.04 seulement, sauf réparation d'un serveur installé" {
+  export OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
+  printf 'ID=ubuntu\nVERSION_ID="24.04"\n' >"$OS_RELEASE"
+  supported_os
+  printf 'ID=ubuntu\nVERSION_ID="22.04"\n' >"$OS_RELEASE"
+  run supported_os
+  [ "$status" -ne 0 ]
+  printf 'ID=debian\nVERSION_ID="12"\n' >"$OS_RELEASE"
+  run supported_os
+  [ "$status" -ne 0 ]
+  touch "$ENGINE_DIR/repair"
+  supported_os
 }
 
 @test "reprise : un environnement Python laissé incomplet est recréé" {

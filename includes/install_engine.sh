@@ -214,11 +214,22 @@ collect_answers() {
 
 #------------------------------------------------------------- vérifications ---
 
+# Nouvelles installations : Ubuntu 24.04 seulement. La réparation d'un serveur
+# déjà installé (--repair) reste possible sur son système.
+supported_os() {
+  [ -e "${ENGINE_DIR}/repair" ] && return 0
+  (
+    # shellcheck disable=SC1090
+    . "${OS_RELEASE:-/etc/os-release}" 2>/dev/null
+    [ "${ID}:${VERSION_ID}" = "ubuntu:24.04" ]
+  )
+}
+
 preflight() {
   local arch free port
   command -v curl >/dev/null 2>&1 || sudo apt-get install -y curl >/dev/null || return 1
-  if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
-    engine_error "$(t "Système obsolète : Debian 12/13 ou Ubuntu 22.04/24.04 requis.")"
+  if ! supported_os; then
+    engine_error "$(t "Système non pris en charge : Ubuntu 24.04 requis pour une nouvelle installation.")"
     return 1
   fi
   arch=$(dpkg --print-architecture)
@@ -500,15 +511,18 @@ check_finalize() { seedbox_is_installed; }
 
 run_finalize() {
   local patch_path marker="${SETTINGS_STORAGE}/conf/.ssdv2-patches"
-  # Une installation neuve n'a pas d'ancien état à migrer.
+  # Une installation neuve n'a pas d'ancien état à migrer ; un serveur réparé, si.
   mkdir -p "${SETTINGS_STORAGE}/conf"
-  for patch_path in "${SETTINGS_SOURCE}"/patches/*; do
-    grep -qxF -- "$(basename "${patch_path}")" "${marker}" 2>/dev/null || basename "${patch_path}" >>"${marker}"
-  done
+  if [ ! -e "${ENGINE_DIR}/repair" ]; then
+    for patch_path in "${SETTINGS_SOURCE}"/patches/*; do
+      grep -qxF -- "$(basename "${patch_path}")" "${marker}" 2>/dev/null || basename "${patch_path}" >>"${marker}"
+    done
+  fi
   mkdir -p "${HOME}"/local/{radarr,radarr4k,sonarr,sonarr4k} "${HOME}/Medias"
   update_logrotate || return 1
   ansible-playbook "${SETTINGS_SOURCE}/includes/config/roles/user_environment/tasks/main.yml" || return 1
   update_seedbox_param installed 1
+  rm -f "${ENGINE_DIR}/repair"
   if [ -f "${SETTINGS_SOURCE}/includes/config/scripts/install_telemetry_timer.sh" ]; then
     sudo -n env SSDV2_OWNER="${USER}" SETTINGS_SOURCE="${SETTINGS_SOURCE}" \
       bash "${SETTINGS_SOURCE}/includes/config/scripts/install_telemetry_timer.sh" >/dev/null 2>&1 || true
