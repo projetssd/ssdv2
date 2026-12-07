@@ -152,12 +152,15 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
 
 @test "reprise : un environnement Python laissé incomplet est recréé" {
   export SETTINGS_SOURCE="$BATS_TEST_TMPDIR/src" HOME="$BATS_TEST_TMPDIR/home"
-  mkdir -p "$SETTINGS_SOURCE/venv/bin" "$HOME"
+  mkdir -p "$HOME"
+  python3 -m venv --without-pip "$SETTINGS_SOURCE/venv"
+  source "$SETTINGS_SOURCE/venv/bin/activate" # comme au lancement d'une reprise
+  python3 -c 'pass'
   touch "$SETTINGS_SOURCE/venv/vestige"
   state_is_done() { return 1; }
   activate_venv() { :; }
   ensure_python_deps() { :; }
-  python3() { mkdir -p "$3/bin"; }
   run_runtime
+  [ -x "$SETTINGS_SOURCE/venv/bin/python" ]
   [ ! -e "$SETTINGS_SOURCE/venv/vestige" ]
 }

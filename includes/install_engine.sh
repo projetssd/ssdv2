@@ -266,7 +266,13 @@ run_runtime() {
   fi
   # Étape jamais terminée : on repart d'un environnement vide. Après un arrêt brutal
   # (coupure, machine figée), des fichiers restent vides et pip les croit installés.
-  state_is_done runtime || rm -rf "${SETTINGS_SOURCE:?}/venv"
+  if ! state_is_done runtime; then
+    # Il peut être déjà activé : sans cela, python3 désignerait le venv supprimé.
+    declare -F deactivate >/dev/null && deactivate
+    unset PYTHONPATH
+    rm -rf "${SETTINGS_SOURCE:?}/venv"
+    hash -r
+  fi
   [ -x "${SETTINGS_SOURCE}/venv/bin/python" ] || python3 -m venv "${SETTINGS_SOURCE}/venv" || return 1
   activate_venv
   ensure_python_deps || return 1
