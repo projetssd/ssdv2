@@ -1,28 +1,40 @@
 ---
-- name: 'Deploying db-{{pgrole}}'
+# La version majeure suit les données existantes : les premières installations
+# sont en PostgreSQL 15, que les versions suivantes ne savent pas lire.
+- name: Choisir la version de PostgreSQL de {{ pgrole }}
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/postgresql_layout.yml"
+
+# Image officielle PostgreSQL avec l'extension pgvector, utilisée par la
+# recherche sémantique de Baserow.
+- name: Deploying db-{{ pgrole }}
   no_log: true
-  docker_container:
+  community.docker.docker_container:
     labels:
-      ssdv2.app: "{{pgrole}}"
-    name: 'db-{{pgrole}}'
+      ssdv2.app: "{{ pgrole }}"
+    name: 'db-{{ pgrole }}'
     recreate: true
-    image: 'postgres:18'
-    pull: yes
+    image: "{{ postgres_image | regex_replace('^postgres:(.+)$', 'pgvector/pgvector:pg\\1-trixie') }}"
+    pull: true
     volumes:
-      - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{pgrole}}/db-{{pgrole}}:/var/lib/postgresql"
+      - "{{ postgres_mount }}"
     env:
-      POSTGRES_USER: "{{pgrole}}"
+      POSTGRES_USER: "{{ pgrole }}"
       POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
     restart_policy: always
     networks:
       - name: 'traefik_proxy'
-    state: started
     healthcheck:
-      test: ["CMD", "pg_isready"]
-      interval: 30s
-      timeout: 20s
-      retries: 3
+      # TCP : pendant l'initialisation, le serveur temporaire n'écoute pas le réseau.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U {{ pgrole }}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    state: started
 
-- name: Wait for 10 seconds before continuing
-  wait_for:
-    timeout: 10
+- name: Attendre que db-{{ pgrole }} soit prête
+  community.docker.docker_container_info:
+    name: 'db-{{ pgrole }}'
+  register: baserow_db
+  until: baserow_db.container.State.Health.Status | default('') == 'healthy'
+  retries: 60
+  delay: 3

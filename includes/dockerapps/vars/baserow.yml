@@ -16,11 +16,15 @@ pg_env:
   DATABASE_NAME: "{{ pgrole }}"
   DATABASE_USER: "{{ pgrole }}"
   DATABASE_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
-### EMAIL SETTINGS ###
-### a verifier pas de docs complete ###
-# EMAIL_SMTP: "True"
-# EMAIL_SMTP_HOST: "servername.ndd.tld"
-# EMAIL_SMTP_PORT: "587/465/25"
-# EMAIL_SMTP_USER: "user"
-# EMAIL_SMTP_PASSWORD: "password"
-# EMAIL_SMTP_USE_TLS: "yes/no"
+  # Traefik termine le HTTPS : sans cela, certains liens de l'API sont en http.
+  BASEROW_ENABLE_SECURE_PROXY_SSL_HEADER: "yes"
+  # E-mails (invitations, mot de passe oublié) : sans SMTP, aucun message ne part.
+  # Pour les activer, copier ce fichier dans <stockage>/vars/baserow.yml,
+  # décommenter, compléter puis réinstaller Baserow.
+  # EMAIL_SMTP: "True"
+  # EMAIL_SMTP_HOST: "smtp.exemple.fr"
+  # EMAIL_SMTP_PORT: "587"
+  # EMAIL_SMTP_USER: "baserow@exemple.fr"
+  # EMAIL_SMTP_PASSWORD: "MOT_DE_PASSE"
+  # EMAIL_SMTP_USE_TLS: "yes"        # port 587 ; pour le port 465 : EMAIL_SMTP_USE_SSL
+  # FROM_EMAIL: "baserow@exemple.fr"
