@@ -1,6 +1,6 @@
 #!/bin/bash
 # Installation de SSDv2 sur un serveur vierge, en une commande :
-#   curl -fsSL https://raw.githubusercontent.com/projetssd/ssdv2/master/install.sh | bash
+#   curl -fsSL https://ssdv2.win/install | bash
 # En root : crée l'utilisateur puis continue avec lui. Avec un utilisateur
 # sudo : installe Git, clone le dépôt et lance l'installation.
 #
