@@ -164,9 +164,31 @@ stack_prepare_app() { # sous-domaine et authentification, pour ne rien redemande
   [ "$(get_from_account_yml "sub.$1.auth")" != notfound ] || manage_account_yml "sub.$1.auth" "$(stack_default_auth "$1")"
 }
 
+stack_container() { # nom du conteneur d'une application
+  case $1 in
+    streamfusion) echo stream-fusion ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# Un déploiement réussi ne suffit pas : un conteneur arrêté ou qui redémarre en
+# boucle est un échec.
+stack_app_running() {
+  local container before after
+  container=$(stack_container "$1")
+  before=$(docker inspect -f '{{.RestartCount}}' "${container}" 2>/dev/null)
+  sleep "${STACK_SETTLE:-15}"
+  after=$(docker inspect -f '{{.State.Status}} {{.RestartCount}}' "${container}" 2>/dev/null)
+  [ "${after}" = "running ${before}" ] && return 0
+  echo "$(t "Le conteneur ne reste pas démarré :") ${container} (docker logs ${container})"
+  docker logs --tail 15 "${container}" 2>&1
+  return 1
+}
+
 run_stackapp() { # appelée par run_step
   stack_prepare_app "${STACK_APP}" || return 1
-  launch_service "${STACK_APP}"
+  launch_service "${STACK_APP}" || return 1
+  stack_app_running "${STACK_APP}"
 }
 
 stack_install() {

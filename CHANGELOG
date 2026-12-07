@@ -1,9 +1,12 @@
-08/12/2026 — Menu : installer un parcours
+07/12/2026 — Menu : installer un parcours
 
 - nouvelle entrée « Installer un parcours » : streaming, téléchargement debrid
   ou torrent classique, avec le serveur multimédia au choix.
 - les questions sont posées au début, les dossiers de `~/Medias` sont créés et
   une application déjà installée est ignorée, ce qui permet de reprendre.
+- une application dont le conteneur ne reste pas démarré est signalée en échec.
+- Jellyfin, Emby et Plex : la configuration automatique n'échoue plus faute de la bibliothèque lxml (Jellyfin restait arrêté).
+- Seerr : démarre aussi quand l'identifiant de l'utilisateur n'est pas 1000.
 
 07/12/2026 — Installation : affichage épuré
 

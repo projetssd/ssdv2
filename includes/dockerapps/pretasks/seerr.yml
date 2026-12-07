@@ -1,0 +1,11 @@
+---
+# Le conteneur tourne avec l'identifiant de l'utilisateur : son dossier, y compris
+# celui d'une installation précédente (uid 1000), doit lui appartenir.
+- name: 'Dossier de configuration de {{ pgrole }}'
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config"
+    state: directory
+    recurse: true
+    owner: "{{ lookup('env','MYUID') }}"
+    group: "{{ lookup('env','MYGID') }}"

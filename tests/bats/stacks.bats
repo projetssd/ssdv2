@@ -47,3 +47,21 @@ setup() {
   [ "$(jq -r .etherremix_preset_password "$STACK_ANSWERS")" = 'mot de passe long' ]
   [ "$(stat -c %a "$SETTINGS_STORAGE/conf/ssdv2proxy.auth")" = 600 ]
 }
+
+@test "parcours : un conteneur arrêté ou qui redémarre en boucle est un échec" {
+  export STACK_SETTLE=0
+  t() { printf '%s' "$1"; }
+  docker() {
+    [ "$1" = logs ] && return 0
+    case "$3" in
+      '{{.RestartCount}}') cat "$BATS_TEST_TMPDIR/n" 2>/dev/null || echo 0 ;;
+      *) echo "$STATE" ;;
+    esac
+  }
+  STATE="running 0" stack_app_running seerr
+  STATE="exited 0" run stack_app_running jellyfin
+  [ "$status" -eq 1 ]
+  STATE="restarting 4" run stack_app_running seerr
+  [ "$status" -eq 1 ]
+  [ "$(stack_container streamfusion)" = stream-fusion ]
+}
