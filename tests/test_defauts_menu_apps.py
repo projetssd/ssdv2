@@ -13,6 +13,11 @@ APPS = ROOT / "includes/dockerapps"
 
 
 class Defauts(unittest.TestCase):
+    def test_oauth_ne_depend_pas_de_system_arch(self):
+        # system.arch n'est écrit que par les menus d'applications : absent d'un socle neuf.
+        text = (APPS / "templates/traefik/oauth.yml").read_text(encoding="utf-8")
+        self.assertNotIn("system.arch", text)
+
     def test_menu_sans_texte_null(self):
         with sqlite3.connect(f"file:{ROOT / 'menu'}?mode=ro", uri=True) as db:
             rows = db.execute("select id from menu where action = 'NULL'").fetchall()
