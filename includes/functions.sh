@@ -250,14 +250,9 @@ function install_traefik() {
 
   if [[ "$OUI" == "y" ]] || [[ "$OUI" == "Y" ]]; then
 
-    while [ -z "$SUBDOMAIN" ]; do
-      echo >&2 -n -e "${BWHITE}"$(gettext "Sous Domaine:") "${CEND}"
-      read SUBDOMAIN
-    done
-
-    if [ ! -z "$SUBDOMAIN" ]; then
-      manage_account_yml sub.traefik.traefik $SUBDOMAIN
-    fi
+    echo >&2 -n -e "${BWHITE}"$(gettext "Sous Domaine:") "${CEND}"
+    read_subdomain traefik
+    manage_account_yml sub.traefik.traefik "$SUBDOMAIN"
   else
     manage_account_yml sub.traefik.traefik traefik
   fi
@@ -328,11 +323,8 @@ function subdomain() {
     echo ""
     for line in $(cat $SERVICESPERUSER); do
 
-      SUBDOMAIN=""
-      while [ -z "$SUBDOMAIN" ]; do
-        echo >&2 -n -e "${BWHITE}"$(gettext "Sous domaine pour") ${line} "${CEND}"
-        read -r SUBDOMAIN
-      done
+      echo >&2 -n -e "${BWHITE}"$(gettext "Sous domaine pour") ${line} "${CEND}"
+      read_subdomain "${line}"
       manage_account_yml sub.${line}.${line} $SUBDOMAIN
     done
   else
@@ -356,7 +348,7 @@ function subdomain_unitaire() {
     echo ""
     [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.subdomain", "label": "Sous-domaine", "kind": "text", "secret": false}' >&2
     echo >&2 -n -e "${BWHITE}-->" $(gettext "Sous domaine pour") "${line} : " "${CEND}"
-    read SUBDOMAIN
+    read_subdomain "${line}"
   else
     SUBDOMAIN=${line}
   fi
@@ -1309,6 +1301,18 @@ function validate_subdomain_prefix() {
   validate_domain_name "${value}.example.com"
 }
 
+# Lit un sous-domaine dans SUBDOMAIN et redemande tant qu'il est invalide ;
+# sans saisie, garde la valeur par défaut ($1).
+function read_subdomain() {
+  while read -r SUBDOMAIN; do
+    SUBDOMAIN="${SUBDOMAIN,,}"
+    [ -n "${SUBDOMAIN}" ] || break
+    validate_subdomain_prefix "${SUBDOMAIN}" && return 0
+    echo >&2 -n "$(gettext "Sous-domaine invalide (lettres, chiffres et tirets), recommencez :") "
+  done
+  SUBDOMAIN="$1"
+}
+
 function manage_account_yml() {
   # usage
   # manage_account_yml key value
@@ -1573,8 +1577,8 @@ function affiche_menu_db() {
     req_new_choice="select id from menu where parent_id ${start_menu} and ordre = ${PORT_CHOICE}"
     newchoice=$(sqlite3 ${SETTINGS_SOURCE}/menu "${req_new_choice}")
     request_cpt="select count(*) from menu where parent_id = ${newchoice}"
-    cpt=$(sqlite3 ${SETTINGS_SOURCE}/menu "$request_cpt")
-    if [ "${cpt}" -eq 0 ]; then
+    cpt=$(sqlite3 ${SETTINGS_SOURCE}/menu "$request_cpt" 2>/dev/null)
+    if [ "${cpt:-0}" -eq 0 ]; then
       # pas de sous menu, on va rester sur le même
       newchoice=${precedent}
     fi

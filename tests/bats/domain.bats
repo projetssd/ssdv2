@@ -51,3 +51,17 @@ setup() {
   run validate_subdomain_prefix "-plex"
   [ "$status" -ne 0 ]
 }
+
+@test "sous-domaine: une saisie invalide est redemandée, les majuscules acceptées" {
+  manage_account_yml() { echo "$1=$2" >>"$BATS_TEST_TMPDIR/compte"; }
+  gettext() { printf '%s' "$1"; }
+  subdomain_unitaire radarr >/dev/null 2>&1 <<<$'y\nmes..films\nFilms'
+  [ "$(cat "$BATS_TEST_TMPDIR/compte")" = "sub.radarr.radarr=films" ]
+}
+
+@test "sous-domaine: sans saisie, le nom de l'application est gardé" {
+  manage_account_yml() { echo "$1=$2" >>"$BATS_TEST_TMPDIR/compte"; }
+  gettext() { printf '%s' "$1"; }
+  subdomain_unitaire radarr >/dev/null 2>&1 <<<'y'
+  [ "$(cat "$BATS_TEST_TMPDIR/compte")" = "sub.radarr.radarr=radarr" ]
+}

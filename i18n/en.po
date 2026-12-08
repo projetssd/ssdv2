@@ -809,3 +809,5 @@ msgstr "Install a stack"
 
 msgid "Le conteneur ne reste pas démarré :"
 msgstr "The container does not stay up:"
+msgid "Sous-domaine invalide (lettres, chiffres et tirets), recommencez :"
+msgstr "Invalid subdomain (letters, digits and hyphens), try again:"
