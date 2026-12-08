@@ -32,6 +32,7 @@ labels:
   traefik.http.routers.coolify-app.middlewares: "{{ 'chain-authelia@file' if auth_enabled and sub[pgrole].auth == 'authelia' | default(false)
   else 'chain-basic-auth@file' if auth_enabled and sub[pgrole].auth == 'basique' | default(false)
   else 'chain-oauth@file' if auth_enabled and sub[pgrole].auth == 'oauth' | default(false) 
+  else 'chain-oauth2-proxy@file' if auth_enabled and sub[pgrole].auth == 'oauth2-proxy'
   else 'chain-no-auth@file' if auth_enabled and sub[pgrole].auth == 'aucune'}}"
 
   traefik.http.routers.coolify-app.service: "coolify-svc"

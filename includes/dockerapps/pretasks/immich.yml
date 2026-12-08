@@ -108,6 +108,8 @@
       chain-basic-auth@file
       {% elif auth_enabled and sub[pgrole].auth == 'oauth' %}
       chain-oauth@file
+      {% elif auth_enabled and sub[pgrole].auth == 'oauth2-proxy' %}
+      chain-oauth2-proxy@file
       {% elif auth_enabled and sub[pgrole].auth == 'aucune' %}
       chain-no-auth@file
       {% else %}

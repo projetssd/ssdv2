@@ -95,6 +95,8 @@
           if auth_enabled | default(false) and (sub[pgrole].auth | default('')) == 'basique'
           else 'chain-oauth@file'
           if auth_enabled | default(false) and (sub[pgrole].auth | default('')) == 'oauth'
+          else 'chain-oauth2-proxy@file'
+          if auth_enabled | default(false) and (sub[pgrole].auth | default('')) == 'oauth2-proxy'
           else 'chain-no-auth@file'
         }}
 
