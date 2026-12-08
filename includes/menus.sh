@@ -1,11 +1,5 @@
 # shellcheck shell=bash
 
-menu_ajout_supp_applis() {
-  clear
-  manage_apps
-}
-
-
 menu_secu_system_oauth2() {
   clear
   echo ""
@@ -153,13 +147,6 @@ menu_secu_system_ajout_adresse_oauth2() {
 }
 
 
-menu_secu_systeme_iptables() {
-  clear
-  echo ""
-  ${SETTINGS_SOURCE}/includes/config/scripts/iptables.sh
-}
-
-
 menu_secu_systeme_cloudflare() {
   ${SETTINGS_SOURCE}/includes/config/scripts/cloudflare.sh
 }
@@ -169,39 +156,6 @@ menu_change_domaine() {
   clear
   echo ""
   ${SETTINGS_SOURCE}/includes/config/scripts/domain.sh
-}
-
-
-menu_change_sous_domaine() {
-  ansible-playbook ${SETTINGS_SOURCE}/includes/dockerapps/templates/ansible/ansible.yml
-  SERVICESPERUSER="$SERVICESUSER${USER}"
-  #SEEDUSER=$(cat ${TMPNAME})
-  rm ${TMPNAME}
-  rm ${SETTINGS_STORAGE}/conf/* >/dev/null 2>&1
-  subdomain
-
-
-  grep "plex" $SERVICESPERUSER >/dev/null 2>&1
-  if [ $? -eq 0 ]; then
-    ansible-playbook ${SETTINGS_SOURCE}/includes/dockerapps/vars/plex.yml
-    sed -i "/plex/d" $SERVICESPERUSER >/dev/null 2>&1
-  fi
-
-
-  install_services
-  echo $(gettext "Changement effectué")
-  echo ""
-  echo -e "\n $(gettext "Appuyer sur") ${CCYAN}[$(gettext "ENTREE")]${CEND} $(gettext "pour continuer")"
-  read -r
-}
-
-
-menu_gestion_rtorrent_cleaner() {
-  clear
-  echo ""
-  install-rtorrent-cleaner
-  docker run -it --rm -v /home/${USER}/local/rutorrent:/home/${USER}/local/rutorrent -v /run/php:/run/php magicalex/rtorrent-cleaner
-  pause
 }
 
 

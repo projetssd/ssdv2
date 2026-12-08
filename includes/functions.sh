@@ -160,16 +160,6 @@ function oauth() {
   echo ""
 }
 
-function sauve() {
-  create_dir "/var/backup/local"
-  #configuration Sauvegarde
-  echo -e "${BLUE}### BACKUP ###${NC}"
-  echo -e " ${BWHITE}"* $(gettext "Mise en place Sauvegarde")"${NC}"
-  ansible-playbook ${SETTINGS_SOURCE}/includes/config/roles/backup/tasks/main.yml
-  checking_errors $?
-  echo ""
-}
-
 function debug() {
   echo "### DEBUG ${1}"
   pause
@@ -177,10 +167,6 @@ function debug() {
 
 function update_logrotate() {
   ansible-playbook ${SETTINGS_SOURCE}/includes/config/playbooks/logrotate.yml
-}
-
-function update_log_traefik() {
-  ansible-playbook ${SETTINGS_SOURCE}/includes/config/playbooks/traefik.yml
 }
 
 function autoscan() {
@@ -191,20 +177,9 @@ function autoscan() {
   checking_errors $?
 }
 
-function check_dir() {
-  if [[ $1 != "${SETTINGS_SOURCE}" ]]; then
-    # shellcheck disable=SC2164
-    cd "${SETTINGS_SOURCE}"
-  fi
-}
-
 function create_dir() {
   ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/create_directory.yml" \
     --extra-vars '{"DIRECTORY":"'${1}'"}'
-}
-
-function conf_dir() {
-  create_dir "${SETTINGS_STORAGE}"
 }
 
 function create_file() {
@@ -212,18 +187,6 @@ function create_file() {
   MYGID=$(id -g)
   ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/create_file.yml" \
     --extra-vars '{"FILE":"'${1}'","UID":"'${TMPMYUID}'","GID":"'${MYGID}'"}'
-}
-
-function change_file_owner() {
-  ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/chown_file.yml" \
-    --extra-vars '{"FILE":"'${1}'"}'
-
-}
-
-function make_dir_writable() {
-  ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/change_rights.yml" \
-    --extra-vars '{"DIRECTORY":"'${1}'"}'
-
 }
 
 function checking_errors() {
@@ -610,15 +573,6 @@ launch_service () {
     fi
 
     return ${rc}
-}
-
-function manage_apps() {
-  echo -e "${BLUE}#################################${NC}"
-  echo -e "${BLUE}"$(gettext "GESTION DES APPLIS")"${NC}"
-  echo -e "${BLUE}#################################${NC}"
-
-  ansible-playbook ${SETTINGS_SOURCE}/includes/dockerapps/templates/ansible/ansible.yml
-
 }
 
 # Convertit une liste de valeurs en tableau JSON compact (une par ligne,
@@ -1546,14 +1500,6 @@ function stocke_public_ip() {
   fi
   echo "IPV4 = ${IPV4}"
   manage_account_yml network.ipv4 ${IPV4}
-  #IPV6=$(dig @resolver1.ipv6-sandbox.opendns.com AAAA myip.opendns.com +short -6)
-  #IPV6=$(curl -6 https://ip6.mn83.fr)
-  #if [ $? -eq 0 ]; then
-  #  echo "IPV6 = ${IPV6}"
-  #  manage_account_yml network.ipv6 "a[${IPV6}]"
-  #else
-  #  echo $(gettext "Aucune adresse ipv6 trouvée")
-  #fi
 }
 
 function install_environnement() {
@@ -2304,32 +2250,6 @@ function translation() {
   echo " == $(gettext "Génération des traductions terminées") =="
 }
 
-# Fonction pour mettre à jour un ou plusieurs containers Docker avec Watchtower
-update_containers() {
-  if [ $# -eq 0 ]; then
-    echo "Veuillez fournir au moins un nom de container."
-    return 1
-  fi
-
-  for container_name in "$@"; do
-    echo "Mise à jour du container '$container_name' avec Watchtower..."
-
-    # Exécution de Watchtower pour chaque container
-    docker run --rm -d --name watchtower_"$container_name" \
-      -e WATCHTOWER_CLEANUP=true \
-      -v /var/run/docker.sock:/var/run/docker.sock \
-      containrrr/watchtower \
-      --run-once "$container_name"
-    
-    if [ $? -eq 0 ]; then
-      echo "Mise à jour du container '$container_name' lancée avec succès."
-    else
-      echo "Échec de la mise à jour du container '$container_name'."
-    fi
-  done
-}
-
 function decypharr() {
 launch_service decypharr
 }
-
