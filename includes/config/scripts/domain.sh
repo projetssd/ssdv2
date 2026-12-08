@@ -169,6 +169,9 @@ show_report() {
   if [ "$(account_value oauth_type)" = "oauth2-proxy" ]; then
     echo -e "${CCYAN}$(gettext "Action requise : mettre à jour l'URI de redirection Google OAuth2 :")${CEND}"
     echo "  https://oauth2-proxy.${NEW_DOMAIN}/oauth2/callback"
+  elif legacy_oauth_in_use; then
+    echo -e "${CCYAN}$(gettext "Action requise : mettre à jour l'URI de redirection Google OAuth2 :")${CEND}"
+    echo "  https://oauth.${NEW_DOMAIN}/_oauth"
   fi
   if [ "$(account_value sub.traefik.auth)" = "authelia" ]; then
     echo -e "${CCYAN}$(gettext "Action requise : vérifier la configuration Authelia (domaine, cookies, URL de redirection).")${CEND}"

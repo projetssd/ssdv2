@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Non-régression : base du menu, santé d'Immich, adresse rclone, identifiants Beszel."""
 
+import base64
+import importlib.util
 import re
 import sqlite3
 import unittest
@@ -23,6 +25,27 @@ class Defauts(unittest.TestCase):
         text = (APPS / "vars/traefik.yml").read_text(encoding="utf-8")
         nus = re.findall(r"oauth_type\b(?!\s*\|\s*default).*", text)
         self.assertEqual(nus, [])
+
+    def test_toute_application_connait_oauth2_proxy(self):
+        # Sans cette branche, l'application restait sans authentification.
+        manquants = []
+        for dossier in ("vars", "pretasks", "posttasks"):
+            for fichier in (APPS / dossier).glob("*.yml"):
+                texte = fichier.read_text(encoding="utf-8")
+                if texte.count("chain-oauth@file") > len(re.findall(r"chain-oauth2-proxy(?:-api)?@file'?\s*(?:if|\n|\{%)", texte)):
+                    manquants.append(fichier.name)
+        self.assertEqual(manquants, [])
+
+    def test_verdict_google(self):
+        spec = importlib.util.spec_from_file_location("grc", ROOT / "includes/config/scripts/google_redirect_check.py")
+        grc = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(grc)
+        erreur = base64.urlsafe_b64encode(b"\n\x15redirect_uri_mismatch").decode().rstrip("=")
+        base = "https://accounts.google.com"
+        self.assertEqual(grc.verdict(f"{base}/v3/signin/identifier?x=1")[0], 0)
+        self.assertEqual(grc.verdict(f"{base}/signin/oauth/error?authError={erreur}")[0], 1)
+        for inconnu in (None, "https://exemple.fr/signin/", f"{base}/signin/oauth/error", f"{base}/autre"):
+            self.assertEqual(grc.verdict(inconnu)[0], 2, inconnu)
 
     def test_menu_sans_texte_null(self):
         with sqlite3.connect(f"file:{ROOT / 'menu'}?mode=ro", uri=True) as db:

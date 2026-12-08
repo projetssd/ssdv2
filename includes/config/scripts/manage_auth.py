@@ -36,7 +36,10 @@ AUTH_TYPES = {
     '5': 'oauth2-proxy'
 }
 
-AUTH_MENU_ORDER = ['1', '2', '3', '4', '5']  # ordre d'affichage
+# « oauth » n'est proposé qu'aux serveurs qui l'utilisent déjà.
+LEGACY_OAUTH = os.environ.get('SSDV2_LEGACY_OAUTH') == '1'
+AUTH_MENU_ORDER = [k for k in AUTH_TYPES if k != '2' or LEGACY_OAUTH]  # ordre d'affichage
+AUTH_HELP = ' '.join(f'{k}={AUTH_TYPES[k]}' for k in AUTH_MENU_ORDER)
 
 # ---------- Lecture clavier bas niveau (flèches, espace, etc.) ----------
 
@@ -191,7 +194,7 @@ class AuthManager:
 
             print(f"{line_color_start}{prefix} {checkbox} {idx+1:2d}) {app:<20} {auth_display}{line_color_end}")
 
-        print(f"\n{Colors.YELLOW}Auth types: 1=basique 2=oauth 3=authelia 4=aucune 5=oauth2-proxy{Colors.NC}\n")
+        print(f"\n{Colors.YELLOW}Auth types: {AUTH_HELP}{Colors.NC}\n")
         print(f"{Colors.WHITE}Commandes:{Colors.NC}")
         print(" ↑ / ↓  = naviguer dans la liste")
         print(" SPACE  = cocher/décocher l'app sur la ligne courante")

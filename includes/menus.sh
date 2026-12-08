@@ -1,10 +1,12 @@
 # shellcheck shell=bash
 
-menu_secu_system_oauth2() {
+menu_secu_system_oauth2_switch() {
   clear
+  logo
   echo ""
-  get_architecture
-  "${SETTINGS_SOURCE}/includes/config/scripts/oauth.sh"
+  switch_oauth_to_proxy
+  echo ""
+  read -r -p "$(gettext "Appuyer sur ENTRÉE pour continuer")" _
 }
 
 
@@ -130,14 +132,13 @@ menu_secu_system_ajout_adresse_oauth2() {
   echo ""
   echo >&2 -n -e "${BWHITE}"$(gettext "Compte(s) Gmail utilisé(s), séparés d'une virgule si plusieurs :")"${CEND}"
   read email
-  manage_account_yml oauth.account "$email"
-  if ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/oauth.yml"; then
+  if oauth2_allowed_accounts_update "$email"; then
     echo -e "${CGREEN}---------------------------------------------------------------${CEND}"
     echo -e "${CGREEN}     "$(gettext "MISE A JOUR EFFECTUEE AVEC SUCCES")"  ${CEND}"
     echo -e "${CGREEN}---------------------------------------------------------------${CEND}"
   else
     echo -e "${CRED}---------------------------------------------------------------${CEND}"
-    echo -e "${CRED}     /!\ "$(gettext "ECHEC DE LA MISE A JOUR : le service oauth n'a pas été redéployé")" /!\  ${CEND}"
+    echo -e "${CRED}     /!\ "$(gettext "ECHEC DE LA MISE A JOUR : la liste des comptes autorisés n'est pas à jour")" /!\  ${CEND}"
     echo -e "${CRED}---------------------------------------------------------------${CEND}"
   fi
 
@@ -224,7 +225,11 @@ fi
 # Activer le venv et lancer le script Python
 source "${SETTINGS_SOURCE}/venv/bin/activate"
 
+if legacy_oauth_in_use; then
+    export SSDV2_LEGACY_OAUTH=1
+fi
 python3 "${SETTINGS_SOURCE}/includes/config/scripts/manage_auth.py"
+unset SSDV2_LEGACY_OAUTH
 
 deactivate
 

@@ -98,66 +98,127 @@ function cloudflare() {
   echo ""
 }
 
-function oauth() {
-  #######################################
-  # Récupère les infos oauth
-  #######################################
+# Vrai si la clé de account.yml porte une valeur.
+function account_has() {
+  local value
+  value=$(get_from_account_yml "$1")
+  [[ "${value}" != notfound && "${value}" != None && -n "${value// /}" ]]
+}
 
-  echo -e "${BLUE}###" $(gettext "Google OAuth2 avec Traefik – Secure SSO pour les services Docker") "###${NC}"
-  echo ""
-  echo -e "${CCYAN}------------------------------------------------------------------${CEND}"
-  echo -e "${CCYAN}"$(gettext "Protocole d'identification via Google OAuth2")    "${CEND}"
-  echo -e "${CCYAN}"$(gettext "Securisation SSO pour les services Docker")       "${CEND}"
-  echo -e "${CCYAN}------------------------------------------------------------------${CEND}"
-  echo ""
-  echo -e "${CRED}------------------------------------------------------------------${CEND}"
-  echo -e "${CRED}"IMPORTANT: $(gettext "Au préalable créer un projet et vos identifiants")"${CEND}"
-  echo -e "${CRED}https://github.com/laster13/patxav/wiki 		             ${CEND}"
-  echo -e "${CRED}------------------------------------------------------------------${CEND}"
-  echo ""
-  echo >&2 -n -e "${BWHITE}"$(gettext "Souhaitez vous sécuriser vos Applis avec Google OAuth2 ? (y/n)") "${CEND}"
-  read OUI
+# Serveur resté sur l'ancien service « oauth » (traefik-forward-auth) : mêmes
+# conditions que son déploiement par Traefik.
+function legacy_oauth_in_use() {
+  case "$(get_from_account_yml oauth_type)" in
+    notfound|None|oauth) ;;
+    *) return 1 ;;
+  esac
+  account_has oauth.client && account_has oauth.secret && account_has oauth.account
+}
 
-  if [[ "$OUI" == "y" ]] || [[ "$OUI" == "Y" ]]; then
-    if [ -z "$oauth_client" ] || [ -z "$oauth_secret" ] || [ -z "$email" ]; then
-      oauth_client=$1
-      oauth_secret=$2
-      email=$3
-    fi
+function oauth2_proxy_emails_write() {
+  sudo mkdir -p /etc/oauth2_proxy &&
+    printf '%s\n' "$1" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' |
+      sudo tee /etc/oauth2_proxy/emails.txt >/dev/null &&
+    sudo chmod 644 /etc/oauth2_proxy/emails.txt
+}
 
-    while [ -z "$oauth_client" ]; do
-      echo >&2 -n -e "${BWHITE}Oauth_client: ${CEND}"
-      read oauth_client
-      manage_account_yml oauth.client "$oauth_client"
-    done
-
-    while [ -z "$oauth_secret" ]; do
-      echo >&2 -n -e "${BWHITE}Oauth_secret: ${CEND}"
-      read oauth_secret
-      manage_account_yml oauth.secret "$oauth_secret"
-    done
-
-    while [ -z "$email" ]; do
-      echo >&2 -n -e "${BWHITE}"$(gettext "Compte Gmail utilisé(s), séparés d'une virgule si plusieurs:") "${CEND}"
-      read email
-      manage_account_yml oauth.account "$email"
-    done
-
-    openssl=$(openssl rand -hex 16)
-    manage_account_yml oauth.openssl "$openssl"
-
-    echo ""
-    echo -e "${CRED}---------------------------------------------------------------${CEND}"
-    echo -e "${CCYAN}"    IMPORTANT:	$(gettext "Avant la 1ere connexion")"${CEND}"
-    echo -e "${CCYAN}"    		- $(gettext "Nettoyer l'historique de votre navigateur")"${CEND}"
-    echo -e "${CCYAN}"   		- $(gettext "déconnection de tout compte google")"${CEND}"
-    echo -e "${CRED}---------------------------------------------------------------${CEND}"
-    echo ""
-    echo -e "\n $(gettext "Appuyer sur") ${CCYAN}[$(gettext "ENTREE")]${CEND} $(gettext "pour continuer")"
-    read -r
+# $1 : client, $2 : secret, $3 : comptes autorisés (séparés par des virgules).
+function oauth2_proxy_account() {
+  [ -z "$1" ] || manage_account_yml oauth2proxy.client "$1" || return 1
+  [ -z "$2" ] || manage_account_yml oauth2proxy.secret "$2" || return 1
+  if [ -n "$3" ]; then
+    manage_account_yml oauth2proxy.account "$3" && oauth2_proxy_emails_write "$3" || return 1
   fi
+  account_has oauth2proxy.openssl || manage_account_yml oauth2proxy.openssl "$(openssl rand -hex 16)" || return 1
+  account_has oauth2proxy.client && account_has oauth2proxy.secret && account_has oauth2proxy.account || return 0
+  case "$(get_from_account_yml oauth_type)" in
+    notfound|None|oauth|oauth2-proxy)
+      manage_account_yml oauth_type oauth2-proxy && manage_account_yml oauth_enabled true
+      ;;
+  esac
+}
 
+# Identifiants Google fournis par l'installation non interactive. Un serveur resté
+# sur « oauth » n'est pas basculé à son insu ; les autres reçoivent OAuth2 Proxy.
+function configure_google_account() {
+  [ -z "$1" ] && return 0
+  if legacy_oauth_in_use; then
+    manage_account_yml oauth.client "$1" || return 1
+    [ -z "$2" ] || manage_account_yml oauth.secret "$2" || return 1
+    [ -z "$3" ] || manage_account_yml oauth.account "$3" || return 1
+    account_has oauth.openssl || manage_account_yml oauth.openssl "$(openssl rand -hex 16)"
+    return
+  fi
+  oauth2_proxy_account "$1" "$2" "$3"
+}
+
+function oauth2_allowed_accounts_update() {
+  if legacy_oauth_in_use; then
+    manage_account_yml oauth.account "$1" &&
+      ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/oauth.yml"
+  else
+    # oauth2-proxy relit le fichier sans redémarrage.
+    [ -n "$1" ] && oauth2_proxy_account "" "" "$1"
+  fi
+}
+
+function oauth2_proxy_redirect_uri() {
+  echo "https://oauth2-proxy.$(get_from_account_yml user.domain)/oauth2/callback"
+}
+
+# Affiché sur le menu principal tant que le serveur utilise « oauth ».
+function legacy_oauth_warning() {
+  legacy_oauth_in_use || return 0
+  echo -e "${CRED}$(gettext "L'ancienne connexion Google (« oauth ») n'est plus maintenue.")${CEND}"
+  echo -e "${CCYAN}$(gettext "Ajoutez cette adresse de redirection dans la console Google :") $(oauth2_proxy_redirect_uri)${CEND}"
+  echo -e "${CCYAN}$(gettext "Puis : Sécurisation système > Sécuriser Traefik avec Google OAuth2 > Passer à OAuth2 Proxy")${CEND}"
   echo ""
+}
+
+# 0 : adresse déclarée chez Google ; 1 : refusée ; autre : vérification impossible.
+function google_redirect_check() {
+  python3 "${SETTINGS_SOURCE}/includes/config/scripts/google_redirect_check.py" "$1" "$2"
+}
+
+function switch_oauth_to_proxy() {
+  if ! legacy_oauth_in_use; then
+    echo "$(gettext "Rien à basculer : l'ancienne connexion Google (« oauth ») n'est pas utilisée.")"
+    return 0
+  fi
+  local client uri answer rc=0 traefik_auth
+  client=$(get_from_account_yml oauth.client)
+  uri=$(oauth2_proxy_redirect_uri)
+  echo "$(gettext "Adresse de redirection à déclarer dans la console Google :") ${uri}"
+  google_redirect_check "${client}" "${uri}" || rc=$?
+  case ${rc} in
+    0) echo "$(gettext "Google reconnaît cette adresse.")" ;;
+    1)
+      echo "$(gettext "Google refuse cette adresse : ajoutez-la puis recommencez (la prise en compte peut demander quelques minutes). Rien n'a été modifié.")" >&2
+      return 1
+      ;;
+    *) echo "$(gettext "Impossible de vérifier l'adresse auprès de Google : contrôlez-la avant de continuer.")" ;;
+  esac
+  read -r -p "$(gettext "Passer à OAuth2 Proxy maintenant ? (y/N) ")" answer
+  case "${answer,,}" in
+    y|yes|o|oui) ;;
+    *) echo "$(gettext "Annulé.")"; return 0 ;;
+  esac
+
+  traefik_auth=$(get_from_account_yml sub.traefik.auth)
+  oauth2_proxy_account "${client}" "$(get_from_account_yml oauth.secret)" "$(get_from_account_yml oauth.account)" || return 1
+  [ "${traefik_auth}" != oauth ] || manage_account_yml sub.traefik.auth oauth2-proxy
+  if ! deploy_traefik; then
+    manage_account_yml oauth2proxy " "
+    manage_account_yml oauth_type " "
+    [ "${traefik_auth}" != oauth ] || manage_account_yml sub.traefik.auth oauth
+    deploy_traefik
+    echo "$(gettext "Échec du déploiement : retour à l'ancienne connexion Google.")" >&2
+    return 1
+  fi
+  # L'ancien service reste en place tant qu'une application dépend encore de lui.
+  migrate_oauth_apps_to_proxy || return 1
+  docker rm -f oauth >/dev/null 2>&1
+  echo "$(gettext "OAuth2 Proxy installé et configuré")"
 }
 
 function debug() {
@@ -258,31 +319,15 @@ function install_traefik() {
   fi
 
   # choix authentification traefik
+  local hint=""
+  legacy_oauth_in_use && hint="2 => oauth | "
   echo ""
-  echo >&2 -n -e "${BWHITE}"$(gettext "Choix de Authentification pour traefik") "[ Enter ] 1 => basique | 2 => oauth | 3 => authelia | 5 => oauth2-proxy :${CEND}"
+  echo >&2 -n -e "${BWHITE}"$(gettext "Choix de Authentification pour traefik") "[ Enter ] 1 => basique | ${hint}3 => authelia | 5 => oauth2-proxy :${CEND}"
   read AUTH
-  case $AUTH in
-  1)
-    TYPE_AUTH=basique
-    ;;
-
-  2)
-    TYPE_AUTH=oauth
-    ;;
-
-  3)
-    TYPE_AUTH=authelia
-    ;;
-
-  5)
-    TYPE_AUTH=oauth2-proxy
-    ;;
-
-  *)
+  if [ "${AUTH}" = 4 ] || ! TYPE_AUTH=$(auth_type_from_choice "${AUTH}"); then
     TYPE_AUTH=basique
     echo -e "${BWHITE}"$(gettext "Pas de choix sélectionné, on passe sur une auth basique")"${CEND}"
-    ;;
-  esac
+  fi
   manage_account_yml sub.traefik.auth ${TYPE_AUTH}
 
   echo ""
@@ -356,80 +401,42 @@ function subdomain_unitaire() {
 }
 
 function auth() {
-
+  local line
   echo ""
   for line in $(cat $SERVICESPERUSER); do
-
-    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, {"value": "2", "label": "oauth"}, {"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}' >&2
-    read -rp $'\e\033[1;37m --> Authentification '${line}' [ Enter ] 1 => basique (défaut) | 2 => oauth | 3 => authelia | 4 => aucune | 5 => oauth2-proxy: ' AUTH
-
-    case $AUTH in
-    1)
-      TYPE_AUTH=basique
-      ;;
-
-    2)
-      TYPE_AUTH=oauth
-      ;;
-
-    3)
-      TYPE_AUTH=authelia
-      ;;
-
-    4)
-      TYPE_AUTH=aucune
-      ;;
-
-    5)
-      TYPE_AUTH=oauth2-proxy
-      ;;
-
-    *)
-      TYPE_AUTH=basique
-      echo -e "${BWHITE}"$(gettext "Pas de choix sélectionné, on passe sur une auth basique")"${CEND}"
-      ;;
-    esac
-
-    manage_account_yml sub.${line}.auth ${TYPE_AUTH}
+    auth_unitaire "${line}"
   done
 }
 
+# « oauth » (réponse 2) n'est proposé qu'aux serveurs qui l'utilisent déjà.
+function auth_type_from_choice() {
+  case $1 in
+    1) echo basique ;;
+    2) if legacy_oauth_in_use; then echo oauth; else echo oauth2-proxy; fi ;;
+    3) echo authelia ;;
+    4) echo aucune ;;
+    5) echo oauth2-proxy ;;
+    *) return 1 ;;
+  esac
+}
+
 function auth_unitaire() {
-  line=$1
+  local line=$1 option="" hint="" AUTH TYPE_AUTH
   echo ""
+  if legacy_oauth_in_use; then
+    option='{"value": "2", "label": "oauth"}, '
+    hint='2 => oauth | '
+  fi
 
-  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, {"value": "2", "label": "oauth"}, {"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}' >&2
-  read -rp $'\e\033[1;37m --> Authentification '${line}' [ Enter ] 1 => basique (défaut) | 2 => oauth | 3 => authelia | 4 => aucune | 5 => oauth2-proxy: ' AUTH
+  [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT {"id": "app.auth", "label": "Authentification", "kind": "choice", "secret": false, "options": [{"value": "1", "label": "basique"}, %s{"value": "3", "label": "authelia"}, {"value": "4", "label": "aucune"}, {"value": "5", "label": "oauth2-proxy"}]}\n' "${option}" >&2
+  read -rp $'\e\033[1;37m --> Authentification '"${line}"' [ Enter ] 1 => basique (défaut) | '"${hint}"'3 => authelia | 4 => aucune | 5 => oauth2-proxy: ' AUTH
 
-  case $AUTH in
-  1)
-    TYPE_AUTH=basique
-    ;;
-
-  2)
-    TYPE_AUTH=oauth
-    ;;
-
-  3)
-    TYPE_AUTH=authelia
-    ;;
-
-  4)
-    TYPE_AUTH=aucune
-    ;;
-
-  5)
-    TYPE_AUTH=oauth2-proxy
-    ;;
-
-  *)
+  if ! TYPE_AUTH=$(auth_type_from_choice "${AUTH}"); then
     TYPE_AUTH=basique
     echo -e "${BWHITE}"$(gettext "Pas de choix sélectionné, on passe sur une auth basique")"${CEND}"
-    ;;
-  esac
+  fi
 
   manage_account_yml sub.${line}.auth ${TYPE_AUTH}
-
 }
 
 function choose_services() {
@@ -1532,6 +1539,7 @@ function affiche_menu_db() {
   fi
   clear
   logo
+  [ -n "${precedent}" ] || legacy_oauth_warning
 
   # chargement des menus
   request="select * from menu where parent_id ${start_menu} ORDER BY ordre"
@@ -2010,6 +2018,14 @@ function oauth2_repair_run() {
   python3 "${SETTINGS_SOURCE}/includes/config/scripts/oauth2_repair.py" repair --apply
 }
 
+# Vrai tant qu'un router de l'application demande encore « oauth » (router au nom
+# particulier, que apply_auth_label laisse en l'état).
+function app_uses_legacy_chain() {
+  collect_app_containers "$1" |
+    xargs -r docker inspect --format '{{ range .Config.Labels }}{{ println . }}{{ end }}' 2>/dev/null |
+    grep -q 'chain-oauth@file'
+}
+
 # L'activation d'OAuth2 Proxy retire le service « oauth » et son sous-domaine :
 # les applications qui l'utilisaient encore ne pourraient plus ouvrir de session.
 function migrate_oauth_apps_to_proxy() {
@@ -2019,10 +2035,10 @@ function migrate_oauth_apps_to_proxy() {
     [ "$(get_from_account_yml "sub.${app}.auth")" = oauth ] || continue
     echo "$(gettext "Bascule vers OAuth2 Proxy :") ${app}"
     manage_account_yml "sub.${app}.auth" oauth2-proxy
-    if apply_auth_label "${app}"; then
+    # Compte laissé sur oauth2-proxy même en échec : une réinstallation suffit.
+    if apply_auth_label "${app}" && ! app_uses_legacy_chain "${app}"; then
       bascule=1
     else
-      manage_account_yml "sub.${app}.auth" oauth
       echecs+=("${app}")
     fi
   done 3< <(sqlite3 "${SETTINGS_SOURCE}/ssddb" "select name from applications;" 2>/dev/null)

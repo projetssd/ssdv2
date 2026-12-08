@@ -233,15 +233,9 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   [ "$status" -eq 0 ]
 }
 
-@test "oauth : le secret de session est créé avec les identifiants Google, une seule fois" {
-  manage_account_yml() { echo "$1=$2" >>"$CALLS"; }
-  get_from_account_yml() { grep -q "^$1=" "$CALLS" && sed -n "s/^$1=//p" "$CALLS" || echo notfound; }
-  SSD_OAUTH_CLIENT=id SSD_OAUTH_SECRET=s SSD_OAUTH_MAIL=a@b.c
-  engine_oauth_account
-  engine_oauth_account
-  [ "$(grep -c '^oauth.openssl=[0-9a-f]\{32\}$' "$CALLS")" -eq 1 ]
-}
-
-@test "oauth : autoinstall crée aussi le secret sur un serveur déjà installé" {
-  grep -q 'engine_oauth_account\|oauth.openssl' "$ROOT/autoinstall.sh"
+@test "oauth : l'installation non interactive passe les identifiants Google, autoinstall compris" {
+  configure_google_account() { echo "google $*" >>"$CALLS"; }
+  SSD_OAUTH_CLIENT=c SSD_OAUTH_SECRET=s SSD_OAUTH_MAIL=m engine_oauth_account
+  grep -qx 'google c s m' "$CALLS"
+  grep -q '^configure_google_account ' "$ROOT/autoinstall.sh"
 }

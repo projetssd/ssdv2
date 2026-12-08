@@ -339,14 +339,9 @@ account_default() {
   manage_account_yml "$1" "$2"
 }
 
-# Identifiants Google fournis par l'environnement. Le secret de session n'était
-# créé que par le menu : sans lui, le service OAuth ne démarre pas.
 engine_oauth_account() {
   [ -z "${SSD_OAUTH_CLIENT:-}" ] && return 0
-  manage_account_yml oauth.client "${SSD_OAUTH_CLIENT}" || return 1
-  [ -z "${SSD_OAUTH_SECRET:-}" ] || manage_account_yml oauth.secret "${SSD_OAUTH_SECRET}" || return 1
-  [ -z "${SSD_OAUTH_MAIL:-}" ] || manage_account_yml oauth.account "${SSD_OAUTH_MAIL}" || return 1
-  account_default oauth.openssl "$(openssl rand -hex 16)"
+  configure_google_account "${SSD_OAUTH_CLIENT:-}" "${SSD_OAUTH_SECRET:-}" "${SSD_OAUTH_MAIL:-}"
 }
 
 run_account() {
