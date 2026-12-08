@@ -222,3 +222,13 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   run engine_run_steps
   [[ "$output" == *"Docker "*"✔"* ]]
 }
+
+@test "reprise : une étape en échec est rejouée même si son conteneur tourne déjà" {
+  docker() { echo true; }
+  state_mark traefik failed
+  run check_traefik
+  [ "$status" -ne 0 ]
+  state_mark traefik ok
+  run check_traefik
+  [ "$status" -eq 0 ]
+}

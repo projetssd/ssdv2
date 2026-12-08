@@ -454,7 +454,11 @@ engine_extra_vars() {
   echo "${ENGINE_DIR}/extra-vars.json"
 }
 
-check_traefik() { container_running traefik; }
+# Un conteneur peut tourner alors que son déploiement a échoué plus loin (OAuth
+# vient après Traefik) : une étape en échec se rejoue.
+state_has_failed() { grep -qx "$1=failed" "${ENGINE_STATE}" 2>/dev/null; }
+
+check_traefik() { ! state_has_failed traefik && container_running traefik; }
 
 run_traefik() {
   ANSIBLE_EXTRA_VARS_FILE=$(engine_extra_vars false)
@@ -462,11 +466,11 @@ run_traefik() {
   deploy_traefik
 }
 
-check_crowdsec() { container_running crowdsec; }
+check_crowdsec() { ! state_has_failed crowdsec && container_running crowdsec; }
 run_crowdsec() { launch_service crowdsec; }
 
 check_webui() {
-  container_running ssdv2webui &&
+  ! state_has_failed webui && container_running ssdv2webui &&
     [[ "$(docker inspect -f '{{.Config.Image}}' ssdv2webui)" == "${WEBUI_IMAGE}"* ]]
 }
 
