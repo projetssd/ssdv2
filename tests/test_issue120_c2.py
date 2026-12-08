@@ -21,6 +21,8 @@ from pathlib import Path
 import jinja2
 import yaml
 
+from auth_chain import auth_chain
+
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ROOT / "includes/dockerapps"
 ANSIBLE = Path(os.environ.get("ANSIBLE_PLAYBOOK") or shutil.which("ansible-playbook")
@@ -153,6 +155,7 @@ class UbooquityRoutesTest(unittest.TestCase):
         data = load("vars", "ubooquity")
         context = dict(data, sub={"ubooquity": {"ubooquity": "livres", "auth": auth}}, sub_enabled=True,
                        auth_enabled=True, user={"domain": "ex.org"}, oauth2proxy_enabled=False)
+        context["ssd_auth_chain"] = auth_chain("ubooquity", context["sub"])
         return yaml.safe_load(render(self.TEMPLATE.read_text(), **context))
 
     def test_library_is_the_main_route_and_admin_has_its_own(self):
@@ -177,7 +180,7 @@ class UbooquityRoutesTest(unittest.TestCase):
     def test_apps_without_extra_routes_are_unchanged(self):
         context = dict(pgrole="radarr", intport="7878", sub={"radarr": {"radarr": "r", "auth": "basique"}},
                        sub_enabled=True, auth_enabled=True, user={"domain": "ex.org"}, extra_labels="",
-                       oauth2proxy_enabled=False)
+                       oauth2proxy_enabled=False, ssd_auth_chain="chain-basic-auth@file")
         labels = yaml.safe_load(render(self.TEMPLATE.read_text(), **context))
         self.assertEqual([k for k in labels if "admin" in k], [])
 

@@ -101,20 +101,7 @@
 
 - name: Define middleware chain
   set_fact:
-    middleware_chain: >
-      {% if sub[pgrole].auth == 'authelia' %}
-      chain-authelia@file
-      {% elif auth_enabled and sub[pgrole].auth == 'basique' %}
-      chain-basic-auth@file
-      {% elif auth_enabled and sub[pgrole].auth == 'oauth' %}
-      chain-oauth@file
-      {% elif auth_enabled and sub[pgrole].auth == 'oauth2-proxy' %}
-      chain-oauth2-proxy@file
-      {% elif auth_enabled and sub[pgrole].auth == 'aucune' %}
-      chain-no-auth@file
-      {% else %}
-      ''
-      {% endif %}
+    middleware_chain: "{{ ssd_auth_chain }}"
 
 - name: Create immich_server
   no_log: true

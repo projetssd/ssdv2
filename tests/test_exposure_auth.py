@@ -5,6 +5,8 @@ import unittest
 import jinja2
 import yaml
 
+from auth_chain import auth_chain
+
 ROOT = Path(__file__).resolve().parents[1]
 APPS = ROOT / 'includes/dockerapps'
 
@@ -36,7 +38,8 @@ def common_labels(auth=None, oauth2proxy=False):
     sub = {'seafile': {'auth': auth}} if auth else {'seafile': {}}
     text = env.from_string(TEMPLATE.read_text()).render(
         pgrole='seafile', intport='80', sub=sub, sub_enabled=False, user={'domain': 'exemple.fr'},
-        auth_enabled=bool(auth), oauth2proxy_enabled=oauth2proxy)
+        oauth2proxy_enabled=oauth2proxy,
+        ssd_auth_chain=auth_chain('seafile', sub, oauth2proxy))
     return yaml.safe_load(text)
 
 
@@ -71,10 +74,10 @@ class SeafileTest(unittest.TestCase):
         labels = common_labels('oauth2-proxy')
         self.assertEqual(labels['traefik.http.routers.seafile-api-rtr.middlewares'], 'chain-oauth2-proxy-api@file')
 
-    def test_sans_choix_enregistre_pas_d_authentification_imposee(self):
-        # Comme toutes les applications : sans choix, pas d'authentification Traefik
-        # (installations antérieures où la question n'était pas posée).
-        self.assertEqual(common_labels()['traefik.http.routers.seafile-rtr.middlewares'], 'chain-no-auth@file')
+    def test_sans_choix_enregistre_l_acces_reste_protege(self):
+        self.assertEqual(common_labels()['traefik.http.routers.seafile-rtr.middlewares'], 'chain-basic-auth@file')
+        self.assertEqual(common_labels(oauth2proxy=True)['traefik.http.routers.seafile-rtr.middlewares'],
+                         'chain-oauth2-proxy@file')
 
     def test_sous_domaine_lu_dans_sub_pgrole(self):
         condition = seafile_fact('sub_enabled')
@@ -103,15 +106,11 @@ class PortsHoteTest(unittest.TestCase):
 
 
 class EspocrmTest(unittest.TestCase):
-    def test_routeur_websocket_suit_auth_enabled(self):
+    def test_routeur_websocket_suit_la_chaine_commune(self):
         tasks = load('posttasks/espocrm.yml')
         task = next(t for t in tasks if t.get('name') == 'Create espocrm-websocket')
         template = task['docker_container']['labels']['traefik.http.routers.espocrm-ws.middlewares']
-        self.assertNotIn('check.stat.exists', template)
-        context = {'pgrole': 'espocrm', 'auth_enabled': True, 'sub': {'espocrm': {'auth': 'authelia'}}}
-        self.assertEqual(render(template, **context).strip(), 'chain-authelia@file')
-        context['sub'] = {'espocrm': {'auth': 'basique'}}
-        self.assertEqual(render(template, **context).strip(), 'chain-basic-auth@file')
+        self.assertEqual(template, '{{ ssd_auth_chain }}')
 
 
 class AiostreamsTest(unittest.TestCase):

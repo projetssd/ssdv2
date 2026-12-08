@@ -2002,7 +2002,15 @@ function apply_auth_label() {
     oauth)        chain="chain-oauth@file" ;;
     authelia)     chain="chain-authelia@file" ;;
     oauth2-proxy) chain="chain-oauth2-proxy@file" ;;
-    *)            chain="chain-no-auth@file" ;;
+    aucune)       chain="chain-no-auth@file" ;;
+    # Valeur inconnue : même repli protégé que ssd_auth_chain.
+    *)
+      if account_has oauth2proxy.client; then
+        chain="chain-oauth2-proxy@file"
+      else
+        chain="chain-basic-auth@file"
+      fi
+      ;;
   esac
   local conteneurs
   conteneurs=$(collect_app_containers "$app")
@@ -2015,7 +2023,7 @@ function apply_auth_label() {
   if [ -x "${SETTINGS_SOURCE}/venv/bin/python" ]; then
     py="${SETTINGS_SOURCE}/venv/bin/python"
   fi
-  local rc=0 c current
+  local rc=0 c current found=0
   while IFS= read -r c; do
     [ -z "${c}" ] && continue
     current=$(docker inspect --format "{{ index .Config.Labels \"${label}\" }}" "$c" 2>/dev/null)
@@ -2023,18 +2031,25 @@ function apply_auth_label() {
       echo "${c} : pas de router « ${app}-rtr », ignoré (label inchangé)"
       continue
     fi
+    found=1
     echo "${c} : « ${current} » → « ${chain} »"
     # Routes supplémentaires de l'application (extra_routes, ex. ubooquity-admin-rtr) :
-    # même authentification que le router principal (hors routers -api-rtr).
+    # même authentification que le router principal (hors routers -api-rtr et routes
+    # volontairement publiques, qui n'ont pas la chaîne du router principal).
     local extra_args=() extra_label
     while IFS= read -r extra_label; do
       [ -z "${extra_label}" ] && continue
+      [ "$(docker inspect --format "{{ index .Config.Labels \"${extra_label}\" }}" "$c" 2>/dev/null)" = "${current}" ] || continue
       extra_args+=(--label "${extra_label}=${chain}")
     done < <(docker inspect --format '{{ range $k, $v := .Config.Labels }}{{ $k }}{{ println }}{{ end }}' "$c" 2>/dev/null \
       | grep -E "^traefik\.http\.routers\.${app}-[a-z0-9]+-rtr\.middlewares$" \
       | grep -v -x "traefik.http.routers.${app}-api-rtr.middlewares")
     "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" ${extra_args[@]+"${extra_args[@]}"} || rc=1
   done <<< "${conteneurs}"
+  if [ "${found}" -eq 0 ]; then
+    echo "Authentification de ${app} non appliquée : réinstaller l'application." >&2
+    return 1
+  fi
   return ${rc}
 }
 

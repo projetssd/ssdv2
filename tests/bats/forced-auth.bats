@@ -77,3 +77,37 @@ teardown() {
   ! grep -q 'ubooquity-api-rtr' "$TESTDIR/args"
   ! grep -q 'autre-admin' "$TESTDIR/args"
 }
+
+# Prépare apply_auth_label : $1 = router principal, la route « torznab » est publique.
+auth_label_factice() {
+  mkdir -p "$SETTINGS_SOURCE/includes/config/scripts" "$TESTDIR/bin"
+  printf 'pass\n' > "$SETTINGS_SOURCE/includes/config/scripts/recreate_app_container.py"
+  printf '#!/bin/sh\nshift\nprintf "%%s\\n" "$@" >> "%s/args"\n' "$TESTDIR" > "$TESTDIR/bin/python3"
+  chmod +x "$TESTDIR/bin/python3"
+  PATH="$TESTDIR/bin:$PATH"
+  collect_app_containers() { echo app; }
+  ROUTER=$1
+  docker() {
+    case "$*" in
+      *range*) printf '%s\n' traefik.http.routers.app-rtr.middlewares traefik.http.routers.app-torznab-rtr.middlewares ;;
+      *app-torznab-rtr*) echo 'chain-no-auth@file' ;;
+      *"routers.${ROUTER}.middlewares"*) echo 'chain-basic-auth@file' ;;
+    esac
+  }
+}
+
+@test "changement d'authentification : une route volontairement publique le reste" {
+  auth_label_factice app-rtr
+  TEST_AUTH=authelia
+  run apply_auth_label app
+  [ "$status" -eq 0 ]
+  ! grep -q torznab "$TESTDIR/args"
+}
+
+@test "changement d'authentification : aucun routeur reconnu, l'échec est signalé" {
+  auth_label_factice autre-nom
+  TEST_AUTH=authelia
+  run apply_auth_label app
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"réinstaller"* ]]
+}
