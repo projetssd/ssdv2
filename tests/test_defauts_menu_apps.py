@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Non-régression : base du menu, santé d'Immich, adresse rclone, identifiants Beszel."""
+
+import re
+import sqlite3
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+APPS = ROOT / "includes/dockerapps"
+
+
+class Defauts(unittest.TestCase):
+    def test_menu_sans_texte_null(self):
+        with sqlite3.connect(f"file:{ROOT / 'menu'}?mode=ro", uri=True) as db:
+            rows = db.execute("select id from menu where action = 'NULL'").fetchall()
+        self.assertEqual(rows, [], "action « NULL » en texte : le menu l'exécute comme une commande")
+
+    def test_pas_de_syntaxe_compose_dans_les_healthchecks(self):
+        # docker_container ne traduit pas « $$ » : le shell y met son numéro de processus.
+        fautifs = [
+            f"{p.name}:{n}"
+            for p in [*APPS.glob("pretasks/**/*.yml"), *APPS.glob("vars/*.yml")]
+            for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+            if line.strip().startswith("test:") and "$$" in line
+        ]
+        self.assertEqual(fautifs, [])
+
+    def test_accolades_des_adresses_rclone(self):
+        text = (ROOT / "includes/config/roles/rclone/tasks/build_url.yml").read_text(encoding="utf-8")
+        for line in re.findall(r"rclone_download_url: (.+)", text):
+            self.assertEqual(len(re.findall(r"\{\{[^{}]*\}\}", line)), line.count("{{"), line)
+
+    def test_beszel_exige_les_identifiants_a_la_premiere_installation(self):
+        tasks = yaml.safe_load((APPS / "pretasks/beszel.yml").read_text(encoding="utf-8"))
+        names = [t.get("name") for t in tasks]
+        garde = next(t for t in tasks if t.get("name") == "Exiger les identifiants à la première installation")
+        self.assertIn("not beszel_hub_db.stat.exists", garde["when"])
+        self.assertLess(names.index("Chercher une base Beszel existante"), names.index(garde["name"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
