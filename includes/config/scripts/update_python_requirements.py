@@ -30,16 +30,13 @@ PACKAGES = [
     "ansible",
     "blessed",
     "colorama",
-    "configparser",
     "dnspython",
     "docker",
     "inquirer",
-    "jsons",
     "lxml",
     "netaddr",
     "python-debian",
     "requests",
-    "shyaml",
 ]
 
 # Versions de Python des distributions prises en charge : Ubuntu 22.04 (3.10),

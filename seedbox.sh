@@ -2,7 +2,6 @@
 
 # on change tout de suite le path pour la suite
 export PATH="$HOME/.local/bin:$PATH"
-export IFSORIGIN="${IFS}"
 
 # Absolute path to this script.
 CURRENT_SCRIPT=$(readlink -f "$0")

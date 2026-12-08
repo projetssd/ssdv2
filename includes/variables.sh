@@ -94,17 +94,8 @@ fi
 
 export SETTINGS_SOURCE=${SETTINGS_SOURCE}
 export SETTINGS_STORAGE=${SETTINGS_STORAGE}
-export SERVICESAVAILABLE="${SETTINGS_SOURCE}/includes/config/services-available"
-export WEBSERVERAVAILABLE="${SETTINGS_SOURCE}/includes/config/webserver-available"
-export PROJECTSAVAILABLE="${SETTINGS_SOURCE}/includes/config/projects-available"
-export MEDIAVAILABLE="${SETTINGS_SOURCE}/includes/config/media-available"
-export SERVICES="${SETTINGS_SOURCE}/includes/config/services"
 export SERVICESUSER="${SETTINGS_STORAGE}/services-"
 export SERVICESPERUSER="${SERVICESUSER}${USER}"
-export PROJECTUSER="${SETTINGS_STORAGE}/projects-"
-export MEDIASUSER="${SETTINGS_STORAGE}/media-"
-export MEDIASPERUSER=${MEDIASUSER}${USER}
-export PACKAGESFILE="${SETTINGS_SOURCE}/includes/config/packages"
 export TMPDOMAIN=${SETTINGS_SOURCE}/tmp/domain
 export TMPNAME=${SETTINGS_SOURCE}/tmp/name
 export TMPGROUP=${SETTINGS_SOURCE}/tmp/group
