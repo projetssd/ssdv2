@@ -30,6 +30,7 @@ class Defauts(unittest.TestCase):
 
     def test_accolades_des_adresses_rclone(self):
         text = (ROOT / "includes/config/roles/rclone/tasks/build_url.yml").read_text(encoding="utf-8")
+        self.assertNotIn("repos/ncw/", text, "ancien dépôt : GitHub répond 301 et aucune version n'est trouvée")
         for line in re.findall(r"rclone_download_url: (.+)", text):
             self.assertEqual(len(re.findall(r"\{\{[^{}]*\}\}", line)), line.count("{{"), line)
 
