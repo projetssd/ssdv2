@@ -27,6 +27,23 @@
   register: beszel_password_input
   no_log: true
 
+# Sans réponse (WebUI, ssdv2ctl), le hub démarrerait sans compte et ne serait
+# plus réparable sans effacer ses données. Un hub existant garde le sien.
+- name: Chercher une base Beszel existante
+  become: true
+  ansible.builtin.stat:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/beszel_data/data.db"
+  register: beszel_hub_db
+
+- name: Exiger les identifiants à la première installation
+  ansible.builtin.fail:
+    msg: >-
+      Beszel a besoin d'un email et d'un mot de passe (8 caractères minimum) :
+      lancez l'installation depuis le menu, dans un terminal.
+  when:
+    - not beszel_hub_db.stat.exists
+    - "'@' not in (beszel_email_input.user_input | default('')) or (beszel_password_input.user_input | default('') | length) < 8"
+
 - name: Définir les identifiants Beszel
   no_log: true
   ansible.builtin.set_fact:
