@@ -2,7 +2,6 @@
 import os
 import sys
 import subprocess
-import re
 import time
 import termios
 import tty
@@ -118,10 +117,6 @@ def manage_account_yml(key: str, value: str) -> bool:
     if "impossible de continuer" in output or "ERROR" in output:
         return False
     return True
-
-def launch_service(app_name: str) -> bool:
-    return call_bash_function_live("launch_service", app_name)
-
 
 def apply_auth_label(app_name: str) -> bool:
     """Applique l'auth en ne recréant que le label Traefik (sans playbook)."""

@@ -117,7 +117,6 @@
 
     - name: Tester la configuration CrowdSec avec la whitelist
       ansible.builtin.command: docker exec crowdsec crowdsec -t
-      register: crowdsec_whitelist_test
       changed_when: false
       when: crowdsec_whitelist_deploy.changed
   rescue:

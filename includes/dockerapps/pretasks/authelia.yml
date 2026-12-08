@@ -71,11 +71,6 @@
     docker run authelia/authelia:4.37.5 authelia hash-password {{ user.pass | quote }} | cut -d: -f2 | sed 's/ //g'
   register: password
 
-- name: Generate random key
-  no_log: true
-  set_fact:
-    my_random_key: lookup('community.general.random_string', length=20)
-
 - name: Import configuration.yml
   template:
     src: "{{ settings.source }}/includes/dockerapps/templates/{{pgrole}}/configuration.yml.j2"

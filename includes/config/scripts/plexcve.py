@@ -67,7 +67,6 @@ CVE_IDS = (
 )
 
 FIXED_VERSION = (1, 43, 3, 10861)
-RECOMMENDED_VERSION = (1, 43, 5)
 
 PLEX_NAME = "plex"
 PLEX_PORT = 32400
@@ -2216,7 +2215,6 @@ def _find_media_mounts(
 
 def _wait_identity(name: str, attrs: dict, timeout: int = 120) -> dict:
     deadline = datetime.now(timezone.utc).timestamp() + timeout
-    last = None
     while datetime.now(timezone.utc).timestamp() < deadline:
         try:
             current = inspect_container(name)
@@ -2227,7 +2225,6 @@ def _wait_identity(name: str, attrs: dict, timeout: int = 120) -> dict:
             version = parse_version(identity)
             if version:
                 return {"ok": True, "version": version_str(version)}
-        last = identity
         import time
 
         time.sleep(2)
@@ -2405,7 +2402,7 @@ def fix_remote_access(apply: bool = False, public_https: bool | None = None) -> 
             f"mise a jour des prefs en echec (HTTP {status}) {body[:200]}"
         )
         return payload
-    refresh_status, refresh_body, _, _ = _plex_api_request(
+    refresh_status, _, _, _ = _plex_api_request(
         attrs, token, "/myplex/refreshReachability"
     )
     payload["refresh_status"] = refresh_status

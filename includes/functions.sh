@@ -15,7 +15,6 @@ function logo() {
 
   BLUE=$'\033[38;5;39m'      # bleu élégant
   GREY=$'\033[38;5;244m'     # gris discret
-  LINEC=$'\033[38;5;45m'     # cyan subtil
   RESET=$'\033[0m'
 
   PROJECT="${FIRE1}S${FIRE2}S${FIRE3}D${RESET} ${GREY}v2.2${RESET}"
@@ -40,14 +39,11 @@ function logo() {
   L6="  ${RED}╚══════╝ ${PURPLE}╚══════╝ ${YELLOW}╚═════╝${RESET}"
 
   # ----- BLOC DROITE PREMIUM -----
-  LINE="${LINEC}────────────────────────────────────${RESET}"
 
-  #R1="$LINE"
   R2="$PROJECT"
   R3="${BLUE}Kernel${RESET}  ${GREY}${KERNEL}${RESET}"
   R4="${BLUE}OS${RESET}      ${GREY}${OS}${RESET}"
   R5="${BLUE}Uptime${RESET}  ${GREY}${UPTIME}${RESET}"
-  # R6="$LINE"
 
   print_line "$L1" "$R1"
   print_line "$L2" "$R2"
@@ -1575,14 +1571,12 @@ function affiche_menu_db() {
   IFS=$'\n'
   echo -e "${CGREEN}${CEND}"
   start_menu="is null"
-  texte_sortie="Sortie du script"
   precedent=""
   if [[ $# -eq 1 ]]; then
     if [ -z "$1" ]; then
       :
     else
       start_menu="=${1}"
-      texte_sortie="Menu précédent"
       precedent="${1}"
     fi
   fi
@@ -1724,7 +1718,6 @@ function sauve_one_appli() {
   CEND="${CSI}0m"
   CRED="${CSI}1;31m"
   CGREEN="${CSI}1;32m"
-  CYELLOW="${CSI}1;33m"
   CCYAN="${CSI}0;36m"
 
   sudo mkdir -p "${BACKUP_PARTITION}/${APPLI}"

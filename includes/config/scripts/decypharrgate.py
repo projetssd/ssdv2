@@ -24,7 +24,6 @@ import argparse
 import getpass
 import json
 import os
-import re
 import sqlite3
 import subprocess
 import sys
@@ -121,12 +120,6 @@ def read_upstream_state(gate: str) -> str:
         return path.read_text(encoding="utf-8").strip()
     except OSError:
         return ""
-
-
-def write_upstream_state(gate: str, upstream: str) -> None:
-    path = upstream_state_path(gate)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(upstream.strip() + "\n", encoding="utf-8")
 
 
 def current_upstream(gate: str) -> str:

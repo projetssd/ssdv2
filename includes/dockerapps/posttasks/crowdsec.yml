@@ -275,8 +275,6 @@
       # Tu peux étendre selon ton besoin (whitelists, interfaces, etc.)
       log_level: info
 
-  register: firewall_bouncer_cfg
-
 # Redémarrer le service firewall-bouncer après mise à jour de la config
 - name: Redémarrer le service crowdsec-firewall-bouncer
   become: true

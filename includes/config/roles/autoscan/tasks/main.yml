@@ -7,7 +7,6 @@
     - name: Check if plex_autoscan.service exists
       stat:
         path: "/etc/systemd/system/plex_autoscan.service"
-      register: plex_autoscan_service
 
     - name: Check if drive1.anchor exists
       stat:

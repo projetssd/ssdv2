@@ -11,7 +11,6 @@
     -H "X-Auth-Email: {{ cloudflare.login }}"
     -H "X-Auth-Key: {{ cloudflare.api }}"
     -H "Content-Type: application/json"
-  register: delete_result
   
 - name: Remove DNS Record
   debug:
