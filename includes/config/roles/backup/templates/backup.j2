@@ -5,7 +5,6 @@ if [ "$myid" -eq 0 ]; then
   CSI="\033["
   CEND="${CSI}0m"
   CRED="${CSI}1;31m"
-  CGREEN="${CSI}1;32m"
   CCYAN="${CSI}0;36m"
 
   # Variables
@@ -56,7 +55,6 @@ if [ "$myid" -eq 0 ]; then
   if [[ "$nbBackup" -gt "$NB_MAX_BACKUP" ]]; then
     # Archive la plus ancienne
     oldestBackupPath=$(find $BACKUP_PARTITION -type f -name 'backup-*' -printf '%T+ %p\n' | sort | head -n 1 | awk '{print $2}')
-    oldestBackupFile=$(find $BACKUP_PARTITION -type f -name 'backup-*' -printf '%T+ %p\n' | sort | head -n 1 | awk '{split($0,a,/\//); print a[6]}')
 
     # Suppression du répertoire du backup
     sudo rm "$oldestBackupPath"
