@@ -33,5 +33,7 @@
 - name: Remove DNS Record
   ansible.builtin.debug:
     msg: >-
-      {{ "DNS Record for '" ~ subdomain ~ "' removed." if (cf_delete.status | default(0)) == 200
-         else "DNS Record for '" ~ subdomain ~ "' not removed (not found or Cloudflare error)." }}
+      {{ "DNS record for '" ~ subdomain ~ "': " ~
+         ('removed.' if (cf_delete.status | default(0)) == 200
+          else 'nothing to remove.' if (cf_record.status | default(0)) == 200 and not (cf_record.json.result | default([]))
+          else 'not removed (Cloudflare error).') }}
