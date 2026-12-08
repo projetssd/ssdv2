@@ -1,28 +1,37 @@
 ---
+# La clé API passe par le module uri : jamais dans une commande ni dans un journal.
+# Un échec de Cloudflare ne bloque pas la suppression de l'application.
+- name: Cloudflare | Chercher la zone
+  ansible.builtin.uri:
+    url: "https://api.cloudflare.com/client/v4/zones?name={{ user.domain | urlencode }}"
+    headers: &cloudflare_auth
+      X-Auth-Email: "{{ cloudflare.login }}"
+      X-Auth-Key: "{{ cloudflare.api }}"
+  register: cf_zone
+  failed_when: false
+  no_log: true
 
-- set_fact:
-    zone_id: "{{ lookup('pipe', 'curl -s -X GET \"https://api.cloudflare.com/client/v4/zones?name=' + user.domain + '\" -H \"X-Auth-Email: ' + cloudflare.login + '\" -H \"X-Auth-Key: ' + cloudflare.api + '\" -H \"Content-Type: application/json\" | jq -r \".result[0].id\"') }}"
+- name: Cloudflare | Chercher l'enregistrement
+  ansible.builtin.uri:
+    url: "https://api.cloudflare.com/client/v4/zones/{{ cf_zone.json.result[0].id }}/dns_records?name={{ (subdomain ~ '.' ~ user.domain) | urlencode }}"
+    headers: *cloudflare_auth
+  register: cf_record
+  failed_when: false
+  no_log: true
+  when: ((cf_zone.json | default({})).result | default([], true)) | length > 0
 
-- set_fact:
-    record_id: "{{ lookup('pipe', 'curl -s -X GET \"https://api.cloudflare.com/client/v4/zones/' + zone_id + '/dns_records?name=' + subdomain + '.' + user.domain + '\" -H \"X-Auth-Email: ' + cloudflare.login + '\" -H \"X-Auth-Key: ' + cloudflare.api + '\" -H \"Content-Type: application/json\" | jq -r \".result[0].id\"') }}"
+- name: Cloudflare | Supprimer l'enregistrement
+  ansible.builtin.uri:
+    url: "https://api.cloudflare.com/client/v4/zones/{{ cf_zone.json.result[0].id }}/dns_records/{{ cf_record.json.result[0].id }}"
+    method: DELETE
+    headers: *cloudflare_auth
+  register: cf_delete
+  failed_when: false
+  no_log: true
+  when: ((cf_record.json | default({})).result | default([], true)) | length > 0
 
-- command: >
-    curl -s -X DELETE "https://api.cloudflare.com/client/v4/zones/{{ zone_id }}/dns_records/{{ record_id }}"
-    -H "X-Auth-Email: {{ cloudflare.login }}"
-    -H "X-Auth-Key: {{ cloudflare.api }}"
-    -H "Content-Type: application/json"
-  
 - name: Remove DNS Record
-  debug:
-    msg: "DNS Record for '{{ subdomain }}' remove from '{{ network.ipv4 }}'."
-
-
-
-
-
-
-
-
-
-
-
+  ansible.builtin.debug:
+    msg: >-
+      {{ "DNS Record for '" ~ subdomain ~ "' removed." if (cf_delete.status | default(0)) == 200
+         else "DNS Record for '" ~ subdomain ~ "' not removed (not found or Cloudflare error)." }}

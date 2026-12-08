@@ -324,6 +324,13 @@ def _container_run_args(inspect: dict, name: str, hostname: str, image: str,
         args += ["--network", network]
     for key, value in (labels or {}).items():
         args += ["--label", f"{key}={value}"]
+    # Secrets passés par variables : on ne donne à docker que leur nom, la valeur
+    # passe par l'environnement pour ne pas apparaître dans `ps`.
+    for entry in (inspect.get("Config") or {}).get("Env") or []:
+        key, _, value = entry.partition("=")
+        if key.startswith("OAUTH2_PROXY_"):
+            os.environ[key] = value
+            args += ["-e", key]
     args.append(image)
     args.extend(command)
     return args

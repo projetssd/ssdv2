@@ -123,6 +123,7 @@ jobs:
         run: python3 tests/test_decypharrgate_url.py
       - name: Défauts corrigés du menu et des applications
         run: python3 tests/test_defauts_menu_apps.py
+          python3 tests/test_securite_lot1.py
       - name: Fichier de versions Python cohérent
         run: |
           python3 - <<'PY'

@@ -68,7 +68,7 @@
 - name: Create new hashed
   no_log: true
   shell: |
-    docker run authelia/authelia:4.37.5 authelia hash-password {{ user.pass | quote }} | cut -d: -f2 | sed 's/ //g'
+    docker run --rm authelia/authelia:4.37.5 authelia hash-password {{ user.pass | quote }} | cut -d: -f2 | sed 's/ //g'
   register: password
 
 - name: Import configuration.yml

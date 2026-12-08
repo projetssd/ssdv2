@@ -1,0 +1,10 @@
+#!/bin/bash
+# Les installations d'Authelia laissaient un conteneur arrêté dont la commande
+# contient le mot de passe (visible avec docker inspect).
+docker ps >/dev/null 2>&1 || exit 1
+for id in $(docker ps -aq --filter ancestor=authelia/authelia:4.37.5 --filter status=exited); do
+  if docker inspect --format '{{json .Config.Cmd}}' "$id" | grep -q 'hash-password'; then
+    docker rm "$id" >/dev/null || exit 1
+  fi
+done
+exit 0

@@ -262,6 +262,7 @@ function menu_suppression_application() {
 
 function menu_reinit_container() {
   line=$1
+  app_has_definition "${line}" source || { pause; return 1; }
   log_write "Reinit du container ${line}" >/dev/null 2>&1
   echo -e "\e[32m"$(gettext "Les volumes ne seront pas supprimés")"\e[0m"
 

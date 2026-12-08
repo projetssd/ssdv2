@@ -113,7 +113,7 @@ EXIT_USAGE = 2
 ACTION_COMMANDS = ("start", "stop", "restart")
 AUTH_TYPES = ("aucune", "basique", "authelia", "oauth", "oauth2-proxy")
 SUBDOMAIN_PATTERN = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
-FORCE_SUBDOMAIN_AUTH = frozenset({"prestashop", "seafile"})
+FORCE_SUBDOMAIN_AUTH = frozenset({"plausible", "prestashop", "seafile"})
 
 ACTION_TIMEOUT = 300
 INSTALL_TIMEOUT = 1800

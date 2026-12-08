@@ -190,6 +190,9 @@ function legacy_oauth_cleanup() {
 
 function switch_oauth_to_proxy() {
   if ! legacy_oauth_in_use; then
+    if [ "$(get_from_account_yml oauth_type)" = oauth2-proxy ]; then
+      migrate_oauth_apps_to_proxy || return 1
+    fi
     legacy_oauth_cleanup
     echo "$(gettext "Rien à basculer : l'ancienne connexion Google (« oauth ») n'est pas utilisée.")"
     return 0
@@ -400,9 +403,11 @@ function subdomain_unitaire() {
   if [[ "$OUI" == "y" ]] || [[ "$OUI" == "Y" ]]; then
     echo -e " ${CRED}-->"$(gettext "NE PAS SAISIR LE NOM DE DOMAINE - LES POINTS NE SONT PAS ACCEPTES")"${NC}"
     echo ""
-    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || printf 'SSDV2_PROMPT %s\n' '{"id": "app.subdomain", "label": "Sous-domaine", "kind": "text", "secret": false}' >&2
+    local marker=""
+    [ "${SSDV2_HIDE_MARKERS:-}" = 1 ] || marker='SSDV2_PROMPT {"id": "app.subdomain", "label": "Sous-domaine", "kind": "text", "secret": false}'
+    [ -z "${marker}" ] || printf '%s\n' "${marker}" >&2
     echo >&2 -n -e "${BWHITE}-->" $(gettext "Sous domaine pour") "${line} : " "${CEND}"
-    read_subdomain "${line}"
+    read_subdomain "${line}" "${marker}"
   else
     SUBDOMAIN=${line}
   fi
@@ -480,7 +485,7 @@ launch_service () {
     force_subdomain_auth=false
 
     case "${line}" in
-        prestashop|seafile)
+        plausible|prestashop|seafile)
             force_subdomain_auth=true
             ;;
         *)
@@ -1324,6 +1329,7 @@ function read_subdomain() {
     SUBDOMAIN="${SUBDOMAIN,,}"
     [ -n "${SUBDOMAIN}" ] || break
     validate_subdomain_prefix "${SUBDOMAIN}" && return 0
+    [ -z "${2:-}" ] || printf '%s\n' "$2" >&2
     echo >&2 -n "$(gettext "Sous-domaine invalide (lettres, chiffres et tirets), recommencez :") "
   done
   SUBDOMAIN="$1"
@@ -1905,6 +1911,14 @@ function plex_ensure_token() {
   "${SETTINGS_SOURCE}/includes/config/scripts/plex_token.sh"
 }
 
+# Faux pour une application retirée du catalogue mais encore installée.
+function app_has_definition() {
+  [ -f "${SETTINGS_SOURCE}/includes/dockerapps/vars/$1.yml" ] && return 0
+  [ "${2:-}" != source ] && [ -f "${SETTINGS_STORAGE}/vars/$1.yml" ] && return 0
+  echo "$(gettext "Cette application n'est plus au catalogue : elle ne peut pas être réinstallée, rien n'a été modifié.") ($1)" >&2
+  return 1
+}
+
 function relance_container() {
   line=$1
   local rc=0
@@ -1914,6 +1928,7 @@ function relance_container() {
     plex_ensure_token || return $?
     PLEX_TOKEN_CHECKED=1
   fi
+  app_has_definition "${line}" || { pause; return 1; }
   log_write "Relance du container ${line}" >/dev/null 2>&1
   echo -e "\e[32m"$(gettext "Les volumes ne seront pas supprimés")"\e[0m" 
   echo -e "\e[32m"$(gettext "L'image sera mise à jour si nécessaire")"\e[0m" 
