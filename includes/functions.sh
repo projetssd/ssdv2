@@ -2006,6 +2006,33 @@ function apply_auth_label() {
   return ${rc}
 }
 
+function oauth2_repair_run() {
+  python3 "${SETTINGS_SOURCE}/includes/config/scripts/oauth2_repair.py" repair --apply
+}
+
+# L'activation d'OAuth2 Proxy retire le service « oauth » et son sous-domaine :
+# les applications qui l'utilisaient encore ne pourraient plus ouvrir de session.
+function migrate_oauth_apps_to_proxy() {
+  local app echecs=() bascule=0
+  while IFS= read -r app <&3; do
+    [ -n "${app}" ] && [ "${app}" != traefik ] || continue
+    [ "$(get_from_account_yml "sub.${app}.auth")" = oauth ] || continue
+    echo "$(gettext "Bascule vers OAuth2 Proxy :") ${app}"
+    manage_account_yml "sub.${app}.auth" oauth2-proxy
+    if apply_auth_label "${app}"; then
+      bascule=1
+    else
+      manage_account_yml "sub.${app}.auth" oauth
+      echecs+=("${app}")
+    fi
+  done 3< <(sqlite3 "${SETTINGS_SOURCE}/ssddb" "select name from applications;" 2>/dev/null)
+  # Crée les routes API des applications dont les labels viennent de changer.
+  [ "${bascule}" = 0 ] || oauth2_repair_run || return 1
+  [ "${#echecs[@]}" -eq 0 ] && return 0
+  echo "$(gettext "À réinstaller pour retrouver la connexion :") ${echecs[*]}" >&2
+  return 1
+}
+
 function install_plextraktsync() {
   echo -e "\e[32m"$(gettext "Préparation pour le premier lancement de configuration")"\e[0m" 
   echo -e "\e[32m"$(gettext "Assurez vous d'avoir les api Trakt avant de continuer") "https://trakt.tv/oauth/applications/new)""\e[0m" 

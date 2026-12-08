@@ -68,6 +68,7 @@ manage_account_yml oauth_enabled "true"
 echo ""
 suppression_appli traefik 0
 install_traefik
+migrate_oauth_apps_to_proxy
 
 echo -e "${CRED}---------------------------------------------------------------${CEND}"
 echo -e "${CRED}$(gettext "OAuth2 Proxy installé et configuré")${CEND}"
