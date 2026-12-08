@@ -323,7 +323,7 @@
 
     - name: "Include Authelia"
       include_tasks: "{{ settings.source }}/includes/dockerapps/templates/{{pgrole}}/authelia.yml"
-      when: oauth_enabled and oauth_type == "authelia"
+      when: oauth_enabled and oauth_type | default('') == "authelia"
 
     - name: Insert traefik into database
       shell:

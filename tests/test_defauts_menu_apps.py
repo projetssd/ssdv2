@@ -18,6 +18,12 @@ class Defauts(unittest.TestCase):
         text = (APPS / "templates/traefik/oauth.yml").read_text(encoding="utf-8")
         self.assertNotIn("system.arch", text)
 
+    def test_oauth_type_toujours_avec_une_valeur_par_defaut(self):
+        # La clé n'existe pas tant que le menu n'a pas choisi le fournisseur.
+        text = (APPS / "vars/traefik.yml").read_text(encoding="utf-8")
+        nus = re.findall(r"oauth_type\b(?!\s*\|\s*default).*", text)
+        self.assertEqual(nus, [])
+
     def test_menu_sans_texte_null(self):
         with sqlite3.connect(f"file:{ROOT / 'menu'}?mode=ro", uri=True) as db:
             rows = db.execute("select id from menu where action = 'NULL'").fetchall()
