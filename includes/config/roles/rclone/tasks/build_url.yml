@@ -83,7 +83,7 @@
 
   - name: Build URL | Set vars for specified version if available
     set_fact:
-      rclone_download_url: 'https://downloads.rclone.org/v{{ rclone_version_specified0 }}/rclone-v{{ rclone_version_specified0 }}-linux-{{ rclone.architecture }".zip'
+      rclone_download_url: 'https://downloads.rclone.org/v{{ rclone_version_specified0 }}/rclone-v{{ rclone_version_specified0 }}-linux-{{ rclone.architecture }}.zip'
     when: (rclone_version_specified0_check.stdout | trim | length > 0)
 
   - name: Build URL | Display message if specified version is not available
