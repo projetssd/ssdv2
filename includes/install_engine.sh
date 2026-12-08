@@ -339,6 +339,16 @@ account_default() {
   manage_account_yml "$1" "$2"
 }
 
+# Identifiants Google fournis par l'environnement. Le secret de session n'était
+# créé que par le menu : sans lui, le service OAuth ne démarre pas.
+engine_oauth_account() {
+  [ -z "${SSD_OAUTH_CLIENT:-}" ] && return 0
+  manage_account_yml oauth.client "${SSD_OAUTH_CLIENT}" || return 1
+  [ -z "${SSD_OAUTH_SECRET:-}" ] || manage_account_yml oauth.secret "${SSD_OAUTH_SECRET}" || return 1
+  [ -z "${SSD_OAUTH_MAIL:-}" ] || manage_account_yml oauth.account "${SSD_OAUTH_MAIL}" || return 1
+  account_default oauth.openssl "$(openssl rand -hex 16)"
+}
+
 run_account() {
   local name="${SSD_USERNAME:-${USER}}" htpwd
   htpwd=$(printf '%s\n' "${A_PASSWORD}" | htpasswd -ni "${name}") || return 1
@@ -355,9 +365,7 @@ run_account() {
     manage_account_yml cloudflare.login "${A_CF_LOGIN}" &&
       manage_account_yml cloudflare.api "${A_CF_KEY}" || return 1
   fi
-  [ -n "${SSD_OAUTH_CLIENT:-}" ] && manage_account_yml oauth.client "${SSD_OAUTH_CLIENT}"
-  [ -n "${SSD_OAUTH_SECRET:-}" ] && manage_account_yml oauth.secret "${SSD_OAUTH_SECRET}"
-  [ -n "${SSD_OAUTH_MAIL:-}" ] && manage_account_yml oauth.account "${SSD_OAUTH_MAIL}"
+  engine_oauth_account || return 1
   account_default sub.traefik.traefik traefik &&
     account_default sub.traefik.auth basique &&
     account_default sub.ssdv2webui.ssdv2webui ssdv2webui &&

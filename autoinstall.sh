@@ -50,6 +50,9 @@ apply cloudflare.api "${SSD_CLOUDFLARE_API_KEY:-}"
 apply oauth.client "${SSD_OAUTH_CLIENT:-}"
 apply oauth.secret "${SSD_OAUTH_SECRET:-}"
 apply oauth.account "${SSD_OAUTH_MAIL:-}"
+if [ -n "${SSD_OAUTH_CLIENT:-}" ] && [ "$(get_from_account_yml oauth.openssl)" = notfound ]; then
+  apply oauth.openssl "$(openssl rand -hex 16)"
+fi
 apply sub.traefik.traefik traefik
 apply sub.traefik.auth basique
 
