@@ -180,8 +180,17 @@ function google_redirect_check() {
   python3 "${SETTINGS_SOURCE}/includes/config/scripts/google_redirect_check.py" "$1" "$2"
 }
 
+# Après les réinstallations demandées par la bascule, plus rien n'utilise « oauth ».
+function legacy_oauth_cleanup() {
+  [ -n "$(docker ps -aq --filter 'name=^oauth$')" ] || return 0
+  docker ps -aq | xargs -r docker inspect --format '{{ if ne .Name "/oauth" }}{{ range .Config.Labels }}{{ println . }}{{ end }}{{ end }}' 2>/dev/null |
+    grep -q 'chain-oauth@file' && return 0
+  docker rm -f oauth >/dev/null 2>&1 && echo "$(gettext "Ancien service « oauth » retiré : plus aucune application n'en dépend.")"
+}
+
 function switch_oauth_to_proxy() {
   if ! legacy_oauth_in_use; then
+    legacy_oauth_cleanup
     echo "$(gettext "Rien à basculer : l'ancienne connexion Google (« oauth ») n'est pas utilisée.")"
     return 0
   fi

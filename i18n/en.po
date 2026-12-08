@@ -835,3 +835,5 @@ msgid "Rien à basculer : l'ancienne connexion Google (« oauth ») n'est pas ut
 msgstr "Nothing to switch: the old Google sign-in (\"oauth\") is not in use."
 msgid "Échec du déploiement : retour à l'ancienne connexion Google."
 msgstr "Deployment failed: reverted to the old Google sign-in."
+msgid "Ancien service « oauth » retiré : plus aucune application n'en dépend."
+msgstr "Old \"oauth\" service removed: no application depends on it any more."

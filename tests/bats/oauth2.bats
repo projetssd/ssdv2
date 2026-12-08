@@ -137,3 +137,19 @@ ancien_serveur() {
   [ ! -f "$COMPTE/oauth2proxy.client" ]
   grep -q retour "$CALLS"
 }
+
+@test "oauth2: l'ancien service est retiré quand plus rien n'en dépend, pas avant" {
+  compte_factice
+  source <(awk '/^function legacy_oauth_cleanup\(\)/,/^}/' "$BATS_TEST_DIRNAME/../../includes/functions.sh")
+  docker() {
+    case "$1" in
+      ps) echo id ;;
+      inspect) echo "${LABELS}" ;;
+      rm) echo "docker $*" >>"$CALLS" ;;
+    esac
+  }
+  LABELS=chain-oauth@file run switch_oauth_to_proxy
+  ! grep -q 'docker rm' "$CALLS"
+  LABELS=chain-oauth2-proxy@file run switch_oauth_to_proxy
+  grep -qx 'docker rm -f oauth' "$CALLS"
+}
