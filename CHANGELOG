@@ -1,3 +1,50 @@
+09/12/2026 — Authentification OAuth2 Proxy, installation plus fiable et plus rapide, ménage du code
+
+Authentification
+- les nouvelles installations utilisent OAuth2 Proxy pour la connexion Google ;
+  l'ancien service « oauth » (traefik-forward-auth, plus maintenu) n'est proposé
+  qu'aux serveurs qui l'utilisent déjà. Le menu les avertit et propose la
+  bascule ; ssdv2ctl refuse « oauth » ailleurs. Voir docs/oauth2-proxy.md.
+- l'accès est protégé par défaut : sans choix d'authentification valide,
+  l'application reste protégée ; seul « aucune » l'ouvre. Un changement
+  d'authentification qui échoue est maintenant signalé.
+- Plausible : l'installation par le menu demande une authentification.
+
+Applications
+- Bitwarden (image abandonnée, inscriptions ouvertes) est retiré du catalogue ;
+  Vaultwarden le remplace. Le menu principal avertit si un Bitwarden tourne
+  encore.
+- Coolify : l'installation et la réinstallation aboutissent (droits des
+  secrets, réseau du compose amont, clé APP_KEY de 32 octets) ; réinstaller
+  pour corriger une installation restée en HTTP 500.
+- Beszel refuse une première installation sans identifiants ; Immich n'est
+  plus déclaré en mauvaise santé à tort (appliqué à la réinstallation) ;
+  rclone cherche la version demandée dans le dépôt actuel.
+- CrowdSec : le dépôt APT est ajouté sans exécuter de script distant en root,
+  et n'est plus rejoué à chaque installation.
+
+Installation et menu
+- une étape d'installation qui a échoué est rejouée à la reprise ; Traefik avec
+  OAuth s'installe sur un serveur neuf ; la suppression d'un enregistrement DNS
+  distingue « rien à supprimer » d'un échec.
+- ssdv2ctl répond `ok: false` (`posttask_failed`) quand la posttask d'une
+  application échoue ; l'application reste enregistrée, donc réinstallable et
+  supprimable.
+- l'installation affiche la durée de chaque étape (« Durée par étape ») et
+  l'écrit dans logs/install-durees.log.
+- le déploiement ne collecte plus les faits Ansible (~2 s gagnées par
+  opération), le menu s'ouvre plus vite (~3 s sur un petit serveur) et un
+  GitHub injoignable ne le bloque plus (limite de 8 s).
+- les écritures du compte (account.yml) passent par un script Python, 0,3 s
+  par clé au lieu de 2,6 s.
+- les sous-domaines sont contrôlés à la saisie ; le menu n'exécute plus le texte
+  « NULL » comme commande.
+
+Maintenance
+- retrait du code mort : fonctions, fichiers, templates, traductions et
+  paquets Python inutilisés, applications abandonnées (petio, sensorr,
+  rutorrentcm : leur suppression reste possible).
+
 08/12/2026 — Menu : les lignes « SSDV2_PROMPT » ne s'affichent plus
 
 - ces lignes, destinées à la WebUI, sont masquées dans le terminal ; la WebUI
