@@ -1963,6 +1963,20 @@ function auth_fallback_chain() {
   fi
 }
 
+# Labels « routeur supplémentaire public » d'une application : ceux dont la définition fixe
+# littéralement chain-no-auth@file (suivi de Plausible, MCP de Baserow, torznab, relais…). Ils
+# ne doivent jamais recevoir l'authentification choisie pour le routeur principal, même quand
+# l'application est en « aucune » et que leur chaîne est alors identique à la sienne.
+function app_public_router_labels() {
+  local app="$1" f
+  for f in "${SETTINGS_STORAGE%/}/vars/${app}.yml" \
+    "${SETTINGS_SOURCE}/includes/dockerapps/vars/${app}.yml" \
+    "${SETTINGS_SOURCE}/includes/dockerapps/pretasks/${app}.yml"; do
+    [ -f "${f}" ] && grep -F "chain-no-auth@file" "${f}"
+  done | grep -oE "traefik\.http\.routers\.${app}-[a-z0-9]+-rtr\.middlewares" | sort -u
+  return 0
+}
+
 # Applique le type d'authentification d'une application en ne modifiant QUE le
 # label Traefik du router principal (aucun playbook de configuration).
 function apply_auth_label() {
@@ -2013,10 +2027,11 @@ function apply_auth_label() {
     found=1
     echo "${c} : « ${current} » → « ${chain} »"
     # Routes supplémentaires de l'application (extra_routes, ex. ubooquity-admin-rtr) :
-    # même authentification que le router principal (hors routers -api-rtr, -track-rtr (suivi
-    # de Plausible, toujours public) et routes volontairement publiques, qui n'ont pas la
-    # chaîne du router principal).
-    local extra_args=() extra_label
+    # même authentification que le router principal (hors routers -api-rtr et routes
+    # volontairement publiques : chaîne différente de celle du principal, ou fixée à
+    # chain-no-auth@file dans les fichiers de l'application, voir app_public_router_labels).
+    local extra_args=() extra_label publics
+    publics=$(app_public_router_labels "${app}")
     while IFS= read -r extra_label; do
       [ -z "${extra_label}" ] && continue
       [ "$(docker inspect --format "{{ index .Config.Labels \"${extra_label}\" }}" "$c" 2>/dev/null)" = "${current}" ] || continue
@@ -2024,7 +2039,7 @@ function apply_auth_label() {
     done < <(docker inspect --format '{{ range $k, $v := .Config.Labels }}{{ $k }}{{ println }}{{ end }}' "$c" 2>/dev/null \
       | grep -E "^traefik\.http\.routers\.${app}-[a-z0-9]+-rtr\.middlewares$" \
       | grep -v -x "traefik.http.routers.${app}-api-rtr.middlewares" \
-      | grep -v -x "traefik.http.routers.${app}-track-rtr.middlewares")
+      | grep -v -x -F -f <(printf '%s\n' "${publics}"))
     "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" ${extra_args[@]+"${extra_args[@]}"} || rc=1
   done <<< "${conteneurs}"
   if [ "${found}" -eq 0 ]; then

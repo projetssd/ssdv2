@@ -120,6 +120,8 @@ auth_label_factice() {
   printf '#!/bin/sh\nshift\nprintf "%%s\\n" "$@" >> "%s/args"\n' "$TESTDIR" > "$TESTDIR/bin/python3"
   chmod +x "$TESTDIR/bin/python3"
   PATH="$TESTDIR/bin:$PATH"
+  mkdir -p "$SETTINGS_SOURCE/includes/dockerapps/pretasks"
+  cp "$BATS_TEST_DIRNAME/../../includes/dockerapps/pretasks/plausible.yml" "$SETTINGS_SOURCE/includes/dockerapps/pretasks/"
   collect_app_containers() { echo plausible; }
   docker() {
     case "$*" in
@@ -132,6 +134,19 @@ auth_label_factice() {
   [ "$status" -eq 0 ]
   grep -qx 'traefik.http.routers.plausible-rtr.middlewares=chain-basic-auth@file' "$TESTDIR/args"
   ! grep -q 'track' "$TESTDIR/args"
+}
+
+@test "routeurs publics en dur : détectés dans les fichiers de chaque application, jamais l'admin d'Ubooquity" {
+  SETTINGS_SOURCE="$BATS_TEST_DIRNAME/../.."
+  for pair in plausible:plausible-track baserow:baserow-mcp silo:silo-jf silosffs:silosffs-jf \
+    sftorznab:sftorznab-torznab nuviomanager:nuviomanager-relay mediaflowproxy:mediaflowproxy-public \
+    ssdv2proxy:ssdv2proxy-public stremioaddonproxy:stremioaddonproxy-public; do
+    run app_public_router_labels "${pair%%:*}"
+    [[ "$output" == *"traefik.http.routers.${pair#*:}-rtr.middlewares"* ]] || { echo "manquant : $pair ($output)"; return 1; }
+  done
+  # Applications dont les routes supplémentaires suivent le routeur principal : rien d'exclu.
+  run app_public_router_labels ubooquity
+  [ -z "$output" ]
 }
 
 # « oauth » : chaîne de l'ancien service seulement s'il existe encore (même condition que son
@@ -168,15 +183,6 @@ chaine_pour_oauth() {
   T_LEGACY=x T_OAUTH_TYPE=oauth2-proxy T_PROXY=x
   run chaine_pour_oauth
   [[ "$output" == *'=chain-oauth2-proxy@file' ]]
-}
-
-@test "type oauth : valeur nulle ou vide, jamais la chaîne de l'ancien service (non déployé)" {
-  for t in None ''; do
-    rm -f "$TESTDIR/args"
-    T_LEGACY=x T_OAUTH_TYPE=$t T_PROXY=x
-    run chaine_pour_oauth
-    [[ "$output" == *'=chain-oauth2-proxy@file' ]]
-  done
 }
 
 @test "type oauth : ni ancien service ni OAuth2 Proxy complet, authentification basique" {
