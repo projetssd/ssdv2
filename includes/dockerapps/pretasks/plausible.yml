@@ -68,6 +68,15 @@
       traefik.http.routers.plausible-rtr.service: "{{ pgrole }}-svc"
       traefik.http.services.plausible-svc.loadbalancer.server.port: "{{ intport }}"
       traefik.http.routers.plausible-rtr.middlewares: "{{ ssd_auth_chain }}"
+      # Suivi des visites : le script (/js/…) et l'envoi des événements (/api/event) sont
+      # appelés par les navigateurs des visiteurs des sites suivis, qui n'ont aucun compte.
+      # Seul le tableau de bord est protégé ; CrowdSec reste devant (chain-no-auth).
+      traefik.http.routers.plausible-track-rtr.entrypoints: "http,https"
+      traefik.http.routers.plausible-track-rtr.rule: "Host(`{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}`) && (PathPrefix(`/js/`) || Path(`/api/event`))"
+      traefik.http.routers.plausible-track-rtr.priority: "100"
+      traefik.http.routers.plausible-track-rtr.tls: "true"
+      traefik.http.routers.plausible-track-rtr.service: "{{ pgrole }}-svc"
+      traefik.http.routers.plausible-track-rtr.middlewares: "chain-no-auth@file"
 
 - name: Setting PG Volumes
   set_fact:

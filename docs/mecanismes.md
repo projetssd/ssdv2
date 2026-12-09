@@ -192,11 +192,22 @@ Gain constaté : ~50× sur les lectures répétées.
 
 `manage_account_yml` appelle `includes/config/scripts/account_yml.py`, qui lit
 et écrit le coffre dans un seul processus (≈ 0,3 s par clé, contre 2,6 s avec
-l'ancien playbook) : verrou `account.yml.lock`, déchiffrement et
-rechiffrement par tubes (le clair ne touche pas le disque), remplacement
-atomique en `0600`. La valeur est interprétée comme du YAML et une valeur
-réduite à une espace supprime la clé (sémantique de `yedit`). Le cache de
-session est invalidé après chaque écriture. Test : `tests/test_account_yml.py`.
+l'ancien playbook) : verrou sur le dossier du coffre (pas de fichier `.lock` dont
+le propriétaire bloquerait les autres, par exemple root dans le conteneur de la
+WebUI), déchiffrement et rechiffrement en mémoire (le clair ne touche pas le
+disque), `fsync` puis remplacement atomique en `0600` (le propriétaire du fichier
+est conservé si le script tourne en root). Un coffre resté en clair après une
+interruption est lu tel quel puis chiffré à l'écriture.
+
+- La valeur est interprétée comme du YAML et une valeur réduite à une espace
+  supprime la clé (sémantique de `yedit`). Le fichier est lu et écrit avec
+  PyYAML seul, comme Ansible (YAML 1.1) : `yes`, `0123` ou `1:20` sont relus
+  exactement comme ils ont été écrits.
+- Aucun message d'erreur ne contient de valeur (un mot de passe commençant par
+  `@` ou `%` fait échouer l'analyse YAML, dont le message recopie la ligne).
+- Le cache de session est invalidé après chaque écriture.
+
+Tests : `tests/test_account_yml.py`.
 
 ## Déploiement d'une application : échec d'une posttask
 

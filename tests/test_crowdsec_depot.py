@@ -35,6 +35,15 @@ class DepotCrowdsec(unittest.TestCase):
         for nom in ("Ajouter le dépôt CrowdSec", "Télécharger la clé de signature du dépôt CrowdSec"):
             self.assertEqual(self.tasks[nom]["when"], "not crowdsec_repo.stat.exists")
 
+    def test_index_apt_jamais_perime_pour_le_bouncer(self):
+        # Dépôt déjà présent : mise à jour au plus horaire (un index périmé donnerait un 404) ;
+        # dépôt qui vient d'être ajouté : mise à jour immédiate (cache_valid_time 0).
+        apt = self.tasks["Mettre à jour le cache APT"]["ansible.builtin.apt"]
+        self.assertIs(apt["update_cache"], True)
+        self.assertIn("crowdsec_repo_added is changed", str(apt["cache_valid_time"]))
+        self.assertIn("3600", str(apt["cache_valid_time"]))
+        self.assertNotIn("when", self.tasks["Mettre à jour le cache APT"])
+
 
 if __name__ == "__main__":
     unittest.main()

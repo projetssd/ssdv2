@@ -43,12 +43,17 @@ class Defauts(unittest.TestCase):
             self.skipTest("ansible-playbook absent")
         cas = {"basique": "basic-auth", "oauth": "oauth", "authelia": "authelia", "oauth2-proxy": "oauth2-proxy",
                "aucune": "no-auth", "": "basic-auth", "Basique": "basic-auth", None: "basic-auth"}
-        for proxy in (False, True):
+        # « oauth » n'a de chaîne que si l'ancien service existe encore ; sinon OAuth2 Proxy ou basique,
+        # jamais une chaîne absente (application inaccessible).
+        for proxy, legacy in ((False, True), (True, True), (False, False), (True, False)):
             attendu = {k: v for k, v in cas.items()}
             if proxy:
                 attendu.update({k: "oauth2-proxy" for k in ("", "Basique", None)})
+            if not legacy:
+                attendu["oauth"] = "oauth2-proxy" if proxy else "basic-auth"
             compte = {"sub": {f"app{i}": ({} if k is None else {"auth": k}) for i, k in enumerate(attendu)}}
             compte["oauth2proxy"] = {k: "x" if proxy else "" for k in ("client", "secret", "account", "openssl")}
+            compte["oauth"] = {k: "x" if legacy else "" for k in ("client", "secret", "account")}
             taches = [{"ansible.builtin.assert": {"that": [f"ssd_auth_chain == 'chain-{v}@file'"]},
                        "vars": {"pgrole": f"app{i}"}} for i, v in enumerate(attendu.values())]
             taches.append({"ansible.builtin.assert": {"that": ["ssd_auth_chain == '%s'" % (

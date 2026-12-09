@@ -155,7 +155,7 @@ class UbooquityRoutesTest(unittest.TestCase):
         data = load("vars", "ubooquity")
         context = dict(data, sub={"ubooquity": {"ubooquity": "livres", "auth": auth}}, sub_enabled=True,
                        auth_enabled=True, user={"domain": "ex.org"}, oauth2proxy_enabled=False)
-        context["ssd_auth_chain"] = auth_chain("ubooquity", context["sub"])
+        context["ssd_auth_chain"] = auth_chain("ubooquity", context["sub"], oauth=(auth == "oauth"))  # ancien service présent
         return yaml.safe_load(render(self.TEMPLATE.read_text(), **context))
 
     def test_library_is_the_main_route_and_admin_has_its_own(self):

@@ -31,7 +31,7 @@ def seafile_fact(name):
     raise AssertionError(name)
 
 
-def common_labels(auth=None, oauth2proxy=False):
+def common_labels(auth=None, oauth2proxy=False, oauth=False, oauth_type=None):
     """Labels produits par le template commun, tel que la pretask seafile l'utilise."""
     env = jinja2.Environment()
     env.filters['bool'] = lambda value: value in (True, 1, 'true', 'True', 'yes')
@@ -39,7 +39,7 @@ def common_labels(auth=None, oauth2proxy=False):
     text = env.from_string(TEMPLATE.read_text()).render(
         pgrole='seafile', intport='80', sub=sub, sub_enabled=False, user={'domain': 'exemple.fr'},
         oauth2proxy_enabled=oauth2proxy,
-        ssd_auth_chain=auth_chain('seafile', sub, oauth2proxy))
+        ssd_auth_chain=auth_chain('seafile', sub, oauth2proxy, oauth, oauth_type))
     return yaml.safe_load(text)
 
 
@@ -66,9 +66,19 @@ class SeafileTest(unittest.TestCase):
         for auth, chain in (('aucune', 'chain-no-auth@file'), ('basique', 'chain-basic-auth@file'),
                             ('oauth', 'chain-oauth@file'), ('authelia', 'chain-authelia@file'),
                             ('oauth2-proxy', 'chain-oauth2-proxy@file')):
-            labels = common_labels(auth)
+            labels = common_labels(auth, oauth=(auth == 'oauth'))  # « oauth » : ancien service présent
             self.assertEqual(labels['traefik.http.routers.seafile-rtr.middlewares'], chain, auth)
             self.assertEqual(labels['traefik.http.services.seafile-svc.loadbalancer.server.port'], '80')
+
+    def test_oauth_sans_ancien_service_ne_laisse_pas_l_application_inaccessible(self):
+        rtr = 'traefik.http.routers.seafile-rtr.middlewares'
+        # Ancien service présent : chaîne oauth. Après bascule (oauth_type=oauth2-proxy) ou
+        # sans ancien service : OAuth2 Proxy, à défaut authentification basique.
+        self.assertEqual(common_labels('oauth', oauth=True, oauth_type='oauth')[rtr], 'chain-oauth@file')
+        self.assertEqual(common_labels('oauth', oauth=True, oauth_type='oauth2-proxy', oauth2proxy=True)[rtr],
+                         'chain-oauth2-proxy@file')
+        self.assertEqual(common_labels('oauth', oauth2proxy=True)[rtr], 'chain-oauth2-proxy@file')
+        self.assertEqual(common_labels('oauth')[rtr], 'chain-basic-auth@file')
 
     def test_oauth2_proxy_a_son_routeur_api(self):
         labels = common_labels('oauth2-proxy')

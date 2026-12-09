@@ -16,6 +16,10 @@ Entrées par l'environnement, pour ne pas exposer les valeurs dans `ps` :
 
 Sémantique identique à kwoodson.yedit : la valeur est interprétée en YAML
 (« true » devient un booléen, « 12 » un entier).
+
+Aucun message d'erreur ne contient de valeur : une erreur d'analyse YAML recopie
+la ligne fautive (donc un mot de passe commençant par « @ » ou « % »), et ces
+messages remontent jusqu'à la WebUI.
 """
 import fcntl
 import io
@@ -33,14 +37,22 @@ def _secret():
         return fh.read().strip()
 
 
+VAULT_HEADER = b"$ANSIBLE_VAULT"
+
+
 def vault_read(path):
+    with open(path, "rb") as fh:
+        raw = fh.read()
+    if not raw.startswith(VAULT_HEADER):
+        # Coffre resté en clair (interruption de l'ancien code) : il est lu tel
+        # quel et sera chiffré à l'écriture.
+        return raw.decode()
     try:  # en processus : évite trois démarrages d'ansible-vault (~2 s)
         from ansible.parsing.vault import VaultLib, VaultSecret
     except ImportError:
         return vault("view", path)
     lib = VaultLib([("default", VaultSecret(_secret()))])
-    with open(path, "rb") as fh:
-        return lib.decrypt(fh.read()).decode()
+    return lib.decrypt(raw).decode()
 
 
 def vault_write(path, text):
@@ -52,6 +64,8 @@ def vault_write(path, text):
     lib = VaultLib([("default", VaultSecret(_secret()))])
     with open(path, "wb") as fh:
         fh.write(lib.encrypt(text.encode()))
+        fh.flush()
+        os.fsync(fh.fileno())
 
 
 def vault(*args, data=None):
@@ -65,30 +79,23 @@ def vault(*args, data=None):
 
 
 def load(text):
-    try:  # importé ici : la lecture seule (--dump) n'en a pas besoin
-        from ruamel.yaml import YAML
-    except ImportError:  # repli : PyYAML (perd l'ordre des commentaires)
-        YAML = None
-    if YAML:
-        y = YAML()
-        return y.load(text) or {}, y
-    return yaml.safe_load(text) or {}, None
+    """PyYAML seul : même analyseur qu'Ansible (YAML 1.1), donc « yes », « 0123 »
+    ou « 1:20 » sont relus exactement comme ils ont été écrits. ruamel (YAML 1.2)
+    les écrirait sans guillemets selon l'environnement."""
+    return yaml.safe_load(text) or {}
 
 
-def dump(data, y):
-    out = io.StringIO()
-    if y:
-        y.default_flow_style = False
-        y.dump(data, out)
-    else:
-        yaml.safe_dump(data, out, default_flow_style=False)
-    return out.getvalue()
+def dump(data):
+    return yaml.safe_dump(data, default_flow_style=False, allow_unicode=True)
 
 
 def parse_value(raw):
     if raw == "":
         return ""
-    return yaml.safe_load(raw)
+    try:
+        return yaml.safe_load(raw)
+    except yaml.YAMLError:
+        raise RuntimeError("valeur illisible en YAML (détail masqué : elle peut être secrète)") from None
 
 
 def set_key(data, parts, value):
@@ -135,10 +142,12 @@ def main():
     if not key or not all(parts):
         raise RuntimeError("clé invalide : " + key)
 
-    lock = open(path + ".lock", "w")
+    # Verrou sur le dossier : aucun fichier .lock dont le propriétaire (root dans le
+    # conteneur de la WebUI, par exemple) empêcherait les autres de verrouiller.
+    lock = os.open(os.path.dirname(path) or ".", os.O_RDONLY)
     fcntl.flock(lock, fcntl.LOCK_EX)
     try:
-        data, y = load(vault_read(path))
+        data = load(vault_read(path))
         if raw == " ":
             del_key(data, parts)
         else:
@@ -146,20 +155,26 @@ def main():
         fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".account-")
         os.close(fd)
         try:
-            vault_write(tmp, dump(data, y))
+            vault_write(tmp, dump(data))
             os.chmod(tmp, 0o600)
+            if os.geteuid() == 0:  # lancé en root : le fichier reste à son propriétaire
+                st = os.stat(path)
+                os.chown(tmp, st.st_uid, st.st_gid)
             os.replace(tmp, path)
         finally:
             if os.path.exists(tmp):
                 os.unlink(tmp)
     finally:
         fcntl.flock(lock, fcntl.LOCK_UN)
-        lock.close()
+        os.close(lock)
 
 
 if __name__ == "__main__":
     try:
         main()
+    except yaml.YAMLError:  # le message d'origine recopie la ligne fautive
+        print("account.yml : YAML invalide (détail masqué)", file=sys.stderr)
+        sys.exit(1)
     except Exception as exc:  # message sans valeur
         print("account.yml : %s" % exc, file=sys.stderr)
         sys.exit(1)

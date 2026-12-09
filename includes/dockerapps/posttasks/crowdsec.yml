@@ -228,13 +228,14 @@
   when: not crowdsec_repo.stat.exists
   register: crowdsec_repo_added
 
-# L'index n'est rafraîchi que si le dépôt vient d'être ajouté : sur un
-# serveur déjà configuré, le paquet se résout depuis l'index existant.
+# Dépôt qui vient d'être ajouté : mise à jour immédiate. Sinon, comme avant,
+# au plus une fois par heure (un index périmé ferait échouer l'installation du
+# bouncer en 404).
 - name: Mettre à jour le cache APT
   become: true
   ansible.builtin.apt:
     update_cache: true
-  when: crowdsec_repo_added is changed
+    cache_valid_time: "{{ 0 if crowdsec_repo_added is changed else 3600 }}"
 
 - name: Installer crowdsec-firewall-bouncer-iptables
   become: true

@@ -77,6 +77,43 @@ class AccountYml(unittest.TestCase):
         self.assertNotIn("SECRET-XYZ", res.stdout + res.stderr)
         self.assertTrue((self.tmp / "all.yml").read_text().startswith("$ANSIBLE_VAULT"))
 
+    def test_valeur_non_yaml_jamais_affichee(self):
+        # PyYAML recopie la ligne fautive dans son message : le mot de passe fuirait
+        # jusqu'à la WebUI. Valeurs qui font échouer l'analyse YAML.
+        for secret in ("@SECRET-AROBASE", "`SECRET-ACCENT", "%SECRET-POURCENT", "[SECRET-CROCHET"):
+            res = self.set("k", secret)
+            self.assertNotEqual(res.returncode, 0, secret)
+            self.assertNotIn("SECRET", res.stdout + res.stderr, secret)
+        self.assertNotIn("k", self.lire())  # coffre inchangé
+
+    def test_types_relus_comme_ansible_les_lit(self):
+        # Chaînes que YAML 1.1 (Ansible) lirait autrement si elles étaient écrites sans guillemets.
+        valeurs = {"v1": "'yes'", "v2": "'0123'", "v3": "'1:20'", "v4": "'on'", "v5": "'null'", "v6": "'é à ü'"}
+        for cle, brut in valeurs.items():
+            self.assertEqual(self.set(cle, brut).returncode, 0, cle)
+        d = self.lire()
+        self.assertEqual([d[c] for c in valeurs], ["yes", "0123", "1:20", "on", "null", "é à ü"])
+
+    def test_coffre_reste_en_clair(self):
+        (self.tmp / "all.yml").write_text("user:\n  domain: exemple.org\n")
+        self.assertEqual(self.set("x", "1").returncode, 0)
+        self.assertTrue((self.tmp / "all.yml").read_text().startswith("$ANSIBLE_VAULT"))
+        d = self.lire()
+        self.assertEqual((d["user"]["domain"], d["x"]), ("exemple.org", 1))
+
+    def test_pas_de_fichier_verrou_a_posseder(self):
+        # Un .lock créé par root (conteneur de la WebUI) empêcherait les autres d'écrire.
+        self.set("x", "1")
+        self.assertEqual([p.name for p in self.tmp.iterdir() if p.name.endswith(".lock")], [])
+
+    def test_ecritures_paralleles_sans_perte(self):
+        procs = [subprocess.Popen([sys.executable, str(SCRIPT)],
+                                  env=dict(self.env, SSD_ACCOUNT_KEY="p.k%d" % i, SSD_ACCOUNT_VALUE=str(i)),
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(12)]
+        self.assertEqual([p.wait() for p in procs], [0] * 12)
+        self.assertEqual(self.lire()["p"], {"k%d" % i: i for i in range(12)})
+        self.assertEqual(stat.S_IMODE((self.tmp / "all.yml").stat().st_mode), 0o600)
+
 
 if __name__ == "__main__":
     unittest.main()
