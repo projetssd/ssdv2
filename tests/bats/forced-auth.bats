@@ -111,3 +111,76 @@ auth_label_factice() {
   [ "$status" -eq 1 ]
   [[ "$output" == *"réinstaller"* ]]
 }
+
+# Plausible en « aucune » : le routeur de suivi a la même chaîne que le principal, mais il doit
+# rester public (script de suivi appelé par les sites suivis) quel que soit le type choisi ensuite.
+@test "changement d'authentification : le routeur de suivi de Plausible reste public" {
+  mkdir -p "$SETTINGS_SOURCE/includes/config/scripts" "$TESTDIR/bin"
+  printf 'pass\n' > "$SETTINGS_SOURCE/includes/config/scripts/recreate_app_container.py"
+  printf '#!/bin/sh\nshift\nprintf "%%s\\n" "$@" >> "%s/args"\n' "$TESTDIR" > "$TESTDIR/bin/python3"
+  chmod +x "$TESTDIR/bin/python3"
+  PATH="$TESTDIR/bin:$PATH"
+  collect_app_containers() { echo plausible; }
+  docker() {
+    case "$*" in
+      *index*) echo 'chain-no-auth@file' ;;
+      *range*) printf '%s\n' traefik.http.routers.plausible-rtr.middlewares traefik.http.routers.plausible-track-rtr.middlewares ;;
+    esac
+  }
+  TEST_AUTH=basique
+  run apply_auth_label plausible
+  [ "$status" -eq 0 ]
+  grep -qx 'traefik.http.routers.plausible-rtr.middlewares=chain-basic-auth@file' "$TESTDIR/args"
+  ! grep -q 'track' "$TESTDIR/args"
+}
+
+# « oauth » : chaîne de l'ancien service seulement s'il existe encore (même condition que son
+# déploiement) ; sinon OAuth2 Proxy complet, à défaut l'authentification basique.
+chaine_pour_oauth() {
+  mkdir -p "$SETTINGS_SOURCE/includes/config/scripts" "$TESTDIR/bin"
+  printf 'pass\n' > "$SETTINGS_SOURCE/includes/config/scripts/recreate_app_container.py"
+  printf '#!/bin/sh\nshift\nprintf "%%s\\n" "$@" >> "%s/args"\n' "$TESTDIR" > "$TESTDIR/bin/python3"
+  chmod +x "$TESTDIR/bin/python3"
+  PATH="$TESTDIR/bin:$PATH"
+  collect_app_containers() { echo app; }
+  docker() { case "$*" in *range*) echo traefik.http.routers.app-rtr.middlewares ;; *index*) echo 'chain-no-auth@file' ;; esac; }
+  get_from_account_yml() {
+    case "$1" in
+      *.auth) echo oauth ;;
+      oauth_type) echo "${T_OAUTH_TYPE-notfound}" ;;
+      oauth.client|oauth.secret|oauth.account) echo "${T_LEGACY:-}" ;;
+      oauth2proxy.*) echo "${T_PROXY:-}" ;;
+      *) echo existing ;;
+    esac
+  }
+  run apply_auth_label app
+  [ "$status" -eq 0 ]
+  grep -x 'traefik.http.routers.app-rtr.middlewares=.*' "$TESTDIR/args" | head -1
+}
+
+@test "type oauth : ancien service présent, chaîne oauth" {
+  T_LEGACY=x T_OAUTH_TYPE=oauth
+  run chaine_pour_oauth
+  [[ "$output" == *'=chain-oauth@file' ]]
+}
+
+@test "type oauth : ancien service retiré, repli OAuth2 Proxy" {
+  T_LEGACY=x T_OAUTH_TYPE=oauth2-proxy T_PROXY=x
+  run chaine_pour_oauth
+  [[ "$output" == *'=chain-oauth2-proxy@file' ]]
+}
+
+@test "type oauth : valeur nulle ou vide, jamais la chaîne de l'ancien service (non déployé)" {
+  for t in None ''; do
+    rm -f "$TESTDIR/args"
+    T_LEGACY=x T_OAUTH_TYPE=$t T_PROXY=x
+    run chaine_pour_oauth
+    [[ "$output" == *'=chain-oauth2-proxy@file' ]]
+  done
+}
+
+@test "type oauth : ni ancien service ni OAuth2 Proxy complet, authentification basique" {
+  T_LEGACY= T_OAUTH_TYPE=oauth2-proxy T_PROXY=
+  run chaine_pour_oauth
+  [[ "$output" == *'=chain-basic-auth@file' ]]
+}

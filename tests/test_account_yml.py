@@ -115,5 +115,40 @@ class AccountYml(unittest.TestCase):
         self.assertEqual(stat.S_IMODE((self.tmp / "all.yml").stat().st_mode), 0o600)
 
 
+    def test_fichier_vide_ou_tronque_refuse_sans_rien_ecrire(self):
+        # Un all.yml vide (disque plein) lu comme {} ferait écrire un coffre à une seule clé.
+        for contenu in ("", "\n", "[1, 2]\n", "just a string\n"):
+            (self.tmp / "all.yml").write_text(contenu)
+            res = self.set("x", "1")
+            self.assertNotEqual(res.returncode, 0, repr(contenu))
+            self.assertIn("inattendu", res.stderr)
+            self.assertEqual((self.tmp / "all.yml").read_text(), contenu)
+
+    def test_verrou_de_repli_si_flock_refuse_le_dossier(self):
+        # NFS : flock sur un dossier échoue (EBADF) ; repli sur un .lock lisible par tous.
+        import errno
+        import fcntl
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("account_yml", SCRIPT)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        reel = fcntl.flock
+        appels = []
+
+        def faux(fd, op):
+            appels.append(fd)
+            if len(appels) == 1:
+                raise OSError(errno.EBADF, "descripteur invalide")
+            return reel(fd, op)
+        fcntl.flock = faux
+        try:
+            fd = mod.acquire_lock(str(self.tmp / "all.yml"))
+            os.close(fd)
+        finally:
+            fcntl.flock = reel
+        self.assertEqual(len(appels), 2)
+        self.assertEqual(stat.S_IMODE((self.tmp / "all.yml.lock").stat().st_mode), 0o666)
+
+
 if __name__ == "__main__":
     unittest.main()

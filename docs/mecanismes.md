@@ -205,6 +205,11 @@ interruption est lu tel quel puis chiffré à l'écriture.
   exactement comme ils ont été écrits.
 - Aucun message d'erreur ne contient de valeur (un mot de passe commençant par
   `@` ou `%` fait échouer l'analyse YAML, dont le message recopie la ligne).
+- Un `all.yml` en clair vide ou tronqué (disque plein) est refusé : le lire
+  comme `{}` ferait écrire un coffre à une seule clé. Une étiquette Ansible
+  dans le fichier (`!vault`, `!unsafe`) n'est pas prise en charge (`safe_load`).
+- Si le système de fichiers refuse `flock` sur un dossier (NFS), le verrou
+  se replie sur `account.yml.lock`, ouvert en lecture-écriture et lisible par tous.
 - Le cache de session est invalidé après chaque écriture.
 
 Tests : `tests/test_account_yml.py`.

@@ -83,7 +83,7 @@ ssd_auth: "{{ ((sub | default({}, true)).get(pgrole) or {}).get('auth') or '' }}
 ssd_auth_chain: >-
   {{ {'basique': 'chain-basic-auth@file',
       'oauth': ('chain-oauth@file' if (oauth_enabled | default(false) | bool)
-                  and ((oauth_type | default('oauth') | string) in ['oauth', 'None', ''])
+                  and ((oauth_type | default('oauth')) == 'oauth')
                 else ('chain-oauth2-proxy@file' if oauth2proxy_enabled | bool else 'chain-basic-auth@file')),
       'authelia': 'chain-authelia@file', 'oauth2-proxy': 'chain-oauth2-proxy@file',
       'aucune': 'chain-no-auth@file'}.get(ssd_auth | string | trim)

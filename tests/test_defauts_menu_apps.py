@@ -45,7 +45,15 @@ class Defauts(unittest.TestCase):
                "aucune": "no-auth", "": "basic-auth", "Basique": "basic-auth", None: "basic-auth"}
         # « oauth » n'a de chaîne que si l'ancien service existe encore ; sinon OAuth2 Proxy ou basique,
         # jamais une chaîne absente (application inaccessible).
-        for proxy, legacy in ((False, True), (True, True), (False, False), (True, False)):
+        # Troisième valeur : oauth_type (absent, ou posé à une valeur autre que « oauth » : l'ancien
+        # service n'est alors pas déployé par Traefik, la chaîne ne doit pas l'être non plus).
+        absent = object()
+        cas_oauth = ((False, True, absent), (True, True, absent), (False, False, absent), (True, False, absent),
+                     (False, True, "oauth"), (False, True, "oauth2-proxy"), (True, True, "oauth2-proxy"),
+                     (True, True, None), (False, True, ""))
+        for proxy, legacy, otype in cas_oauth:
+            if otype not in (absent, "oauth"):
+                legacy = False
             attendu = {k: v for k, v in cas.items()}
             if proxy:
                 attendu.update({k: "oauth2-proxy" for k in ("", "Basique", None)})
@@ -53,7 +61,9 @@ class Defauts(unittest.TestCase):
                 attendu["oauth"] = "oauth2-proxy" if proxy else "basic-auth"
             compte = {"sub": {f"app{i}": ({} if k is None else {"auth": k}) for i, k in enumerate(attendu)}}
             compte["oauth2proxy"] = {k: "x" if proxy else "" for k in ("client", "secret", "account", "openssl")}
-            compte["oauth"] = {k: "x" if legacy else "" for k in ("client", "secret", "account")}
+            compte["oauth"] = {k: "x" if (legacy or otype not in (absent, "oauth")) else "" for k in ("client", "secret", "account")}
+            if otype is not absent:
+                compte["oauth_type"] = otype
             taches = [{"ansible.builtin.assert": {"that": [f"ssd_auth_chain == 'chain-{v}@file'"]},
                        "vars": {"pgrole": f"app{i}"}} for i, v in enumerate(attendu.values())]
             taches.append({"ansible.builtin.assert": {"that": ["ssd_auth_chain == '%s'" % (

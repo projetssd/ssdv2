@@ -109,7 +109,7 @@ function account_has() {
 # conditions que son déploiement par Traefik.
 function legacy_oauth_in_use() {
   case "$(get_from_account_yml oauth_type)" in
-    notfound|None|oauth) ;;
+    notfound|oauth) ;;
     *) return 1 ;;
   esac
   account_has oauth.client && account_has oauth.secret && account_has oauth.account
@@ -1952,6 +1952,17 @@ function update_container() {
   return ${rc}
 }
 
+# Repli protégé de ssd_auth_chain (generique.yml) : OAuth2 Proxy s'il est entièrement
+# configuré (oauth2proxy_enabled exige ces quatre clés), sinon l'authentification basique.
+function auth_fallback_chain() {
+  if account_has oauth2proxy.client && account_has oauth2proxy.secret &&
+    account_has oauth2proxy.account && account_has oauth2proxy.openssl; then
+    echo "chain-oauth2-proxy@file"
+  else
+    echo "chain-basic-auth@file"
+  fi
+}
+
 # Applique le type d'authentification d'une application en ne modifiant QUE le
 # label Traefik du router principal (aucun playbook de configuration).
 function apply_auth_label() {
@@ -1969,18 +1980,16 @@ function apply_auth_label() {
   fi
   case "${auth}" in
     basique)      chain="chain-basic-auth@file" ;;
-    oauth)        chain="chain-oauth@file" ;;
+    # « oauth » n'a de chaîne que si l'ancien service existe encore ; sinon même repli
+    # que ssd_auth_chain, au lieu d'une chaîne absente (application inaccessible).
+    oauth)
+      if legacy_oauth_in_use; then chain="chain-oauth@file"; else chain=$(auth_fallback_chain); fi
+      ;;
     authelia)     chain="chain-authelia@file" ;;
     oauth2-proxy) chain="chain-oauth2-proxy@file" ;;
     aucune)       chain="chain-no-auth@file" ;;
     # Valeur inconnue : même repli protégé que ssd_auth_chain.
-    *)
-      if account_has oauth2proxy.client; then
-        chain="chain-oauth2-proxy@file"
-      else
-        chain="chain-basic-auth@file"
-      fi
-      ;;
+    *)            chain=$(auth_fallback_chain) ;;
   esac
   local conteneurs
   conteneurs=$(collect_app_containers "$app")
@@ -2004,8 +2013,9 @@ function apply_auth_label() {
     found=1
     echo "${c} : « ${current} » → « ${chain} »"
     # Routes supplémentaires de l'application (extra_routes, ex. ubooquity-admin-rtr) :
-    # même authentification que le router principal (hors routers -api-rtr et routes
-    # volontairement publiques, qui n'ont pas la chaîne du router principal).
+    # même authentification que le router principal (hors routers -api-rtr, -track-rtr (suivi
+    # de Plausible, toujours public) et routes volontairement publiques, qui n'ont pas la
+    # chaîne du router principal).
     local extra_args=() extra_label
     while IFS= read -r extra_label; do
       [ -z "${extra_label}" ] && continue
@@ -2013,7 +2023,8 @@ function apply_auth_label() {
       extra_args+=(--label "${extra_label}=${chain}")
     done < <(docker inspect --format '{{ range $k, $v := .Config.Labels }}{{ $k }}{{ println }}{{ end }}' "$c" 2>/dev/null \
       | grep -E "^traefik\.http\.routers\.${app}-[a-z0-9]+-rtr\.middlewares$" \
-      | grep -v -x "traefik.http.routers.${app}-api-rtr.middlewares")
+      | grep -v -x "traefik.http.routers.${app}-api-rtr.middlewares" \
+      | grep -v -x "traefik.http.routers.${app}-track-rtr.middlewares")
     "$py" "$helper" "$c" --no-pull --label "${label}=${chain}" ${extra_args[@]+"${extra_args[@]}"} || rc=1
   done <<< "${conteneurs}"
   if [ "${found}" -eq 0 ]; then

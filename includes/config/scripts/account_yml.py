@@ -3,7 +3,7 @@
 
 Remplace l'ancien `ansible-playbook manage_account_yml.yml` (plusieurs secondes
 par clé) : un seul processus, le clair ne touche jamais le disque (lecture et
-écriture par les tubes de ansible-vault), le fichier est remplacé de façon
+écriture en mémoire, ou par les tubes de ansible-vault en repli), le fichier est remplacé de façon
 atomique en 0600.
 
 Avec l'option --dump : écrit tout le compte en JSON sur la sortie standard (cache
@@ -21,8 +21,8 @@ Aucun message d'erreur ne contient de valeur : une erreur d'analyse YAML recopie
 la ligne fautive (donc un mot de passe commençant par « @ » ou « % »), et ces
 messages remontent jusqu'à la WebUI.
 """
+import errno
 import fcntl
-import io
 import os
 import subprocess
 import sys
@@ -45,8 +45,13 @@ def vault_read(path):
         raw = fh.read()
     if not raw.startswith(VAULT_HEADER):
         # Coffre resté en clair (interruption de l'ancien code) : il est lu tel
-        # quel et sera chiffré à l'écriture.
-        return raw.decode()
+        # quel et sera chiffré à l'écriture. Un fichier vide ou tronqué (disque plein)
+        # n'est pas un compte : l'écrire ferait perdre tout le reste sans erreur.
+        text = raw.decode()
+        compte = yaml.safe_load(text)
+        if not isinstance(compte, dict) or not compte:
+            raise RuntimeError("account.yml en clair inattendu (vide ou illisible) : rien n'a été écrit")
+        return text
     try:  # en processus : évite trois démarrages d'ansible-vault (~2 s)
         from ansible.parsing.vault import VaultLib, VaultSecret
     except ImportError:
@@ -60,6 +65,11 @@ def vault_write(path, text):
         from ansible.parsing.vault import VaultLib, VaultSecret
     except ImportError:
         vault("encrypt", "--output", path, "-", data=text)
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
         return
     lib = VaultLib([("default", VaultSecret(_secret()))])
     with open(path, "wb") as fh:
@@ -96,6 +106,29 @@ def parse_value(raw):
         return yaml.safe_load(raw)
     except yaml.YAMLError:
         raise RuntimeError("valeur illisible en YAML (détail masqué : elle peut être secrète)") from None
+
+
+def acquire_lock(path):
+    """Verrou exclusif sur le dossier du coffre ; descripteur à fermer par l'appelant.
+
+    Pas de fichier .lock dont le propriétaire (root dans le conteneur de la WebUI) bloquerait
+    les autres. Repli sur un fichier .lock ouvert en lecture-écriture si le système de
+    fichiers refuse flock sur un dossier (NFS : EBADF, ENOLCK)."""
+    fd = os.open(os.path.dirname(path) or ".", os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return fd
+    except OSError as exc:
+        os.close(fd)
+        if exc.errno not in (errno.EBADF, errno.ENOLCK, errno.EINVAL):
+            raise
+    fd = os.open(path + ".lock", os.O_RDWR | os.O_CREAT, 0o666)
+    try:
+        os.fchmod(fd, 0o666)  # lisible par tous : un autre utilisateur doit pouvoir le rouvrir
+    except OSError:
+        pass
+    fcntl.flock(fd, fcntl.LOCK_EX)
+    return fd
 
 
 def set_key(data, parts, value):
@@ -142,10 +175,7 @@ def main():
     if not key or not all(parts):
         raise RuntimeError("clé invalide : " + key)
 
-    # Verrou sur le dossier : aucun fichier .lock dont le propriétaire (root dans le
-    # conteneur de la WebUI, par exemple) empêcherait les autres de verrouiller.
-    lock = os.open(os.path.dirname(path) or ".", os.O_RDONLY)
-    fcntl.flock(lock, fcntl.LOCK_EX)
+    lock = acquire_lock(path)
     try:
         data = load(vault_read(path))
         if raw == " ":
