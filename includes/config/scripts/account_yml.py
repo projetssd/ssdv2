@@ -29,6 +29,34 @@ except ImportError:  # repli : PyYAML (perd l'ordre des commentaires)
     YAML = None
 
 
+def _secret():
+    """Mot de passe du coffre : variable d'environnement d'Ansible, sinon ~/.vault_pass."""
+    path = os.environ.get("ANSIBLE_VAULT_PASSWORD_FILE") or os.path.expanduser("~/.vault_pass")
+    with open(os.path.expanduser(path), "rb") as fh:
+        return fh.read().strip()
+
+
+def vault_read(path):
+    try:  # en processus : évite trois démarrages d'ansible-vault (~2 s)
+        from ansible.parsing.vault import VaultLib, VaultSecret
+    except ImportError:
+        return vault("view", path)
+    lib = VaultLib([("default", VaultSecret(_secret()))])
+    with open(path, "rb") as fh:
+        return lib.decrypt(fh.read()).decode()
+
+
+def vault_write(path, text):
+    try:
+        from ansible.parsing.vault import VaultLib, VaultSecret
+    except ImportError:
+        vault("encrypt", "--output", path, "-", data=text)
+        return
+    lib = VaultLib([("default", VaultSecret(_secret()))])
+    with open(path, "wb") as fh:
+        fh.write(lib.encrypt(text.encode()))
+
+
 def vault(*args, data=None):
     res = subprocess.run(
         ["ansible-vault", *args], input=data, capture_output=True, text=True
@@ -98,7 +126,7 @@ def main():
     lock = open(path + ".lock", "w")
     fcntl.flock(lock, fcntl.LOCK_EX)
     try:
-        data, y = load(vault("view", path))
+        data, y = load(vault_read(path))
         if raw == " ":
             del_key(data, parts)
         else:
@@ -106,7 +134,7 @@ def main():
         fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".account-")
         os.close(fd)
         try:
-            vault("encrypt", "--output", tmp, "-", data=dump(data, y))
+            vault_write(tmp, dump(data, y))
             os.chmod(tmp, 0o600)
             os.replace(tmp, path)
         finally:
