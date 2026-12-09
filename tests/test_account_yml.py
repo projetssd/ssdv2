@@ -59,6 +59,17 @@ class AccountYml(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(f.stat().st_mode), 0o600)
         self.assertEqual([p.name for p in self.tmp.iterdir() if p.name.startswith(".account-")], [])
 
+    def test_dump_json_pour_le_cache_du_menu(self):
+        import json
+        self.set("oauth_enabled", "true")
+        env = dict(self.env)
+        res = subprocess.run([sys.executable, str(SCRIPT), "--dump"], env=env, capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        d = json.loads(res.stdout)
+        self.assertEqual(d["user"]["domain"], "exemple.org")
+        self.assertIs(d["oauth_enabled"], True)
+        self.assertTrue((self.tmp / "all.yml").read_text().startswith("$ANSIBLE_VAULT"))  # fichier intact
+
     def test_valeur_jamais_affichee_en_cas_d_erreur(self):
         (self.tmp / "pass").write_text("mauvais\n")
         res = self.set("k", "SECRET-XYZ")

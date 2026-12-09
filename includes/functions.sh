@@ -1375,8 +1375,8 @@ function account_cache_build() {
   local cache
   cache=$(account_cache_file)
   rm -f "${cache}"
-  ansible-vault view "${ANSIBLE_VARS}" 2>/dev/null \
-    | python3 -c 'import sys, json, yaml; json.dump(yaml.safe_load(sys.stdin) or {}, sys.stdout)' \
+  SSD_ACCOUNT_FILE="${ANSIBLE_VARS}" \
+    python3 "${SETTINGS_SOURCE}/includes/config/scripts/account_yml.py" --dump \
     > "${cache}" 2>/dev/null
   chmod 600 "${cache}" 2>/dev/null
   [ -s "${cache}" ]

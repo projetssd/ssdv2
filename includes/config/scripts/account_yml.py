@@ -6,6 +6,9 @@ par clé) : un seul processus, le clair ne touche jamais le disque (lecture et
 écriture par les tubes de ansible-vault), le fichier est remplacé de façon
 atomique en 0600.
 
+Avec l'option --dump : écrit tout le compte en JSON sur la sortie standard (cache
+de session du menu), sans écrire le fichier.
+
 Entrées par l'environnement, pour ne pas exposer les valeurs dans `ps` :
   SSD_ACCOUNT_KEY    clé séparée par des points (sub.radarr.auth)
   SSD_ACCOUNT_VALUE  valeur ; un espace seul supprime la clé et ses sous-clés
@@ -113,7 +116,18 @@ def del_key(data, parts):
         node.pop(parts[-1], None)
 
 
+def dump_json():
+    import json
+
+    path = os.environ.get("SSD_ACCOUNT_FILE") or os.path.expanduser(
+        "~/.ansible/inventories/group_vars/all.yml"
+    )
+    json.dump(yaml.safe_load(vault_read(path)) or {}, sys.stdout)
+
+
 def main():
+    if sys.argv[1:] == ["--dump"]:
+        return dump_json()
     key = os.environ["SSD_ACCOUNT_KEY"]
     raw = os.environ["SSD_ACCOUNT_VALUE"]
     path = os.environ.get("SSD_ACCOUNT_FILE") or os.path.expanduser(

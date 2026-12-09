@@ -91,7 +91,8 @@ fi
 
 # Installation antérieure interrompue puis marquée terminée : on le signale,
 # sans rien modifier de soi-même.
-if docker info >/dev/null 2>&1 && ! docker ps -a --format '{{.Names}}' | grep -qx traefik; then
+# Un seul appel à docker : en échec (docker arrêté), on ne dit rien.
+if traefik_ids=$(docker ps -aq --filter 'name=^traefik$' 2>/dev/null) && [ -z "${traefik_ids}" ]; then
   echo "$(gettext "Traefik est absent de ce serveur. Pour reprendre l'installation : ./seedbox.sh --repair")"
   pause
 fi
@@ -100,7 +101,8 @@ log_statusbar "$(echo $(gettext "Check de la dernière version sur git"))"
 git_branch=$(git rev-parse --abbrev-ref HEAD)
 if [ ${git_branch} == 'master' ]; then
   cd "${SETTINGS_SOURCE}" || exit 1
-  git fetch >>/dev/null 2>&1
+  # Borné : un GitHub injoignable ne doit pas bloquer l'ouverture du menu.
+  timeout 8 git fetch >>/dev/null 2>&1
   current_hash=$(git rev-parse HEAD)
   distant_hash=$(git rev-parse 'master@{upstream}')
   if [ ${current_hash} != ${distant_hash} ]; then
