@@ -72,12 +72,14 @@
   get_url:
     url: https://cdn.coollabs.io/coolify/docker-compose.yml
     dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source/docker-compose.yml"
+    force: true  # retéléchargé : les remplacements suivants sont idempotents
 
 - name: Télécharger docker-compose.prod.yml
   become: true
   get_url:
     url: https://cdn.coollabs.io/coolify/docker-compose.prod.yml
     dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source/docker-compose.prod.yml"
+    force: true  # retéléchargé : les remplacements suivants sont idempotents
 
 - name: Remplacer tous les chemins /data/coolify/... par /home/${USER}/coolify/...
   become: true
@@ -90,8 +92,8 @@
   become: true
   replace:
     path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source/docker-compose.prod.yml"
-    regexp: '\bnetwork[s]?:\s*\n\s*coolify:'
-    replace: 'networks:\n  traefik_proxy:'
+    regexp: '(\bnetworks:[ \t]*\n)([ \t]*)coolify:'
+    replace: '\1\2traefik_proxy:'
 
 - name: Remplacer le network "coolify" dans les services
   become: true

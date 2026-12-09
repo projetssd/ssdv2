@@ -34,6 +34,21 @@ class Coolify(unittest.TestCase):
         dossiers = next(t for t in post if t["name"].startswith("Dossiers necessaires"))
         self.assertTrue(all(not p.endswith("/{{ pgrole }}") for p in dossiers["loop"]))
 
+    def test_substitution_du_reseau_garde_l_indentation(self):
+        """La forme amont `networks:` / `coolify:` + `aliases:` doit rester du YAML valide."""
+        import re
+        post = taches("posttasks/coolify.yml")
+        tache = next(t for t in post if "Remplacer le nom du reseau" in t["name"])["replace"]
+        amont = (
+            "services:\n  coolify:\n    networks:\n      coolify:\n        aliases:\n"
+            "          - coolify-realtime\nnetworks:\n  coolify:\n    external: true\n"
+        )
+        # Les groupes Ansible (\1) sont ceux de re.sub.
+        sortie = re.sub(tache["regexp"], tache["replace"], amont, flags=re.M)
+        d = yaml.safe_load(sortie)
+        self.assertEqual(d["services"]["coolify"]["networks"], {"traefik_proxy": {"aliases": ["coolify-realtime"]}})
+        self.assertEqual(d["networks"], {"traefik_proxy": {"external": True}})
+
 
 if __name__ == "__main__":
     unittest.main()
