@@ -49,6 +49,20 @@ class Coolify(unittest.TestCase):
         self.assertEqual(d["services"]["coolify"]["networks"], {"traefik_proxy": {"aliases": ["coolify-realtime"]}})
         self.assertEqual(d["networks"], {"traefik_proxy": {"external": True}})
 
+    def test_cle_laravel_de_32_octets(self):
+        """APP_KEY = base64 de 32 octets, sinon Laravel refuse de chiffrer (HTTP 500)."""
+        import base64
+        import jinja2
+        env = yaml.safe_load((APPS / "vars/coolify.yml").read_text(encoding="utf-8"))["pg_env"]
+        modele = env["APP_KEY"]
+        rendu = jinja2.Environment()
+        rendu.filters["b64encode"] = lambda v: base64.b64encode(v.encode()).decode()
+        cle = rendu.from_string(modele).render(
+            lookup=lambda _nom, chemin: "a" * int(chemin.split("length=")[1].split()[0]),
+            coolify_secret_dir="/s")
+        self.assertTrue(cle.startswith("base64:"))
+        self.assertEqual(len(base64.b64decode(cle[7:])), 32)
+
 
 if __name__ == "__main__":
     unittest.main()
