@@ -393,6 +393,8 @@ engine_relaunch() {
     return 1
   fi
   export SSDV2_RELAUNCHED=1
+  # Le moteur relancé ne rejouera pas cette étape : sa durée s'arrête ici.
+  [ -z "${ENGINE_CURRENT:-}" ] || engine_duration_note "${ENGINE_CURRENT}" "$((SECONDS - ${ENGINE_STEP_STARTED:-SECONDS}))" ok
   local keep
   keep=$(compgen -e | grep -E '^(SSD_|SSDV2_|LANG|LANGUAGE|TERM)' | paste -sd, -)
   spinner_stop
@@ -643,6 +645,7 @@ engine_run_steps() {
     fi
     ENGINE_CURRENT="${step}"
     started=${SECONDS}
+    ENGINE_STEP_STARTED=${SECONDS}
     if ! run_step "${step}" "[${index}/${total}] $(step_label "${step}")"; then
       engine_duration_note "${step}" "$((SECONDS - started))" échec
       state_mark "${step}" failed

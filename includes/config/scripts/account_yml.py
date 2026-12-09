@@ -26,12 +26,6 @@ import tempfile
 
 import yaml
 
-try:
-    from ruamel.yaml import YAML
-except ImportError:  # repli : PyYAML (perd l'ordre des commentaires)
-    YAML = None
-
-
 def _secret():
     """Mot de passe du coffre : variable d'environnement d'Ansible, sinon ~/.vault_pass."""
     path = os.environ.get("ANSIBLE_VAULT_PASSWORD_FILE") or os.path.expanduser("~/.vault_pass")
@@ -71,6 +65,10 @@ def vault(*args, data=None):
 
 
 def load(text):
+    try:  # importé ici : la lecture seule (--dump) n'en a pas besoin
+        from ruamel.yaml import YAML
+    except ImportError:  # repli : PyYAML (perd l'ordre des commentaires)
+        YAML = None
     if YAML:
         y = YAML()
         return y.load(text) or {}, y
