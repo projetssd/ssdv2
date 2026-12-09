@@ -839,3 +839,7 @@ msgid "Bitwarden n'est plus maintenu : son image est abandonnée et les inscript
 msgstr "Bitwarden is no longer maintained: its image is abandoned and sign-ups are open to everyone."
 msgid "Installez Vaultwarden (même format de données), puis supprimez Bitwarden depuis le menu Suppression."
 msgstr "Install Vaultwarden (same data format), then remove Bitwarden from the Removal menu."
+msgid "Durée par étape :"
+msgstr "Time per step:"
+msgid "Total"
+msgstr "Total"

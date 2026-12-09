@@ -630,7 +630,7 @@ activate_venv() {
 }
 
 engine_run_steps() {
-  local step index=0 total="${#ENGINE_STEPS[@]}"
+  local step index=0 total="${#ENGINE_STEPS[@]}" started
   for step in "${ENGINE_STEPS[@]}"; do
     index=$((index + 1))
     if "check_${step}"; then
@@ -642,13 +642,38 @@ engine_run_steps() {
       continue
     fi
     ENGINE_CURRENT="${step}"
+    started=${SECONDS}
     if ! run_step "${step}" "[${index}/${total}] $(step_label "${step}")"; then
+      engine_duration_note "${step}" "$((SECONDS - started))" échec
       state_mark "${step}" failed
       return 1
     fi
+    engine_duration_note "${step}" "$((SECONDS - started))" ok
     state_mark "${step}" ok
   done
   ENGINE_CURRENT=""
+}
+
+# Durée de chaque étape : conservée entre les relances (le fichier vit dans
+# ENGINE_DIR), recopiée dans logs/ pour comparer les installations entre elles.
+engine_duration_note() {
+  printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"${ENGINE_DIR}/durees"
+}
+
+engine_duration_summary() {
+  [ -s "${ENGINE_DIR}/durees" ] || return 0
+  local step secs total=0
+  echo
+  echo "$(t "Durée par étape :")"
+  while IFS=$'\t' read -r step secs _; do
+    printf '  %-16s %5d s\n' "$(step_label "${step}")" "${secs}"
+    total=$((total + secs))
+  done <"${ENGINE_DIR}/durees"
+  printf '  %-16s %5d s\n' "$(t "Total")" "${total}"
+  {
+    date '+# %Y-%m-%d %H:%M'
+    cat "${ENGINE_DIR}/durees"
+  } >>"${SETTINGS_SOURCE}/logs/install-durees.log" 2>/dev/null || true
 }
 
 step_label() {
@@ -728,6 +753,7 @@ engine_main() {
   load_answers
   [ -n "${A_LANG:-}" ] && export LANGUAGE="${A_LANG}"
   engine_run_steps || return 1
+  engine_duration_summary
   final_screen
   rm -rf "${ENGINE_DIR}"
 }

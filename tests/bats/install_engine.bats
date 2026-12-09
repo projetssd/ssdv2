@@ -45,6 +45,21 @@ fake_steps() {
   done
 }
 
+@test "durées : chaque étape exécutée est chronométrée, le résumé est recopié dans logs/" {
+  local step
+  fake_steps
+  rm -f "$BATS_TEST_TMPDIR"/done_* "$ENGINE_DIR/durees"
+  mkdir -p "$SETTINGS_SOURCE/logs" "$ENGINE_DIR"
+  run engine_run_steps
+  [ "$status" -eq 0 ]
+  [ "$(wc -l <"$ENGINE_DIR/durees")" -eq "${#ENGINE_STEPS[@]}" ]
+  for step in "${ENGINE_STEPS[@]}"; do grep -q "^$step"$'\t'"[0-9]*"$'\t'ok "$ENGINE_DIR/durees"; done
+  run engine_duration_summary
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Total"* ]]
+  [ "$(grep -c '^finalize' "$SETTINGS_SOURCE/logs/install-durees.log")" -eq 1 ]
+}
+
 @test "la finalisation est la dernière étape, seule à marquer installed=1" {
   [ "${ENGINE_STEPS[-1]}" = finalize ]
   [ "$(grep -c "update_seedbox_param installed 1" "$ROOT/includes/install_engine.sh")" -eq 1 ]
