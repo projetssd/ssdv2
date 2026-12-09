@@ -158,3 +158,17 @@ derrière OAuth2 Proxy. Le mode `proxy` (`WEBUI_AUTH_MODE=proxy`,
 permet une authentification Google unique ; il exige que le routeur de la WebUI
 utilise une chaîne OAuth2 et que les en-têtes `X-Auth-Request-*` soient écrasés
 par Traefik (`authResponseHeaders`).
+
+## Ancien service « oauth » (traefik-forward-auth) : retiré
+
+Les nouvelles installations n'utilisent que OAuth2 Proxy. Le type « oauth » n'est plus
+proposé (menu, `ssdv2ctl`) et `ssdv2ctl` le refuse (`invalid_auth`) sauf sur un serveur resté
+sur l'ancien service, c'est-à-dire avec `oauth_type` absent ou égal à `oauth` et les clés
+`oauth.client`, `oauth.secret` et `oauth.account` renseignées (même condition que
+`legacy_oauth_in_use`).
+
+Ces serveurs restent fonctionnels jusqu'à leur bascule : le menu affiche un avertissement avec
+l'adresse de redirection à déclarer chez Google, puis *Sécurisation système > Passer à OAuth2
+Proxy* réinstalle les applications concernées et retire le conteneur `oauth` quand plus rien
+n'en dépend. Le code de compatibilité (déploiement du conteneur, chaîne `chain-oauth`, clés
+`oauth.*`) ne pourra être supprimé qu'une fois tous les serveurs basculés.

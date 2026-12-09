@@ -133,6 +133,8 @@ jobs:
         run: python3 tests/test_ssdv2ctl_posttask.py
       - name: Déploiement sans collecte des faits Ansible
         run: python3 tests/test_generique_sans_facts.py
+      - name: « oauth » réservé aux serveurs qui l'utilisent encore (ssdv2ctl)
+        run: python3 tests/test_ssdv2ctl_oauth.py
       - name: Fichier de versions Python cohérent
         run: |
           python3 - <<'PY'
