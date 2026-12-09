@@ -129,6 +129,8 @@ jobs:
         run: python3 tests/test_account_yml.py
       - name: Coolify (droits des secrets et de la clé publique)
         run: python3 tests/test_coolify.py
+      - name: Dépôt APT de CrowdSec sans script distant
+        run: python3 tests/test_crowdsec_depot.py
       - name: ssdv2ctl signale une posttask en échec
         run: python3 tests/test_ssdv2ctl_posttask.py
       - name: Déploiement sans collecte des faits Ansible
