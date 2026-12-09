@@ -147,7 +147,7 @@
     polyfin_vaapi: true
   when:
     - polyfin_dev_dri.stat.exists
-    - ansible_facts['architecture'] in ['x86_64', 'amd64']
+    - lookup('ansible.builtin.pipe', 'uname -m') in ['x86_64', 'amd64']
 
 - name: Polyfin | Identifier les groupes des nœuds de rendu
   ansible.builtin.stat:

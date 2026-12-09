@@ -525,16 +525,30 @@ def tail_lines(text: str, limit: int = OUTPUT_TAIL_LINES) -> list[str]:
     return lines[-limit:]
 
 
+# Ligne écrite par generique.yml quand la posttask d'une application échoue : le
+# playbook reste en succès (l'application est enregistrée, donc gérable), mais
+# l'installation n'est pas terminée et ne doit pas être annoncée comme réussie.
+POSTTASK_FAILED_MARKER = "SSDV2_POSTTASK_FAILED"
+
+
 def mutation_payload(app: str, action: str, result: subprocess.CompletedProcess) -> dict:
-    return {
+    posttask_failed = POSTTASK_FAILED_MARKER in (result.stdout or "")
+    payload = {
         "schema": SCHEMA_VERSION,
         "app": app,
         "action": action,
-        "ok": result.returncode == 0,
+        "ok": result.returncode == 0 and not posttask_failed,
         "exit_code": result.returncode,
         "stdout_tail": tail_lines(result.stdout),
         "stderr_tail": tail_lines(result.stderr),
     }
+    if posttask_failed and result.returncode == 0:
+        payload["error"] = "posttask_failed"
+        payload["message"] = (
+            f"{app} est enregistrée mais sa configuration finale a échoué : "
+            "réinstaller l'application ou la supprimer"
+        )
+    return payload
 
 
 def run_ssdv2_mutation(

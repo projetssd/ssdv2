@@ -129,6 +129,10 @@ jobs:
         run: python3 tests/test_account_yml.py
       - name: Coolify (droits des secrets et de la clé publique)
         run: python3 tests/test_coolify.py
+      - name: ssdv2ctl signale une posttask en échec
+        run: python3 tests/test_ssdv2ctl_posttask.py
+      - name: Déploiement sans collecte des faits Ansible
+        run: python3 tests/test_generique_sans_facts.py
       - name: Fichier de versions Python cohérent
         run: |
           python3 - <<'PY'
