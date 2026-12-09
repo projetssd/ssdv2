@@ -1,0 +1,125 @@
+#!/usr/bin/env python3
+"""Écrit une clé du fichier account.yml (chiffré par ansible-vault).
+
+Remplace l'ancien `ansible-playbook manage_account_yml.yml` (plusieurs secondes
+par clé) : un seul processus, le clair ne touche jamais le disque (lecture et
+écriture par les tubes de ansible-vault), le fichier est remplacé de façon
+atomique en 0600.
+
+Entrées par l'environnement, pour ne pas exposer les valeurs dans `ps` :
+  SSD_ACCOUNT_KEY    clé séparée par des points (sub.radarr.auth)
+  SSD_ACCOUNT_VALUE  valeur ; un espace seul supprime la clé et ses sous-clés
+  SSD_ACCOUNT_FILE   fichier (défaut ~/.ansible/inventories/group_vars/all.yml)
+
+Sémantique identique à kwoodson.yedit : la valeur est interprétée en YAML
+(« true » devient un booléen, « 12 » un entier).
+"""
+import fcntl
+import io
+import os
+import subprocess
+import sys
+import tempfile
+
+import yaml
+
+try:
+    from ruamel.yaml import YAML
+except ImportError:  # repli : PyYAML (perd l'ordre des commentaires)
+    YAML = None
+
+
+def vault(*args, data=None):
+    res = subprocess.run(
+        ["ansible-vault", *args], input=data, capture_output=True, text=True
+    )
+    if res.returncode:
+        raise RuntimeError("ansible-vault : " + res.stderr.strip().splitlines()[-1:][0]
+                           if res.stderr.strip() else "ansible-vault a échoué")
+    return res.stdout
+
+
+def load(text):
+    if YAML:
+        y = YAML()
+        return y.load(text) or {}, y
+    return yaml.safe_load(text) or {}, None
+
+
+def dump(data, y):
+    out = io.StringIO()
+    if y:
+        y.default_flow_style = False
+        y.dump(data, out)
+    else:
+        yaml.safe_dump(data, out, default_flow_style=False)
+    return out.getvalue()
+
+
+def parse_value(raw):
+    if raw == "":
+        return ""
+    return yaml.safe_load(raw)
+
+
+def set_key(data, parts, value):
+    node = data
+    for part in parts[:-1]:
+        child = node.get(part) if isinstance(node, dict) else None
+        if not child:
+            node[part] = {}
+            child = node[part]
+        elif not isinstance(child, dict):
+            raise RuntimeError("clé intermédiaire inattendue : " + part)
+        node = child
+    node[parts[-1]] = value
+
+
+def del_key(data, parts):
+    node = data
+    for part in parts[:-1]:
+        node = node.get(part) if isinstance(node, dict) else None
+        if node is None:
+            return
+    if isinstance(node, dict):
+        node.pop(parts[-1], None)
+
+
+def main():
+    key = os.environ["SSD_ACCOUNT_KEY"]
+    raw = os.environ["SSD_ACCOUNT_VALUE"]
+    path = os.environ.get("SSD_ACCOUNT_FILE") or os.path.expanduser(
+        "~/.ansible/inventories/group_vars/all.yml"
+    )
+    parts = key.split(".")
+    if not key or not all(parts):
+        raise RuntimeError("clé invalide : " + key)
+
+    lock = open(path + ".lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    try:
+        data, y = load(vault("view", path))
+        if raw == " ":
+            del_key(data, parts)
+        else:
+            set_key(data, parts, parse_value(raw))
+        fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".account-")
+        os.close(fd)
+        try:
+            vault("encrypt", "--output", tmp, "-", data=dump(data, y))
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)
+    finally:
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        lock.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except Exception as exc:  # message sans valeur
+        print("account.yml : %s" % exc, file=sys.stderr)
+        sys.exit(1)

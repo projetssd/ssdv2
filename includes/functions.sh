@@ -175,6 +175,15 @@ function legacy_oauth_warning() {
   echo ""
 }
 
+# Bitwarden (image abandonnée, inscriptions ouvertes par défaut) a été retiré du
+# catalogue ; une installation existante continue de tourner telle quelle.
+function bitwarden_warning() {
+  [ -n "$(docker ps -aq --filter 'name=^bitwarden$' 2>/dev/null)" ] || return 0
+  echo -e "${CRED}$(gettext "Bitwarden n'est plus maintenu : son image est abandonnée et les inscriptions y sont ouvertes à tous.")${CEND}"
+  echo -e "${CCYAN}$(gettext "Installez Vaultwarden (même format de données), puis supprimez Bitwarden depuis le menu Suppression.")${CEND}"
+  echo ""
+}
+
 # 0 : adresse déclarée chez Google ; 1 : refusée ; autre : vérification impossible.
 function google_redirect_check() {
   python3 "${SETTINGS_SOURCE}/includes/config/scripts/google_redirect_check.py" "$1" "$2"
@@ -1342,56 +1351,17 @@ function manage_account_yml() {
   # pour supprimer une clé, il faut que le value soit égale à un espace
   # ex : manage_account_yml sub.toto.toto toto => va créer la clé sub.toto.toto et lui mettre à la valeur toto
   # ex : manage_account_yml sub.toto.toto " " => va supprimer la clé sub.toto.toto et toutes les sous clés
-  if [ -f "${SETTINGS_STORAGE}/.account.lock" ]; then
-    echo $(gettext "Fichier account locké, impossible de continuer")
-    echo "----------------------------------------------"
-    echo $(gettext "Présence du fichier") "${SETTINGS_STORAGE}/.account.lock"
-    exit 1
-  fi
-
-  touch "${SETTINGS_STORAGE}/.account.lock"
-
-  # Les valeurs (dont des secrets) sont écrites dans un fichier extra-vars
-  # temporaire en 0600 plutôt que passées en ligne de commande, où elles
-  # seraient visibles via `ps`.
-  local vars_file state rc
-  vars_file=$(mktemp "${TMPDIR:-/tmp}/ssd-account-XXXXXX.json")
-  chmod 600 "${vars_file}"
-
-  if [ "${2}" = " " ]; then
-    state=absent
-  else
-    state=present
-  fi
-
-  if ! SSD_ACCOUNT_KEY="${1}" SSD_ACCOUNT_VALUE="${2}" SSD_STATE="${state}" SSD_VARS_FILE="${vars_file}" \
-    python3 -c 'import json, os; json.dump({"account_key": os.environ["SSD_ACCOUNT_KEY"], "account_value": os.environ["SSD_ACCOUNT_VALUE"], "state": os.environ["SSD_STATE"]}, open(os.environ["SSD_VARS_FILE"], "w"))'; then
-    rm -f "${vars_file}" "${SETTINGS_STORAGE}/.account.lock"
-    return 1
-  fi
-
-  # Sous-shell + trap EXIT : le vault est toujours re-chiffré et le fichier
-  # temporaire supprimé, même en cas d'erreur ou d'interruption.
-  # `set +e` dans le sous-shell et `( ... ) || rc=$?` rendent la fonction
-  # sûre sous `set -e` (contexte autoinstall) : un échec n'avortera pas le
-  # parent avant le nettoyage du fichier temporaire et du verrou.
-  rc=0
-  (
-    set +e
-    trap 'ansible-vault encrypt "${ANSIBLE_VARS}" >/dev/null 2>&1; rm -f "${vars_file}"' EXIT
-    ansible-vault decrypt "${ANSIBLE_VARS}" >/dev/null 2>&1
-    ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/manage_account_yml.yml" --extra-vars "@${vars_file}"
-    rc=$?
-    exit ${rc}
-  ) || rc=$?
-
-  rm -f "${vars_file}"
-  rm -f "${SETTINGS_STORAGE}/.account.lock"
+  #
+  # Un seul processus Python (account_yml.py) : verrou, lecture et écriture du
+  # vault par tubes (le clair ne touche pas le disque), valeur passée par
+  # l'environnement pour ne pas apparaître dans `ps`.
+  local rc=0
+  SSD_ACCOUNT_KEY="${1}" SSD_ACCOUNT_VALUE="${2}" SSD_ACCOUNT_FILE="${ANSIBLE_VARS}" \
+    python3 "${SETTINGS_SOURCE}/includes/config/scripts/account_yml.py" || rc=$?
   # Invalide le cache de session pour forcer un rechargement cohérent.
   if [ ${rc} -eq 0 ]; then
     rm -f "${SETTINGS_STORAGE}/.account.cache.json"
   fi
-
   return ${rc}
 }
 
@@ -1554,7 +1524,7 @@ function affiche_menu_db() {
   fi
   clear
   logo
-  [ -n "${precedent}" ] || legacy_oauth_warning
+  [ -n "${precedent}" ] || { legacy_oauth_warning; bitwarden_warning; }
 
   # chargement des menus
   request="select * from menu where parent_id ${start_menu} ORDER BY ordre"
