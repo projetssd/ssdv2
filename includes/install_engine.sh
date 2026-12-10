@@ -339,6 +339,11 @@ account_default() {
   manage_account_yml "$1" "$2"
 }
 
+engine_oauth_account() {
+  [ -z "${SSD_OAUTH_CLIENT:-}" ] && return 0
+  configure_google_account "${SSD_OAUTH_CLIENT:-}" "${SSD_OAUTH_SECRET:-}" "${SSD_OAUTH_MAIL:-}"
+}
+
 run_account() {
   local name="${SSD_USERNAME:-${USER}}" htpwd
   htpwd=$(printf '%s\n' "${A_PASSWORD}" | htpasswd -ni "${name}") || return 1
@@ -355,9 +360,7 @@ run_account() {
     manage_account_yml cloudflare.login "${A_CF_LOGIN}" &&
       manage_account_yml cloudflare.api "${A_CF_KEY}" || return 1
   fi
-  [ -n "${SSD_OAUTH_CLIENT:-}" ] && manage_account_yml oauth.client "${SSD_OAUTH_CLIENT}"
-  [ -n "${SSD_OAUTH_SECRET:-}" ] && manage_account_yml oauth.secret "${SSD_OAUTH_SECRET}"
-  [ -n "${SSD_OAUTH_MAIL:-}" ] && manage_account_yml oauth.account "${SSD_OAUTH_MAIL}"
+  engine_oauth_account || return 1
   account_default sub.traefik.traefik traefik &&
     account_default sub.traefik.auth basique &&
     account_default sub.ssdv2webui.ssdv2webui ssdv2webui &&
@@ -390,6 +393,8 @@ engine_relaunch() {
     return 1
   fi
   export SSDV2_RELAUNCHED=1
+  # Le moteur relancé ne rejouera pas cette étape : sa durée s'arrête ici.
+  [ -z "${ENGINE_CURRENT:-}" ] || engine_duration_note "${ENGINE_CURRENT}" "$((SECONDS - ${ENGINE_STEP_STARTED:-SECONDS}))" ok
   local keep
   keep=$(compgen -e | grep -E '^(SSD_|SSDV2_|LANG|LANGUAGE|TERM)' | paste -sd, -)
   spinner_stop
@@ -454,7 +459,11 @@ engine_extra_vars() {
   echo "${ENGINE_DIR}/extra-vars.json"
 }
 
-check_traefik() { container_running traefik; }
+# Un conteneur peut tourner alors que son déploiement a échoué plus loin (OAuth
+# vient après Traefik) : une étape en échec se rejoue.
+state_has_failed() { grep -qx "$1=failed" "${ENGINE_STATE}" 2>/dev/null; }
+
+check_traefik() { ! state_has_failed traefik && container_running traefik; }
 
 run_traefik() {
   ANSIBLE_EXTRA_VARS_FILE=$(engine_extra_vars false)
@@ -462,11 +471,11 @@ run_traefik() {
   deploy_traefik
 }
 
-check_crowdsec() { container_running crowdsec; }
+check_crowdsec() { ! state_has_failed crowdsec && container_running crowdsec; }
 run_crowdsec() { launch_service crowdsec; }
 
 check_webui() {
-  container_running ssdv2webui &&
+  ! state_has_failed webui && container_running ssdv2webui &&
     [[ "$(docker inspect -f '{{.Config.Image}}' ssdv2webui)" == "${WEBUI_IMAGE}"* ]]
 }
 
@@ -623,7 +632,7 @@ activate_venv() {
 }
 
 engine_run_steps() {
-  local step index=0 total="${#ENGINE_STEPS[@]}"
+  local step index=0 total="${#ENGINE_STEPS[@]}" started
   for step in "${ENGINE_STEPS[@]}"; do
     index=$((index + 1))
     if "check_${step}"; then
@@ -635,13 +644,39 @@ engine_run_steps() {
       continue
     fi
     ENGINE_CURRENT="${step}"
+    started=${SECONDS}
+    ENGINE_STEP_STARTED=${SECONDS}
     if ! run_step "${step}" "[${index}/${total}] $(step_label "${step}")"; then
+      engine_duration_note "${step}" "$((SECONDS - started))" échec
       state_mark "${step}" failed
       return 1
     fi
+    engine_duration_note "${step}" "$((SECONDS - started))" ok
     state_mark "${step}" ok
   done
   ENGINE_CURRENT=""
+}
+
+# Durée de chaque étape : conservée entre les relances (le fichier vit dans
+# ENGINE_DIR), recopiée dans logs/ pour comparer les installations entre elles.
+engine_duration_note() {
+  printf '%s\t%s\t%s\n' "$1" "$2" "$3" >>"${ENGINE_DIR}/durees"
+}
+
+engine_duration_summary() {
+  [ -s "${ENGINE_DIR}/durees" ] || return 0
+  local step secs total=0
+  echo
+  echo "$(t "Durée par étape :")"
+  while IFS=$'\t' read -r step secs _; do
+    printf '  %-16s %5d s\n' "$(step_label "${step}")" "${secs}"
+    total=$((total + secs))
+  done <"${ENGINE_DIR}/durees"
+  printf '  %-16s %5d s\n' "$(t "Total")" "${total}"
+  {
+    date '+# %Y-%m-%d %H:%M'
+    cat "${ENGINE_DIR}/durees"
+  } >>"${SETTINGS_SOURCE}/logs/install-durees.log" 2>/dev/null || true
 }
 
 step_label() {
@@ -721,6 +756,7 @@ engine_main() {
   load_answers
   [ -n "${A_LANG:-}" ] && export LANGUAGE="${A_LANG}"
   engine_run_steps || return 1
+  engine_duration_summary
   final_screen
   rm -rf "${ENGINE_DIR}"
 }

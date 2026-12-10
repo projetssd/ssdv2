@@ -92,8 +92,17 @@ STUB
   [ ! -e "$OUT/calls" ]
 }
 
+@test "relance_container: application retirée du catalogue, rien n'est détruit" {
+  harness
+  run bash -c ". '$OUT/harness.sh'; relance_container retiree" < /dev/null
+  [ "$status" -eq 1 ]
+  [ ! -e "$OUT/calls" ]
+}
+
 @test "relance_container: l'échec de launch_service est propagé" {
   harness
+  mkdir -p "$SETTINGS_SOURCE/includes/dockerapps/vars"
+  : > "$SETTINGS_SOURCE/includes/dockerapps/vars/autre.yml"
   LAUNCH_RC=7 run bash -c ". '$OUT/harness.sh'; relance_container autre" < /dev/null
   [ "$status" -eq 7 ]
 }

@@ -57,7 +57,11 @@ class OAuthAccounts(unittest.TestCase):
         body = text[text.index("menu_secu_system_ajout_adresse_oauth2()"):]
         body = body[:body.index("\n}\n")]
         self.assertNotIn("includes/dockerapps/traefik.yml", body)
-        self.assertIn('if ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/oauth.yml"; then', body)
+        self.assertIn('if oauth2_allowed_accounts_update "$email"; then', body)
+        functions = (ROOT / "includes/functions.sh").read_text(encoding="utf-8")
+        update = functions.split("function oauth2_allowed_accounts_update() {")[1].split("\n}")[0]
+        self.assertIn('manage_account_yml oauth.account "$1" &&', update)
+        self.assertIn('ansible-playbook "${SETTINGS_SOURCE}/includes/config/playbooks/oauth.yml"', update)
         self.assertLess(body.index("SUCCES"), body.index("else"), "le succès ne s'affiche que si le playbook réussit")
 
     def test_oauth_playbook_includes_the_real_template(self):

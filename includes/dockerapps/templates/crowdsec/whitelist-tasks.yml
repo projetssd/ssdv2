@@ -117,7 +117,6 @@
 
     - name: Tester la configuration CrowdSec avec la whitelist
       ansible.builtin.command: docker exec crowdsec crowdsec -t
-      register: crowdsec_whitelist_test
       changed_when: false
       when: crowdsec_whitelist_deploy.changed
   rescue:
@@ -159,8 +158,8 @@
   ansible.builtin.command: docker inspect crowdsec --format "{{'{{'}}.State.Running{{'}}'}}"
   register: crowdsec_running_after_restart
   changed_when: false
-  retries: 12
-  delay: 5
+  retries: 30
+  delay: 2
   until: crowdsec_running_after_restart.stdout == "true"
 
 - name: Vérifier que l'AppSec CrowdSec écoute sur 7422
@@ -172,8 +171,8 @@
     executable: /bin/bash
   register: crowdsec_appsec_health
   changed_when: false
-  retries: 12
-  delay: 5
+  retries: 30
+  delay: 2
   until: crowdsec_appsec_health.rc == 0
 
 - name: Vérifier que la whitelist SSDV2 est chargée

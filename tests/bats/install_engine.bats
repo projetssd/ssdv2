@@ -45,6 +45,21 @@ fake_steps() {
   done
 }
 
+@test "durées : chaque étape exécutée est chronométrée, le résumé est recopié dans logs/" {
+  local step
+  fake_steps
+  rm -f "$BATS_TEST_TMPDIR"/done_* "$ENGINE_DIR/durees"
+  mkdir -p "$SETTINGS_SOURCE/logs" "$ENGINE_DIR"
+  run engine_run_steps
+  [ "$status" -eq 0 ]
+  [ "$(wc -l <"$ENGINE_DIR/durees")" -eq "${#ENGINE_STEPS[@]}" ]
+  for step in "${ENGINE_STEPS[@]}"; do grep -q "^$step"$'\t'"[0-9]*"$'\t'ok "$ENGINE_DIR/durees"; done
+  run engine_duration_summary
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Total"* ]]
+  [ "$(grep -c '^finalize' "$SETTINGS_SOURCE/logs/install-durees.log")" -eq 1 ]
+}
+
 @test "la finalisation est la dernière étape, seule à marquer installed=1" {
   [ "${ENGINE_STEPS[-1]}" = finalize ]
   [ "$(grep -c "update_seedbox_param installed 1" "$ROOT/includes/install_engine.sh")" -eq 1 ]
@@ -221,4 +236,21 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   FAIL_AT=none
   run engine_run_steps
   [[ "$output" == *"Docker "*"✔"* ]]
+}
+
+@test "reprise : une étape en échec est rejouée même si son conteneur tourne déjà" {
+  docker() { echo true; }
+  state_mark traefik failed
+  run check_traefik
+  [ "$status" -ne 0 ]
+  state_mark traefik ok
+  run check_traefik
+  [ "$status" -eq 0 ]
+}
+
+@test "oauth : l'installation non interactive passe les identifiants Google, autoinstall compris" {
+  configure_google_account() { echo "google $*" >>"$CALLS"; }
+  SSD_OAUTH_CLIENT=c SSD_OAUTH_SECRET=s SSD_OAUTH_MAIL=m engine_oauth_account
+  grep -qx 'google c s m' "$CALLS"
+  grep -q '^configure_google_account ' "$ROOT/autoinstall.sh"
 }

@@ -68,13 +68,8 @@
 - name: Create new hashed
   no_log: true
   shell: |
-    docker run authelia/authelia:4.37.5 authelia hash-password {{ user.pass | quote }} | cut -d: -f2 | sed 's/ //g'
+    docker run --rm authelia/authelia:4.37.5 authelia hash-password {{ user.pass | quote }} | cut -d: -f2 | sed 's/ //g'
   register: password
-
-- name: Generate random key
-  no_log: true
-  set_fact:
-    my_random_key: lookup('community.general.random_string', length=20)
 
 - name: Import configuration.yml
   template:

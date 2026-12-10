@@ -86,13 +86,7 @@ specific_docker_info:
     traefik.http.routers.stream-fusion-admin-rtr.priority: "110"
     traefik.http.routers.stream-fusion-admin-rtr.service: "stream-fusion-svc"
     traefik.http.routers.stream-fusion-admin-rtr.middlewares: >-
-      {% if auth_enabled and sub[pgrole].auth | default('') == 'basique' %}chain-basic-auth@file
-      {% elif auth_enabled and sub[pgrole].auth | default('') == 'oauth' %}chain-oauth@file
-      {% elif auth_enabled and sub[pgrole].auth | default('') == 'authelia' %}chain-authelia@file
-      {% elif auth_enabled and sub[pgrole].auth | default('') == 'oauth2-proxy' %}chain-oauth2-proxy@file
-      {% elif (oauth2proxy_enabled | bool) and sub[pgrole].auth | default('') != 'aucune' %}chain-oauth2-proxy@file
-      {% else %}chain-no-auth@file
-      {% endif %}
+      {{ ssd_auth_chain }}
 
     # =========================
     # ROUTER ADMIN PROTÉGÉ — API / SSE
@@ -105,13 +99,7 @@ specific_docker_info:
     traefik.http.routers.stream-fusion-admin-api-rtr.priority: "100"
     traefik.http.routers.stream-fusion-admin-api-rtr.service: "stream-fusion-svc"
     traefik.http.routers.stream-fusion-admin-api-rtr.middlewares: >-
-      {% if auth_enabled and sub[pgrole].auth | default('') == 'basique' %}chain-basic-auth@file
-      {% elif auth_enabled and sub[pgrole].auth | default('') == 'oauth' %}chain-oauth@file
-      {% elif auth_enabled and sub[pgrole].auth | default('') == 'authelia' %}chain-authelia@file
-      {% elif auth_enabled and sub[pgrole].auth | default('') == 'oauth2-proxy' %}chain-oauth2-proxy-api@file
-      {% elif (oauth2proxy_enabled | bool) and sub[pgrole].auth | default('') != 'aucune' %}chain-oauth2-proxy-api@file
-      {% else %}chain-no-auth@file
-      {% endif %}
+      {{ ssd_auth_chain_api }}
 
     # =========================
     # SERVICE

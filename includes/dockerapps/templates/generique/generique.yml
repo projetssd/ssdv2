@@ -75,6 +75,22 @@ sub_enabled: "{{ true if not(
     else false }}"
 
 
+# Source unique de la chaîne d'authentification Traefik d'une application.
+# Sans choix valide, l'accès reste protégé : seul « aucune » ouvre. « oauth » n'existe plus que
+# sur un serveur qui a encore l'ancien service ; ailleurs il retombe sur OAuth2 Proxy (ou basique)
+# au lieu de laisser l'application sans chaîne, donc inaccessible.
+ssd_auth: "{{ ((sub | default({}, true)).get(pgrole) or {}).get('auth') or '' }}"
+ssd_auth_chain: >-
+  {{ {'basique': 'chain-basic-auth@file',
+      'oauth': ('chain-oauth@file' if (oauth_enabled | default(false) | bool)
+                  and ((oauth_type | default('oauth')) == 'oauth')
+                else ('chain-oauth2-proxy@file' if oauth2proxy_enabled | bool else 'chain-basic-auth@file')),
+      'authelia': 'chain-authelia@file', 'oauth2-proxy': 'chain-oauth2-proxy@file',
+      'aucune': 'chain-no-auth@file'}.get(ssd_auth | string | trim)
+     or ('chain-oauth2-proxy@file' if oauth2proxy_enabled | bool else 'chain-basic-auth@file') }}
+# Variante pour un routeur appelé par des clients non navigateurs (API, SSE).
+ssd_auth_chain_api: "{{ ssd_auth_chain | replace('chain-oauth2-proxy@file', 'chain-oauth2-proxy-api@file') }}"
+
 auth_enabled: "{{ true if not(
     (sub[pgrole].auth is undefined)
     or

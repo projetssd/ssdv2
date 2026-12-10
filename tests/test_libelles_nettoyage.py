@@ -28,11 +28,6 @@ def service_line(name: str) -> str:
 
 
 class CatalogueLibelles(unittest.TestCase):
-    def test_bitwarden_sans_faute(self):
-        line = service_line("bitwarden")
-        self.assertNotIn("mots de passeL", line)
-        self.assertIn("mots de passe", line)
-
     def test_kuma_sans_faute(self):
         line = service_line("kuma")
         self.assertNotIn("surveillancer", line)

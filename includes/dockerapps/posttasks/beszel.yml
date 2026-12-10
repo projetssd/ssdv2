@@ -152,13 +152,7 @@
       users:
         - "{{ beszel_user_id }}"
     status_code: 200
-  register: beszel_system_result
   when: beszel_existing_systems.json['items'] | length == 0
-
-- name: Réutiliser le système existant
-  ansible.builtin.set_fact:
-    beszel_system_result: "{{ { 'json': beszel_existing_systems.json['items'][0] } }}"
-  when: beszel_existing_systems.json['items'] | length > 0
 
 # === Phase 8 : Déploiement de l'agent ===
 - name: Créer le dossier de données de l'agent

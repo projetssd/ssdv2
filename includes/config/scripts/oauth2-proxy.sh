@@ -27,47 +27,30 @@ echo ""
 
 while [ -z "$oauth_client" ]; do
   >&2 echo -n -e "${BWHITE}Oauth_client: ${CEND}"
-  read oauth_client
-  manage_account_yml oauth2proxy.client $oauth_client
+  read -r oauth_client
 done
 
 while [ -z "$oauth_secret" ]; do
   >&2 echo -n -e "${BWHITE}Oauth_secret: ${CEND}"
-  read oauth_secret
-  manage_account_yml oauth2proxy.secret $oauth_secret
+  read -r oauth_secret
 done
 
 while [ -z "$email" ]; do
   echo >&2 -n -e "${BWHITE}$(gettext "Compte Gmail utilisé(s), séparés d'une virgule si plusieurs:") ${CEND}"
-  read email
-  manage_account_yml oauth2proxy.account $email
+  read -r email
 done
 
-openssl=$(openssl rand -hex 16)
-manage_account_yml oauth2proxy.openssl $openssl
-
-# ⭐ Créer le répertoire et le fichier emails.txt
-
-echo -e "${CCYAN}$(gettext "Création du fichier whitelist emails pour OAuth2 Proxy...")${CEND}"
-
-sudo mkdir -p /etc/oauth2_proxy
-
-echo "$email" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | sudo tee /etc/oauth2_proxy/emails.txt > /dev/null
-
-sudo chmod 644 /etc/oauth2_proxy/emails.txt
-
+# Choix explicite de ce menu : OAuth2 Proxy remplace le fournisseur précédent.
+manage_account_yml oauth_type oauth2-proxy
+oauth2_proxy_account "$oauth_client" "$oauth_secret" "$email" || exit 1
 echo -e "${CGREEN}✓ $(gettext "Fichier emails.txt créé avec succès")${CEND}"
-
-# Écrire le type OAuth2 Proxy
-
-manage_account_yml oauth_type "oauth2-proxy"
-manage_account_yml oauth_enabled "true"
 
 ## reinstallation traefik
 
 echo ""
 suppression_appli traefik 0
 install_traefik
+migrate_oauth_apps_to_proxy
 
 echo -e "${CRED}---------------------------------------------------------------${CEND}"
 echo -e "${CRED}$(gettext "OAuth2 Proxy installé et configuré")${CEND}"

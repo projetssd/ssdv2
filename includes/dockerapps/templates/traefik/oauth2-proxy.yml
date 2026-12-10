@@ -36,7 +36,6 @@
     mode: '0644'
 
 - name: Deploy OAuth2 Proxy
-  # --client-secret est passé en argument.
   no_log: true
   docker_container:
     name: 'oauth2-proxy'
@@ -54,11 +53,14 @@
     volumes:
       - /etc/oauth2_proxy/emails.txt:/etc/oauth2_proxy/emails.txt:ro
       - /etc/oauth2_proxy/templates:/etc/oauth2_proxy/templates:ro
+    # Secrets en variables : en arguments, ils apparaissaient dans `ps`.
+    env:
+      OAUTH2_PROXY_CLIENT_SECRET: '{{ oauth2proxy.secret | string }}'
+      OAUTH2_PROXY_COOKIE_SECRET: '{{ oauth2proxy.openssl | string }}'
     command:
       # ⭐ Google OAuth
       - '--provider=google'
       - '--client-id={{ oauth2proxy.client }}'
-      - '--client-secret={{ oauth2proxy.secret }}'
       - '--redirect-url=https://oauth2-proxy.{{ user.domain }}/oauth2/callback'
 
       # ⭐ Pages personnalisées SSDV2 (sign_in.html et error.html)
@@ -74,7 +76,6 @@
 
       # ⭐ Sécurité des cookies
       - '--cookie-name=_oauth2_proxy'
-      - '--cookie-secret={{ oauth2proxy.openssl }}'
       - '--cookie-secure=true'
       - '--cookie-httponly=true'
       - '--cookie-samesite=lax'

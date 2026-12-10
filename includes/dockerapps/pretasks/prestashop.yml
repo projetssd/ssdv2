@@ -2,11 +2,6 @@
 
 # FACTS #######################################################################
 
-- name: Checking for existing app data
-  stat:
-    path: "{{ settings.storage }}/docker/{{ user.name }}/authelia/configuration.yml"
-  register: check
-
 - name: Variables | Set 'cloudflare_enabled' variable
   set_fact:
     cloudflare_enabled: "{{ true if not(
@@ -16,21 +11,6 @@
         or (cloudflare.api is undefined)
         or (cloudflare.api is none)
         or (cloudflare.api | trim | length == 0)
-      )
-        else false }}"
-
-- name: Variables | Set 'oauth_enabled' variable
-  set_fact:
-    oauth_enabled: "{{ true if not(
-        (oauth.client is undefined)
-        or (oauth.client is none)
-        or (oauth.client | trim | length == 0)
-        or (oauth.secret is undefined)
-        or (oauth.secret is none)
-        or (oauth.secret | trim | length == 0)
-        or (oauth.account is undefined)
-        or (oauth.account is none)
-        or (oauth.account | trim | length == 0)
       )
         else false }}"
 
@@ -71,7 +51,7 @@
       traefik.http.routers.prestashop-rtr.rule: "Host(`{{ sub.prestashop.prestashop if sub_enabled else pgrole }}.{{ user.domain }}`)"
       traefik.http.routers.prestashop-rtr.tls: "true"
       ## Middlewares
-      traefik.http.routers.prestashop-rtr.middlewares: "{{ 'chain-authelia@file' if check.stat.exists | default(false) else 'chain-oauth@file' if oauth_enabled | default(false) else 'chain-basic-auth@file' }}"
+      traefik.http.routers.prestashop-rtr.middlewares: "{{ ssd_auth_chain }}"
       ## HTTP Services
       traefik.http.routers.prestashop-rtr.service: "prestashop-svc"
       traefik.http.services.prestashop-svc.loadbalancer.server.port: "80"

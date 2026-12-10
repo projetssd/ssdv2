@@ -7,7 +7,8 @@ coolify_secret_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/co
 
 pg_env:
   APP_ID: "{{ lookup('password', coolify_secret_dir + '/app_id length=32 chars=hexdigits') }}"
-  APP_KEY: "base64:{{ lookup('password', coolify_secret_dir + '/app_key length=64 chars=ascii_letters,digits') }}"
+  # Laravel exige 32 octets une fois décodée (AES-256) : 32 caractères encodés en base64.
+  APP_KEY: "base64:{{ lookup('password', coolify_secret_dir + '/app_key_32 length=32 chars=ascii_letters,digits') | b64encode }}"
   DB_USERNAME: "coolify"
   DB_PASSWORD: "{{ lookup('password', coolify_secret_dir + '/db_password length=64 chars=ascii_letters,digits') }}"
   DB_DATABASE: "coolify"
@@ -29,10 +30,7 @@ labels:
   traefik.http.routers.coolify-app.tls: "true"
   traefik.http.routers.coolify-app.tls.certresolver: "letsencrypt"
   ## Middlewares
-  traefik.http.routers.coolify-app.middlewares: "{{ 'chain-authelia@file' if auth_enabled and sub[pgrole].auth == 'authelia' | default(false)
-  else 'chain-basic-auth@file' if auth_enabled and sub[pgrole].auth == 'basique' | default(false)
-  else 'chain-oauth@file' if auth_enabled and sub[pgrole].auth == 'oauth' | default(false) 
-  else 'chain-no-auth@file' if auth_enabled and sub[pgrole].auth == 'aucune'}}"
+  traefik.http.routers.coolify-app.middlewares: "{{ ssd_auth_chain }}"
 
   traefik.http.routers.coolify-app.service: "coolify-svc"
   traefik.http.services.coolify-svc.loadbalancer.server.port: "8080"

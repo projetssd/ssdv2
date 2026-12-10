@@ -6,7 +6,10 @@
 ---
 - name: Deploy a docker application
   hosts: localhost
-  gather_facts: true
+  # Pas de collecte des faits (~2 s à chaque opération) : rien dans la chaîne de
+  # déploiement n'en dépend (tests/test_generique_sans_facts.py). Un hook qui en
+  # aurait besoin les collecte lui-même (ansible.builtin.setup).
+  gather_facts: false
   roles:
     - kwoodson.yedit
   vars_files:
@@ -276,6 +279,7 @@
             msg:
               - "Une posttask de {{ pgrole }} a échoué : l'application est enregistrée"
               - "mais peut nécessiter une réparation (réinstallation)."
+              - "SSDV2_POSTTASK_FAILED {{ pgrole }}"
 
     # REGISTRE CONTENEURS / VOLUMES ###############################################
     # Mémorise les conteneurs et volumes créés pour l'app (compagnons inclus)

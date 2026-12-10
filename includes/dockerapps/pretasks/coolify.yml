@@ -1,0 +1,18 @@
+# Coolify tourne en uid 9999 : tout son dossier lui appartient (0750). Les
+# secrets (lus par l'utilisateur de la seedbox au déploiement) restent hors de
+# cette emprise : dossier traversable, sous-dossier des secrets à l'utilisateur.
+- name: Dossier de {{ pgrole }} traversable par l'utilisateur
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
+    state: directory
+    mode: '0751'
+
+- name: Secrets de {{ pgrole }} réservés à l'utilisateur
+  become: true
+  ansible.builtin.file:
+    path: "{{ coolify_secret_dir }}"
+    state: directory
+    owner: "{{ lookup('env','USER') }}"
+    mode: '0700'
+    recurse: true

@@ -5,13 +5,9 @@ if [ "$myid" -eq 0 ]; then
   CSI="\033["
   CEND="${CSI}0m"
   CRED="${CSI}1;31m"
-  CGREEN="${CSI}1;32m"
-  CYELLOW="${CSI}1;33m"
   CCYAN="${CSI}0;36m"
 
   # Variables
-  REMOTE=$(get_from_account_yml rclone.remote)
-  remote_backups=BACKUPS
   NB_MAX_BACKUP=3
   CDAY=$(date +%Y%m%d-%H%M)
   BACKUP_PARTITION=/home/{{ user.name }}/backup/seedbox
@@ -53,28 +49,16 @@ if [ "$myid" -eq 0 ]; then
     sleep 5
   fi
 
-  # if [ ${REMOTE} != notfound ]; then
-  #  echo -e "${CCYAN}> Envoie Archive vers Google Drive${CEND}"
-    # Envoie Archive vers Google Drive
-  #  rclone --config "/home/{{user.name}}/.config/rclone/rclone.conf" copy "$ARCHIVE" "${REMOTE}:/$remote_backups/seedbox/" --progress
-  #fi
-
   # Nombre de sauvegardes effectuées
   nbBackup=$(find $BACKUP_PARTITION -type f -name 'backup-*' | wc -l)
 
   if [[ "$nbBackup" -gt "$NB_MAX_BACKUP" ]]; then
     # Archive la plus ancienne
     oldestBackupPath=$(find $BACKUP_PARTITION -type f -name 'backup-*' -printf '%T+ %p\n' | sort | head -n 1 | awk '{print $2}')
-    oldestBackupFile=$(find $BACKUP_PARTITION -type f -name 'backup-*' -printf '%T+ %p\n' | sort | head -n 1 | awk '{split($0,a,/\//); print a[6]}')
 
     # Suppression du répertoire du backup
     sudo rm "$oldestBackupPath"
 
-    # if [ ${REMOTE} != notfound ]; then
-      # Suppression Archive Google Drive
-    #  echo -e "${CCYAN}> Suppression de l'archive la plus ancienne${CEND}"
-    #  rclone --config "/home/{{user.name}}/.config/rclone/rclone.conf" purge "${REMOTE}:/$remote_backups/seedbox/$oldestBackupFile" --progress
-    #fi
   fi
   chown {{user.name}}:{{user.name}} "/home/{{user.name}}/.config/rclone/rclone.conf"
   echo ""

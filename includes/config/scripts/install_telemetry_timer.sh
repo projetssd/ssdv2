@@ -13,9 +13,10 @@ script="${source_dir}/includes/config/scripts/telemetry.py"
 [ -f "$script" ] || exit 0
 
 service_name="ssdv2-telemetry-${owner}"
-service_path="/etc/systemd/system/${service_name}.service"
-timer_path="/etc/systemd/system/${service_name}.timer"
-cat >"$service_path" <<EOF
+unit_dir="${SSDV2_UNIT_DIR:-/etc/systemd/system}"
+service_path="${unit_dir}/${service_name}.service"
+timer_path="${unit_dir}/${service_name}.timer"
+service_unit=$(cat <<EOF
 [Unit]
 Description=SSDV2 community statistics
 After=network-online.target docker.service
@@ -33,7 +34,8 @@ PrivateTmp=true
 ProtectKernelTunables=true
 ProtectControlGroups=true
 EOF
-cat >"$timer_path" <<EOF
+)
+timer_unit=$(cat <<EOF
 [Unit]
 Description=SSDV2 inventory check (hourly, upload only when needed)
 
@@ -47,6 +49,19 @@ Unit=${service_name}.service
 [Install]
 WantedBy=timers.target
 EOF
+)
+
+# Appelé à chaque lancement du menu : rien à faire (ni écriture, ni rechargement
+# de systemd, ni redémarrage du minuteur, ~3 s) tant que les unités sont à jour
+# et que le minuteur est actif.
+if [ "$(cat "$service_path" 2>/dev/null)" = "$service_unit" ] &&
+  [ "$(cat "$timer_path" 2>/dev/null)" = "$timer_unit" ] &&
+  systemctl is-active --quiet "${service_name}.timer"; then
+  exit 0
+fi
+
+printf '%s\n' "$service_unit" >"$service_path"
+printf '%s\n' "$timer_unit" >"$timer_path"
 chmod 0644 "$service_path" "$timer_path"
 systemctl daemon-reload >/dev/null
 systemctl enable --now "${service_name}.timer" >/dev/null

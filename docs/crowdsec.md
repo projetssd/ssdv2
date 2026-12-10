@@ -218,3 +218,12 @@ continuer à afficher un scénario (`http-probing`, `http-crawl-non_statics`,
 - Les IP publiques dynamiques n'ont plus besoin d'être maintenues dans
   `whitelist.yml` pour les applications de confiance. La section `ips`/`cidrs`
   reste utile pour le serveur lui-même ou un réseau interne.
+
+## Dépôt APT du bouncer pare-feu
+
+La posttask installe `crowdsec-firewall-bouncer-iptables` sur l'hôte. Le dépôt
+APT de CrowdSec est ajouté en déposant la clé de signature
+(`/etc/apt/keyrings/crowdsec_crowdsec.asc`) et le fichier
+`/etc/apt/sources.list.d/crowdsec_crowdsec.list` : aucun script distant n'est
+exécuté. Si ce fichier existe déjà (serveur configuré par l'ancien script
+officiel), rien n'est modifié. Test : `tests/test_crowdsec_depot.py`.

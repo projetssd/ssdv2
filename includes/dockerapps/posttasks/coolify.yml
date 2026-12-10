@@ -6,6 +6,15 @@
     subdomain: "{{sub[pgrole][pgrole] if sub_enabled else pgrole}}"
   when: cloudflare_enabled
 
+- name: Dossier racine de {{ pgrole }} traversable par l'utilisateur
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
+    state: directory
+    mode: '0751'
+    owner: "9999"
+    group: "root"
+
 - name: Dossiers necessaires pour l'application {{ pgrole }}
   become: true
   ansible.builtin.file:
@@ -15,7 +24,6 @@
     owner: "9999"
     group: "root"
   loop:
-    - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
     - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source"
     - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ssh"
     - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ssh/keys"
@@ -34,12 +42,18 @@
     cmd: ssh-keygen -f {{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ssh/keys/id.root@host.docker.internal -t ed25519 -N '' -C root@coolify
     creates: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ssh/keys/id.root@host.docker.internal"
 
+- name: Lire la cle publique
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ssh/keys/id.root@host.docker.internal.pub"
+  register: coolify_pubkey
+
 - name: Ajouter la cle publique a authorized_keys
   become: true
   ansible.builtin.blockinfile:
     path: ~/.ssh/authorized_keys
     marker: "# {mark} SSDV2 COOLIFY"
-    block: "{{ lookup('file', settings.storage + '/docker/' + lookup('env','USER') + '/' + pgrole + '/ssh/keys/id.root@host.docker.internal.pub') }}"
+    block: "{{ coolify_pubkey.content | b64decode }}"
     create: true
     mode: '0600'
 
@@ -58,12 +72,14 @@
   get_url:
     url: https://cdn.coollabs.io/coolify/docker-compose.yml
     dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source/docker-compose.yml"
+    force: true  # retéléchargé : les remplacements suivants sont idempotents
 
 - name: Télécharger docker-compose.prod.yml
   become: true
   get_url:
     url: https://cdn.coollabs.io/coolify/docker-compose.prod.yml
     dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source/docker-compose.prod.yml"
+    force: true  # retéléchargé : les remplacements suivants sont idempotents
 
 - name: Remplacer tous les chemins /data/coolify/... par /home/${USER}/coolify/...
   become: true
@@ -76,8 +92,8 @@
   become: true
   replace:
     path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/source/docker-compose.prod.yml"
-    regexp: '\bnetwork[s]?:\s*\n\s*coolify:'
-    replace: 'networks:\n  traefik_proxy:'
+    regexp: '(\bnetworks:[ \t]*\n)([ \t]*)coolify:'
+    replace: '\1\2traefik_proxy:'
 
 - name: Remplacer le network "coolify" dans les services
   become: true
@@ -142,6 +158,24 @@
 - name: Changer le proprietaire du dossier coolify
   become: true
   command: chown -R 9999:root "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
+
+# Le dossier racine reste traversable et les secrets restent à l'utilisateur :
+# sans cela, la réinstallation ne peut plus relire ses mots de passe.
+- name: Dossier racine traversable
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}"
+    state: directory
+    mode: '0751'
+
+- name: Secrets rendus a l'utilisateur
+  become: true
+  ansible.builtin.file:
+    path: "{{ coolify_secret_dir }}"
+    state: directory
+    owner: "{{ lookup('env','USER') }}"
+    mode: '0700'
+    recurse: true
 
 
 

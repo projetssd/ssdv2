@@ -4,16 +4,8 @@ traefik.enable: 'true'
 {% set host_rule = 'Host(`' ~ (sub[pgrole][pgrole] if sub_enabled else pgrole) ~ '.' ~ user.domain ~ '`)' %}
 {% if middleware_override %}
 {% set auth_chain = middleware_override %}
-{% elif auth_enabled and sub[pgrole].auth | default('') == 'basique' %}
-{% set auth_chain = 'chain-basic-auth@file' %}
-{% elif auth_enabled and sub[pgrole].auth | default('') == 'oauth' %}
-{% set auth_chain = 'chain-oauth@file' %}
-{% elif auth_enabled and sub[pgrole].auth | default('') == 'authelia' %}
-{% set auth_chain = 'chain-authelia@file' %}
-{% elif (auth_enabled and sub[pgrole].auth | default('') == 'oauth2-proxy') or ((oauth2proxy_enabled | bool) and sub[pgrole].auth | default('') != 'aucune') %}
-{% set auth_chain = 'chain-oauth2-proxy@file' %}
 {% else %}
-{% set auth_chain = 'chain-no-auth@file' %}
+{% set auth_chain = ssd_auth_chain %}
 {% endif %}
 {% set oauth2_auth = auth_chain == 'chain-oauth2-proxy@file' %}
 

@@ -113,7 +113,7 @@ EXIT_USAGE = 2
 ACTION_COMMANDS = ("start", "stop", "restart")
 AUTH_TYPES = ("aucune", "basique", "authelia", "oauth", "oauth2-proxy")
 SUBDOMAIN_PATTERN = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
-FORCE_SUBDOMAIN_AUTH = frozenset({"prestashop", "seafile"})
+FORCE_SUBDOMAIN_AUTH = frozenset({"plausible", "prestashop", "seafile"})
 
 ACTION_TIMEOUT = 300
 INSTALL_TIMEOUT = 1800
@@ -525,16 +525,30 @@ def tail_lines(text: str, limit: int = OUTPUT_TAIL_LINES) -> list[str]:
     return lines[-limit:]
 
 
+# Ligne écrite par generique.yml quand la posttask d'une application échoue : le
+# playbook reste en succès (l'application est enregistrée, donc gérable), mais
+# l'installation n'est pas terminée et ne doit pas être annoncée comme réussie.
+POSTTASK_FAILED_MARKER = "SSDV2_POSTTASK_FAILED"
+
+
 def mutation_payload(app: str, action: str, result: subprocess.CompletedProcess) -> dict:
-    return {
+    posttask_failed = POSTTASK_FAILED_MARKER in (result.stdout or "")
+    payload = {
         "schema": SCHEMA_VERSION,
         "app": app,
         "action": action,
-        "ok": result.returncode == 0,
+        "ok": result.returncode == 0 and not posttask_failed,
         "exit_code": result.returncode,
         "stdout_tail": tail_lines(result.stdout),
         "stderr_tail": tail_lines(result.stderr),
     }
+    if posttask_failed and result.returncode == 0:
+        payload["error"] = "posttask_failed"
+        payload["message"] = (
+            f"{app} est enregistrée mais sa configuration finale a échoué : "
+            "réinstaller l'application ou la supprimer"
+        )
+    return payload
 
 
 def run_ssdv2_mutation(
@@ -590,15 +604,45 @@ def require_plex_token(source: Path, storage: Path, app: str) -> None:
         raise CtlError("plex_check_failed", "contrôle du jeton Plex impossible")
 
 
-def command_app_install(
-    source: Path, storage: Path, app: str, subdomain: str | None, auth: str | None
-) -> dict:
-    require_app(source, app)
-    if auth is not None and auth not in AUTH_TYPES:
+def legacy_oauth_in_use(source: Path, storage: Path) -> bool:
+    """Serveur resté sur l'ancien service « oauth » (traefik-forward-auth).
+
+    Miroir de `legacy_oauth_in_use` (functions.sh) : mêmes conditions que son
+    déploiement par Traefik.
+    """
+    if read_account_value(source, storage, "oauth_type") not in (None, "oauth"):
+        return False
+    return all(
+        read_account_value(source, storage, f"oauth.{key}")
+        for key in ("client", "secret", "account")
+    )
+
+
+def validate_auth(source: Path, storage: Path, auth: str | None) -> None:
+    """Refuse un type inconnu, et « oauth » hors des serveurs qui l'utilisent encore.
+
+    « oauth » n'est plus proposé : sur un autre serveur il n'y a ni service ni
+    middleware, l'application serait inaccessible.
+    """
+    if auth is None:
+        return
+    if auth not in AUTH_TYPES:
         raise CtlError(
             "invalid_auth",
             f"type d'authentification invalide: {auth} (valeurs: {', '.join(AUTH_TYPES)})",
         )
+    if auth == "oauth" and not legacy_oauth_in_use(source, storage):
+        raise CtlError(
+            "invalid_auth",
+            "« oauth » n'est plus pris en charge : utiliser oauth2-proxy",
+        )
+
+
+def command_app_install(
+    source: Path, storage: Path, app: str, subdomain: str | None, auth: str | None
+) -> dict:
+    require_app(source, app)
+    validate_auth(source, storage, auth)
     if subdomain is not None and not SUBDOMAIN_PATTERN.match(subdomain):
         raise CtlError("invalid_subdomain", f"sous-domaine invalide: {subdomain}")
     if is_installed(source, storage, app):
@@ -764,11 +808,7 @@ def command_auth_list(source: Path, storage: Path) -> dict:
 
 
 def command_auth_set_many(source: Path, storage: Path, auth: str, apps: list[str]) -> dict:
-    if auth not in AUTH_TYPES:
-        raise CtlError(
-            "invalid_auth",
-            f"type d'authentification invalide: {auth} (valeurs: {', '.join(AUTH_TYPES)})",
-        )
+    validate_auth(source, storage, auth)
     if not apps:
         raise CtlError("invalid_arguments", "aucune application fournie")
     results = []
@@ -826,11 +866,7 @@ def command_auth_get(source: Path, storage: Path, app: str) -> dict:
 
 def command_auth_set(source: Path, storage: Path, app: str, auth: str) -> dict:
     require_app(source, app)
-    if auth not in AUTH_TYPES:
-        raise CtlError(
-            "invalid_auth",
-            f"type d'authentification invalide: {auth} (valeurs: {', '.join(AUTH_TYPES)})",
-        )
+    validate_auth(source, storage, auth)
     if not is_installed(source, storage, app):
         raise CtlError("not_installed", f"{app} n'est pas installé")
     previous = read_account_value(source, storage, f"sub.{app}.auth")
@@ -856,11 +892,7 @@ def command_auth_set(source: Path, storage: Path, app: str, auth: str) -> dict:
 def command_auth_apply(source: Path, storage: Path, app: str, auth: str | None) -> dict:
     """Applique l'auth en ne recréant que le label Traefik (sans playbook)."""
     require_app(source, app)
-    if auth is not None and auth not in AUTH_TYPES:
-        raise CtlError(
-            "invalid_auth",
-            f"type d'authentification invalide: {auth} (valeurs: {', '.join(AUTH_TYPES)})",
-        )
+    validate_auth(source, storage, auth)
     if not is_installed(source, storage, app):
         raise CtlError("not_installed", f"{app} n'est pas installé")
     current = read_account_value(source, storage, f"sub.{app}.auth")

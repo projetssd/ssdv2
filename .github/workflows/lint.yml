@@ -121,6 +121,22 @@ jobs:
         run: python3 tests/test_blessed_probe.py
       - name: Tests de l'adresse des applications (decypharrgate)
         run: python3 tests/test_decypharrgate_url.py
+      - name: Défauts corrigés du menu et des applications
+        run: python3 tests/test_defauts_menu_apps.py
+      - name: Correctifs de sécurité (secrets hors des commandes)
+        run: python3 tests/test_securite_lot1.py
+      - name: Écriture du coffre account.yml
+        run: python3 tests/test_account_yml.py
+      - name: Coolify (droits des secrets et de la clé publique)
+        run: python3 tests/test_coolify.py
+      - name: Dépôt APT de CrowdSec sans script distant
+        run: python3 tests/test_crowdsec_depot.py
+      - name: ssdv2ctl signale une posttask en échec
+        run: python3 tests/test_ssdv2ctl_posttask.py
+      - name: Déploiement sans collecte des faits Ansible
+        run: python3 tests/test_generique_sans_facts.py
+      - name: « oauth » réservé aux serveurs qui l'utilisent encore (ssdv2ctl)
+        run: python3 tests/test_ssdv2ctl_oauth.py
       - name: Fichier de versions Python cohérent
         run: |
           python3 - <<'PY'

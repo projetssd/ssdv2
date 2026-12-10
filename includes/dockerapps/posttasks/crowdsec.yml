@@ -185,28 +185,57 @@
     msg: "Le container CrowdSec n'est pas démarré."
   when: crowdsec_running.stdout == ""
 
-# Ajout du repo + installation du bouncer iptables (Debian/Ubuntu)
+# Ajout du dépôt + installation du bouncer iptables (Debian/Ubuntu).
+# Plus de script distant exécuté en root : on dépose seulement la clé de signature et
+# une ligne de dépôt, comme le fait le script officiel (même fichier
+# crowdsec_crowdsec.list, donc les serveurs déjà configurés par l'ancien
+# script sont reconnus et ne sont pas touchés).
 - name: Vérifier si le dépôt CrowdSec est déjà présent
   become: true
   ansible.builtin.stat:
-    path: /etc/apt/sources.list.d/crowdsec.list
+    path: /etc/apt/sources.list.d/crowdsec_crowdsec.list
   register: crowdsec_repo
 
-- name: Ajouter le dépôt CrowdSec (script officiel)
+- name: Créer le dossier des clés APT
   become: true
-  ansible.builtin.shell: |
-    set -o pipefail
-    curl -s https://install.crowdsec.net | sh
-  args:
-    executable: /bin/bash
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
   when: not crowdsec_repo.stat.exists
-  changed_when: true
 
+- name: Télécharger la clé de signature du dépôt CrowdSec
+  become: true
+  ansible.builtin.get_url:
+    url: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+    dest: /etc/apt/keyrings/crowdsec_crowdsec.asc
+    owner: root
+    group: root
+    mode: '0644'
+  when: not crowdsec_repo.stat.exists
+
+- name: Ajouter le dépôt CrowdSec
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/crowdsec_crowdsec.list
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      deb [signed-by=/etc/apt/keyrings/crowdsec_crowdsec.asc] https://packagecloud.io/crowdsec/crowdsec/any/ any main
+  when: not crowdsec_repo.stat.exists
+  register: crowdsec_repo_added
+
+# Dépôt qui vient d'être ajouté : mise à jour immédiate. Sinon, comme avant,
+# au plus une fois par heure (un index périmé ferait échouer l'installation du
+# bouncer en 404).
 - name: Mettre à jour le cache APT
   become: true
   ansible.builtin.apt:
     update_cache: true
-    cache_valid_time: 3600
+    cache_valid_time: "{{ 0 if crowdsec_repo_added is changed else 3600 }}"
 
 - name: Installer crowdsec-firewall-bouncer-iptables
   become: true
@@ -274,8 +303,6 @@
       # Chaîne/sets : garde simple, le bouncer gère les règles.
       # Tu peux étendre selon ton besoin (whitelists, interfaces, etc.)
       log_level: info
-
-  register: firewall_bouncer_cfg
 
 # Redémarrer le service firewall-bouncer après mise à jour de la config
 - name: Redémarrer le service crowdsec-firewall-bouncer

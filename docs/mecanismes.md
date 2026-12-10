@@ -188,6 +188,50 @@ dans `~/seedbox/.account.cache.json` (permissions `0600`), puis lu en mémoire.
 
 Gain constaté : ~50× sur les lectures répétées.
 
+### Écriture
+
+`manage_account_yml` appelle `includes/config/scripts/account_yml.py`, qui lit
+et écrit le coffre dans un seul processus (≈ 0,3 s par clé, contre 2,6 s avec
+l'ancien playbook) : verrou sur le dossier du coffre (pas de fichier `.lock` dont
+le propriétaire bloquerait les autres, par exemple root dans le conteneur de la
+WebUI), déchiffrement et rechiffrement en mémoire (le clair ne touche pas le
+disque), `fsync` puis remplacement atomique en `0600` (le propriétaire du fichier
+est conservé si le script tourne en root). Un coffre resté en clair après une
+interruption est lu tel quel puis chiffré à l'écriture.
+
+- La valeur est interprétée comme du YAML et une valeur réduite à une espace
+  supprime la clé (sémantique de `yedit`). Le fichier est lu et écrit avec
+  PyYAML seul, comme Ansible (YAML 1.1) : `yes`, `0123` ou `1:20` sont relus
+  exactement comme ils ont été écrits.
+- Aucun message d'erreur ne contient de valeur (un mot de passe commençant par
+  `@` ou `%` fait échouer l'analyse YAML, dont le message recopie la ligne).
+- Un `all.yml` en clair vide ou tronqué (disque plein) est refusé : le lire
+  comme `{}` ferait écrire un coffre à une seule clé. Une étiquette Ansible
+  dans le fichier (`!vault`, `!unsafe`) n'est pas prise en charge (`safe_load`).
+- Si le système de fichiers refuse `flock` sur un dossier (NFS), le verrou
+  se replie sur `account.yml.lock`, ouvert en lecture-écriture et lisible par tous.
+- Le cache de session est invalidé après chaque écriture.
+
+Tests : `tests/test_account_yml.py`.
+
+## Déploiement d'une application : échec d'une posttask
+
+`generique.yml` rattrape l'échec d'une posttask pour garder l'application
+enregistrée (donc réinstallable et supprimable) et écrit alors la ligne
+`SSDV2_POSTTASK_FAILED <application>`. `ssdv2ctl` la détecte et répond
+`ok: false`, `error: posttask_failed` au lieu de `ok: true`. Une posttask
+obligatoire (`posttask_obligatoire`) échoue toujours le déploiement.
+
+`generique.yml` ne collecte pas les faits Ansible (`gather_facts: false`,
+~2 s gagnées par opération) : utiliser `now()` ou `lookup('pipe', …)` plutôt
+que `ansible_facts`. Test : `tests/test_generique_sans_facts.py`.
+
+## Durée des étapes d'installation
+
+L'installation (`install_engine.sh`) affiche en fin d'exécution la durée de
+chaque étape et l'écrit dans `logs/install-durees.log` (une ligne
+`étape<TAB>secondes<TAB>statut`, précédées d'une ligne `# date`).
+
 ## Patch de backfill
 
 `patches/20260916_backfill_registries` reconstruit les registres manquants des

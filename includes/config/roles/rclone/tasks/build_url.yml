@@ -38,7 +38,7 @@
   when: rclone_version_is_specified
 
 - name: Build URL | Check if github rate limit is active
-  shell: curl -s https://api.github.com/repos/ncw/rclone/git/refs/tags | head -n 4
+  shell: curl -s https://api.github.com/repos/rclone/rclone/git/refs/tags | head -n 4
   register: github_rate_limit_check
 
 - name: Build URL | Set 'github_rate_limited'
@@ -55,13 +55,11 @@
 
 - name: Build URL | Set vars for current version
   set_fact:
-    rclone_version_specified: "{{ 'latest' if (github_rate_limited) else 'rclone.version' }}"
     rclone_download_url: "https://downloads.rclone.org/rclone-current-linux-{{ rclone.architecture }}.zip"
   when: (not rclone_version_is_specified) or (rclone.version == 'latest') or (rclone.version == 'current') or (github_rate_limited)
 
 - name: Build URL | Set vars for beta version
   set_fact:
-    rclone_version_specified: "{{ rclone.version }}"
     rclone_download_url: "https://beta.rclone.org/rclone-beta-latest-linux-{{ rclone.architecture }}.zip"
   when: (rclone_version_is_specified) and (rclone.version == 'beta')
 
@@ -77,7 +75,7 @@
 
   - name: Build URL | Check if version '{{ rclone_version_specified0 }}' is available
     shell: |
-      curl -s https://api.github.com/repos/ncw/rclone/git/refs/tags \
+      curl -s https://api.github.com/repos/rclone/rclone/git/refs/tags \
       | jq -r  '.[] | .ref' | sed 's/\/\?refs\/tags\/v//g' \
       | grep '{{ rclone_version_specified0 }}'
     register: rclone_version_specified0_check
@@ -85,8 +83,7 @@
 
   - name: Build URL | Set vars for specified version if available
     set_fact:
-      rclone_version_specified: "{{ rclone_version_specified0 }}"
-      rclone_download_url: 'https://downloads.rclone.org/v{{ rclone_version_specified0 }}/rclone-v{{ rclone_version_specified0 }}-linux-{{ rclone.architecture }".zip'
+      rclone_download_url: 'https://downloads.rclone.org/v{{ rclone_version_specified0 }}/rclone-v{{ rclone_version_specified0 }}-linux-{{ rclone.architecture }}.zip'
     when: (rclone_version_specified0_check.stdout | trim | length > 0)
 
   - name: Build URL | Display message if specified version is not available
@@ -96,7 +93,6 @@
 
   - name: Build URL | Set vars for specified version if not available
     set_fact:
-      rclone_version_specified: "latest"
       rclone_download_url: "https://downloads.rclone.org/rclone-current-linux-{{ rclone.architecture }}.zip"
     when: (rclone_version_specified0_check.stdout | trim | length == 0)
 

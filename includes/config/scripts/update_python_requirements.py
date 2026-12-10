@@ -30,16 +30,13 @@ PACKAGES = [
     "ansible",
     "blessed",
     "colorama",
-    "configparser",
     "dnspython",
     "docker",
     "inquirer",
-    "jsons",
     "lxml",
     "netaddr",
     "python-debian",
     "requests",
-    "shyaml",
 ]
 
 # Versions de Python des distributions prises en charge : Ubuntu 22.04 (3.10),
@@ -91,7 +88,7 @@ def latest_per_python(package):
 
 def marker(start, end):
     """Marqueur couvrant les Python de ``start`` à ``end`` inclus."""
-    first, last = PYTHONS.index(start), PYTHONS.index(end)
+    last = PYTHONS.index(end)
     parts = [f'python_version >= "{start}"']
     if last < len(PYTHONS) - 1:
         parts.append(f'python_version < "{PYTHONS[last + 1]}"')

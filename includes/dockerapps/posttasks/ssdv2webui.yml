@@ -21,7 +21,6 @@
   ansible.builtin.wait_for:
     path: "{{ ssdv2webui_data_dir }}/setup-token"
     timeout: 60
-  register: ssdv2webui_token_wait
   failed_when: false
   changed_when: false
   when:

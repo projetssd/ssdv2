@@ -86,16 +86,6 @@ def _run_sudo(args: list[str], timeout: int = 60) -> subprocess.CompletedProcess
     return _run(["sudo", "-n", *args], timeout=timeout, check=True)
 
 
-def _mask(args: list[str]) -> list[str]:
-    masked = []
-    for arg in args:
-        if arg.startswith(("--client-secret=", "--cookie-secret=")):
-            masked.append(arg.split("=", 1)[0] + "=<MASKED>")
-        else:
-            masked.append(arg)
-    return masked
-
-
 def _docker_inspect(name: str) -> dict | None:
     result = _run(["docker", "inspect", name], timeout=30)
     if result.returncode != 0:
@@ -334,18 +324,16 @@ def _container_run_args(inspect: dict, name: str, hostname: str, image: str,
         args += ["--network", network]
     for key, value in (labels or {}).items():
         args += ["--label", f"{key}={value}"]
+    # Secrets passés par variables : on ne donne à docker que leur nom, la valeur
+    # passe par l'environnement pour ne pas apparaître dans `ps`.
+    for entry in (inspect.get("Config") or {}).get("Env") or []:
+        key, _, value = entry.partition("=")
+        if key.startswith("OAUTH2_PROXY_"):
+            os.environ[key] = value
+            args += ["-e", key]
     args.append(image)
     args.extend(command)
     return args
-
-
-def _desired_container(inspect: dict) -> tuple[str, list[str], list[str]]:
-    config = inspect.get("Config") or {}
-    old_cmd = list(config.get("Cmd") or [])
-    command = build_managed_command(old_cmd)
-    binds = _container_binds(inspect)
-    image = str(config.get("Image") or "")
-    return image, command, binds
 
 
 def _container_is_current(inspect: dict) -> bool:

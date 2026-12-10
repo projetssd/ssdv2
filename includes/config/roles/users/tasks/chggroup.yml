@@ -1,7 +1,0 @@
----
-- hosts: localhost
-  gather_facts: true
-  tasks:
-  - name: Change user group
-    shell: newgrp docker  
-  
