@@ -2,20 +2,22 @@
 - hosts: localhost
   gather_facts: false
   tasks:
-    - name: verify profile
-      file:
-        path: "/home/{{ lookup('env','USER') }}/.profile"
-        state: touch
-
     - name: Ajout alias
       lineinfile:
         path: "/home/{{ lookup('env','USER') }}/.profile"
+        create: true
         line: "alias seedbox='cd {{ settings.source }} && ./seedbox.sh'"
 
-    - name: Ajout chargement venv
+    - name: Charger le profil SSDV2 sans changer de répertoire
+      vars:
+        profile_script: "{{ (settings.source ~ '/profile.sh') | quote }}"
+        profile_load: >-
+          if [ -n "${BASH_VERSION:-}${ZSH_VERSION:-}" ] && [ -r {{ profile_script }} ]; then . {{ profile_script }}; fi
       lineinfile:
         path: "/home/{{ lookup('env','USER') }}/.profile"
-        line: "cd {{ settings.source }} && source profile.sh && cd /home/{{ lookup('env','USER') }}"
+        regexp: >-
+          ^(cd .+ && source profile\.sh && cd /home/{{ lookup('env','USER') | regex_escape }}|{{ profile_load | regex_escape }})$
+        line: "{{ profile_load }}"
 
     - name: Ajout clear
       lineinfile:
