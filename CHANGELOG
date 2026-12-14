@@ -1,3 +1,17 @@
+14/12/2026 — Un shell de connexion garde son répertoire courant
+
+- `bash -lc` (et tout shell de connexion) ne ramène plus dans `~` : le correctif
+  de la PR #152 n'était appliqué qu'aux installations neuves. Un patch
+  (`patches/20261214_profile_cwd`) remplace, sur les serveurs déjà installés,
+  l'ancienne ligne de `~/.profile` par celle du rôle `user_environment`, à la
+  même place. Le reste du fichier, ses droits, son propriétaire et un éventuel
+  lien symbolique ne sont pas touchés ; sans cette ligne d'origine, rien ne change.
+- Le patch s'applique au prochain lancement de `seedbox.sh` sur le serveur. Depuis
+  la WebUI, il est différé (le conteneur n'accède pas au `~/.profile` de l'hôte,
+  et ses droits ne sont pas élargis) : il n'est jamais marqué appliqué tant que
+  le profil de l'hôte n'est pas corrigé. Une action WebUI seule ne suffit donc
+  pas : il faut ouvrir `seedbox` une fois sur le serveur.
+
 09/12/2026 — Authentification OAuth2 Proxy, installation plus fiable et plus rapide, ménage du code
 
 Authentification

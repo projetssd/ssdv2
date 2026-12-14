@@ -317,6 +317,13 @@ recharge automatiquement et affiche `[SSDV2] fonctions rechargées (commit X)`.
   doit être rechargé **une fois** (`source ~/seedbox-compose/profile.sh`) ou
   reconnecté ; ensuite, c'est automatique.
 
+`~/.profile` charge `profile.sh` par une ligne sans `cd` : un shell de connexion
+(`bash -lc`) garde son répertoire courant. Les serveurs installés avant ce
+correctif sont migrés par `patches/20261214_profile_cwd` (remplacement de
+l'ancienne ligne `cd … && source profile.sh && cd ~`, rien d'autre). Ce patch
+ne s'applique que sur l'hôte : lancé depuis la WebUI, il est différé (code 75) car
+le conteneur n'a pas le `~/.profile` de l'hôte ; il passe au prochain `seedbox.sh`.
+
 ## Application des patchs (`apply_patches`)
 
 Les patchs de `patches/` sont appliqués **au démarrage du menu CLI**
