@@ -64,12 +64,28 @@ legacy_profile() {
   cmp "$PROFILE" "$BATS_TEST_TMPDIR/ref"
 }
 
-@test "ancienne et nouvelle lignes présentes : pas de doublon" {
-  printf '%s\n' "$NEW" "$OLD" clear >"$PROFILE"
+@test "ancienne et nouvelle lignes présentes (nouvelle d'abord) : pas de doublon" {
+  printf '%s\n' perso "$NEW" "$OLD" clear >"$PROFILE"
   run bash "$PATCH"
   [ "$status" -eq 0 ]
-  [ "$(grep -cF 'profile.sh' "$PROFILE")" -eq 1 ]
-  grep -qxF clear "$PROFILE"
+  [ "$(printf '%s\n' perso "$NEW" clear)" = "$(cat "$PROFILE")" ]
+}
+
+@test "ancienne et nouvelle lignes présentes (ancienne d'abord) : pas de doublon" {
+  printf '%s\n' perso "$OLD" "$NEW" clear >"$PROFILE"
+  run bash "$PATCH"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' perso "$NEW" clear)" = "$(cat "$PROFILE")" ]
+  cp -p "$PROFILE" "$BATS_TEST_TMPDIR/ref"
+  run bash "$PATCH"
+  cmp "$PROFILE" "$BATS_TEST_TMPDIR/ref"
+}
+
+@test "plusieurs anciennes lignes : une seule nouvelle, à la place de la première" {
+  printf '%s\n' perso "$OLD" milieu "$OLD" clear >"$PROFILE"
+  run bash "$PATCH"
+  [ "$status" -eq 0 ]
+  [ "$(printf '%s\n' perso "$NEW" milieu clear)" = "$(cat "$PROFILE")" ]
 }
 
 @test "personnalisations, droits, inode et absence de retour final conservés" {

@@ -61,11 +61,15 @@ with open(path, "rb") as handle:
 lines = data.split(b"\n")
 out = []
 changed = False
+# La nouvelle ligne peut déjà exister, avant ou après l'ancienne : dans ce cas
+# l'ancienne est simplement retirée, sans doublon.
+placed = new in lines
 for line in lines:
     if old.match(line):
         changed = True
-        if new not in out:
+        if not placed:
             out.append(new)
+            placed = True
         continue
     out.append(line)
 if not changed:
