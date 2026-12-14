@@ -1,0 +1,88 @@
+#!/bin/bash
+# Migre la ligne de ~/.profile de l'hôte qui rechargeait profile.sh puis
+# revenait dans $HOME (« cd <source> && source profile.sh && cd /home/<user> »).
+# Elle faisait perdre le répertoire courant à tout shell de connexion
+# (issue #151, corrigé à l'installation par le rôle user_environment, PR #152).
+# Ce patch remplace seulement cette ligne, à la même place, sans toucher au
+# reste du fichier (propriétaire, permissions, lien symbolique, inode conservés).
+# La ligne produite est celle du rôle : includes/config/roles/user_environment.
+#
+# Codes de sortie :
+#   0  profil corrigé, déjà corrigé, ou rien à migrer (pas de ~/.profile hôte)
+#   75 différé : exécuté dans un conteneur (WebUI), dont ~/.profile n'est pas
+#      celui de l'hôte et qui ne reçoit pas ce fichier. Ni marqueur ni blocage :
+#      le patch est rejoué au prochain lancement de seedbox.sh sur l'hôte.
+#   1  échec d'écriture : pas de marqueur, nouvel essai à l'action suivante.
+# Rejouable avec FORCE_PATCH=20261214_profile_cwd.
+set -euo pipefail
+
+if [ -z "${SETTINGS_SOURCE:-}" ] && [ -f "${HOME}/.config/ssd/env" ]; then
+  # shellcheck disable=SC1090
+  source "${HOME}/.config/ssd/env"
+fi
+SETTINGS_SOURCE="${SETTINGS_SOURCE:-${HOME}/seedbox-compose}"
+
+# Conteneur : la WebUI n'a pas le ~/.profile de l'hôte. Ne jamais conclure
+# « rien à faire » ici, sinon le patch serait marqué appliqué sans l'être.
+if [ -e "${SSDV2_CONTAINER_MARKER:-/.dockerenv}" ]; then
+  echo "[patch] ~/.profile de l'hôte inaccessible depuis un conteneur : migration différée." >&2
+  exit 75
+fi
+
+profile="${HOME}/.profile"
+if [ ! -e "${profile}" ]; then
+  exit 0
+fi
+if [ ! -w "${profile}" ]; then
+  echo "[patch] ${profile} non modifiable : migration non faite." >&2
+  exit 1
+fi
+
+SSDV2_PROFILE="${profile}" SSDV2_PROFILE_SCRIPT="${SETTINGS_SOURCE%/}/profile.sh" \
+  SSDV2_PROFILE_USER="${USER:-$(id -un)}" python3 -I - <<'PY'
+import os
+import re
+import shlex
+import sys
+
+path = os.environ["SSDV2_PROFILE"]
+script = shlex.quote(os.environ["SSDV2_PROFILE_SCRIPT"])
+user = os.environ["SSDV2_PROFILE_USER"]
+new = (
+    'if [ -n "${BASH_VERSION:-}${ZSH_VERSION:-}" ] && [ -r %s ]; then . %s; fi'
+    % (script, script)
+).encode()
+old = re.compile(
+    rb"^cd .+ && source profile\.sh && cd /home/" + re.escape(user.encode()) + rb"$"
+)
+
+with open(path, "rb") as handle:
+    data = handle.read()
+lines = data.split(b"\n")
+out = []
+changed = False
+# La nouvelle ligne peut déjà exister, avant ou après l'ancienne : dans ce cas
+# l'ancienne est simplement retirée, sans doublon.
+placed = new in lines
+for line in lines:
+    if old.match(line):
+        changed = True
+        if not placed:
+            out.append(new)
+            placed = True
+        continue
+    out.append(line)
+if not changed:
+    sys.exit(0)
+
+result = b"\n".join(out)
+# Écriture sur place : l'inode, le propriétaire, les droits et un éventuel
+# lien symbolique restent ceux de l'utilisateur.
+with open(path, "r+b") as handle:
+    handle.write(result)
+    handle.truncate()
+with open(path, "rb") as handle:
+    if handle.read() != result:
+        sys.exit("relecture différente de l'écriture")
+print("[patch] %s : rechargement du profil sans changer de répertoire." % path)
+PY
