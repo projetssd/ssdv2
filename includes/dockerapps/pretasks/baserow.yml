@@ -4,6 +4,23 @@
 - name: Choisir la version de PostgreSQL de {{ pgrole }}
   ansible.builtin.include_tasks: "{{ settings.source }}/includes/dockerapps/templates/generique/postgresql_layout.yml"
 
+# La base n'est joignable que par Baserow, sur {{ pgrole }}-net : les autres
+# applications partagent traefik_proxy. Baserow garde ses réseaux et s'y ajoute.
+- name: Create {{ pgrole }}-net network
+  community.docker.docker_network:
+    name: '{{ pgrole }}-net'
+    state: present
+
+- name: Réseaux de {{ pgrole }}
+  vars:
+    baserow_net: "{{ {'name': pgrole ~ '-net'} }}"
+    baserow_networks: >-
+      {{ (specific_docker_info | default({})).networks | default([{'name': 'traefik_proxy'}])
+         | rejectattr('name', 'equalto', pgrole ~ '-net') | list }}
+  ansible.builtin.set_fact:
+    ssdv2_docker_extra: >-
+      {{ ssdv2_docker_extra | default({}) | combine({'networks': baserow_networks + [baserow_net]}) }}
+
 # Image officielle PostgreSQL avec l'extension pgvector, utilisée par la
 # recherche sémantique de Baserow.
 - name: Deploying db-{{ pgrole }}
@@ -22,7 +39,7 @@
       POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
     restart_policy: always
     networks:
-      - name: 'traefik_proxy'
+      - name: '{{ pgrole }}-net'
     healthcheck:
       # TCP : pendant l'initialisation, le serveur temporaire n'écoute pas le réseau.
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U {{ pgrole }}"]
