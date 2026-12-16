@@ -1,3 +1,9 @@
+16/12/2026 — Trois applications d'intelligence artificielle
+
+- Hermes Agent (`hermes`) : agent IA avec sa Webapp native, protégée par un mot de passe généré. Le fournisseur IA se choisit dans la Webapp. Son API compatible OpenAI est activée avec une clé générée et reste interne (`http://hermes:8642/v1`).
+- Open WebUI (`openwebui`) : interface de chat IA. Le premier compte créé est administrateur, les inscriptions se ferment ensuite.
+- SearXNG (`searxng`) : métamoteur de recherche, format JSON activé, utilisable depuis Open WebUI et Hermes (`http://searxng:8080`).
+
 14/12/2026 — Un shell de connexion garde son répertoire courant
 
 - `bash -lc` (et tout shell de connexion) ne ramène plus dans `~` : le correctif

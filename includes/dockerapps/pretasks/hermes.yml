@@ -1,0 +1,33 @@
+---
+# La Webapp ne s'active que dans config.yaml. Fichier créé seulement s'il est
+# absent : Hermes le complète ensuite et la configuration de l'utilisateur est conservée.
+- name: Lire le sous-réseau de Traefik
+  ansible.builtin.command:
+    argv: [docker, network, inspect, traefik_proxy, --format, "{% raw %}{{json .IPAM.Config}}{% endraw %}"]
+  register: hermes_proxy_network
+  changed_when: false
+
+- name: Créer le dossier de données de Hermes
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/data"
+    state: directory
+    owner: "{{ lookup('env','MYUID') }}"
+    group: "{{ lookup('env','MYGID') }}"
+
+- name: Créer config.yaml de Hermes avec la Webapp activée
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/data/config.yaml"
+    force: false
+    owner: "{{ lookup('env','MYUID') }}"
+    group: "{{ lookup('env','MYGID') }}"
+    mode: '0600'
+    content: |
+      webapp:
+        enabled: true
+        host: 0.0.0.0
+        port: {{ intport }}
+        public_url: "https://{{ subdomain }}.{{ user.domain }}"
+      dashboard:
+        trusted_proxies: {{ hermes_proxy_network.stdout | from_json | map(attribute='Subnet') | list | to_json }}

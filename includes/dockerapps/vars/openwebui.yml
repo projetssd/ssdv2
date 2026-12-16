@@ -1,0 +1,16 @@
+---
+pgrole: 'openwebui'
+intport: '8080'
+# Image officielle. « latest » suit la branche main : le tag mineur suit les
+# correctifs de la version stable.
+image: 'ghcr.io/open-webui/open-webui:0.14'
+pg_secrets:
+  - name: secret_key
+    fact: openwebui_secret_key
+pg_volumes:
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/data:/app/backend/data"
+pg_env:
+  WEBUI_SECRET_KEY: "{{ openwebui_secret_key }}"
+  WEBUI_URL: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
+  CORS_ALLOW_ORIGIN: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
+  ENABLE_OLLAMA_API: 'false'
