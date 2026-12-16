@@ -1,0 +1,14 @@
+---
+pgrole: 'searxng'
+intport: '8080'
+# Image officielle ; SearXNG ne publie pas de canal « stable », seulement latest.
+image: 'searxng/searxng:latest'
+pg_secrets:
+  - name: secret_key
+    fact: searxng_secret_key
+pg_volumes:
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config:/etc/searxng"
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/cache:/var/cache/searxng"
+pg_env:
+  SEARXNG_SECRET: "{{ searxng_secret_key }}"
+  SEARXNG_BASE_URL: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}/"

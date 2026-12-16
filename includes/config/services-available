@@ -57,6 +57,7 @@ grocy - Gestion de recettes
 guacamole - Accès à distance via portail Web
 handbrake - Transcoder une source vidéo
 heimdall - Organiser vos applications Web
+hermes - Agent IA auto-hébergé avec interface Web (Hermes Agent)
 homarr - A simple powerful dashboard
 huntarr - Chasseur médias automatisé
 imagmaid - Plex Image Cleanup
@@ -103,6 +104,7 @@ nuviomanager - Dashboard de gestion des comptes, profils et addons Nuvio/Tuvora
 nzbhydra - Indexeurs newznab
 nzbdav - WebDAV Server Usenet
 ombi - Gestion de contenu Plex/Emby
+openwebui - Interface de chat IA auto-hébergée (Open WebUI)
 organizr - Gestion des applications
 pastebin - Mettre en ligne du texte
 paperless - Document management system
@@ -135,6 +137,7 @@ sabnzbd - Téléchargement de newsgroups
 scrutiny  - Solution de monitoring
 scrob - Suivi de vos médias (Jellyfin/Plex/Emby)
 seafile - Stockage cloud open source
+searxng - Métamoteur de recherche respectueux de la vie privée
 seerr -  Gestion de contenu Plex/Emby
 seerrcatalog - Passerelle entre Jellyseerr et Stremio
 seasonarr - Assistant Sonarr pour packs de saisons

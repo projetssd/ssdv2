@@ -1,0 +1,22 @@
+---
+# Le format JSON (utilisé par Open WebUI et Hermes) est désactivé par défaut.
+# Fichier créé seulement s'il est absent : les réglages de l'utilisateur sont conservés.
+# La clé secrète vient de SEARXNG_SECRET, le limiteur (et donc Valkey) reste désactivé.
+- name: Créer le dossier de configuration de SearXNG
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config"
+    state: directory
+
+- name: Créer settings.yml de SearXNG avec le format JSON
+  become: true
+  ansible.builtin.copy:
+    dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config/settings.yml"
+    force: false
+    mode: '0644'
+    content: |
+      use_default_settings: true
+      search:
+        formats:
+          - html
+          - json

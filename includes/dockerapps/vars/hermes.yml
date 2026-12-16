@@ -1,0 +1,34 @@
+---
+pgrole: 'hermes'
+# Webapp native. L'API compatible OpenAI (8642) n'est pas routée par Traefik :
+# elle n'est joignable que sur le réseau Docker, avec sa clé.
+intport: '9120'
+image: 'nousresearch/hermes-agent:stable'
+pg_secrets:
+  - name: webapp_password
+    fact: hermes_webapp_password
+    label: Mot de passe de la Webapp Hermes (identifiant admin)
+    show: true
+  - name: webapp_session_key
+    fact: hermes_webapp_session_key
+    length: 48
+  - name: api_key
+    fact: hermes_api_key
+    length: 48
+    label: Clé de l'API Hermes (pour Open WebUI, URL http://hermes:8642/v1)
+    show: true
+posttasks:
+  - show_secrets
+pg_volumes:
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/data:/opt/data"
+pg_env:
+  HERMES_UID: "{{ lookup('env','MYUID') }}"
+  HERMES_GID: "{{ lookup('env','MYGID') }}"
+  HERMES_DASHBOARD_BASIC_AUTH_USERNAME: 'admin'
+  HERMES_DASHBOARD_BASIC_AUTH_PASSWORD: "{{ hermes_webapp_password }}"
+  HERMES_DASHBOARD_BASIC_AUTH_SECRET: "{{ hermes_webapp_session_key }}"
+  API_SERVER_ENABLED: 'true'
+  API_SERVER_HOST: '0.0.0.0'
+  API_SERVER_KEY: "{{ hermes_api_key }}"
+specific_docker_info:
+  command: ['gateway', 'run']
