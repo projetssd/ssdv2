@@ -167,9 +167,11 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   [ "$status" -eq 0 ]
 }
 
-@test "système : Ubuntu 24.04 seulement, sauf réparation d'un serveur installé" {
+@test "système : Ubuntu 24.04 et 26.04 seulement, sauf réparation d'un serveur installé" {
   export OS_RELEASE="$BATS_TEST_TMPDIR/os-release"
   printf 'ID=ubuntu\nVERSION_ID="24.04"\n' >"$OS_RELEASE"
+  supported_os
+  printf 'ID=ubuntu\nVERSION_ID="26.04"\n' >"$OS_RELEASE"
   supported_os
   printf 'ID=ubuntu\nVERSION_ID="22.04"\n' >"$OS_RELEASE"
   run supported_os
