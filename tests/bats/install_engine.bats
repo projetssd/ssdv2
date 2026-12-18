@@ -280,3 +280,41 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   [ "$status" -eq 1 ]
   [[ "$output" == *"sudo requis"* ]]
 }
+
+@test "install.sh (compte sudo) : Entrée garde le compte courant, sans créer d'utilisateur" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  prepare_user() { echo prepare >>"$CALLS"; }
+  unset NEW_USER
+  choose_user <<<""
+  [ "$TARGET_USER" = "$(id -un)" ]
+  [ ! -s "$CALLS" ]
+}
+
+@test "install.sh (compte sudo) : un autre nom déclenche la création de l'utilisateur" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  prepare_user() { echo "prepare ${NEW_USER}" >>"$CALLS"; }
+  unset NEW_USER
+  choose_user <<<"kezuroff"
+  grep -qx "prepare kezuroff" "$CALLS"
+}
+
+@test "install.sh (compte sudo) : mode non interactif, aucune question" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  prepare_user() { echo prepare >>"$CALLS"; }
+  unset NEW_USER
+  SSDV2_NONINTERACTIVE=1 choose_user </dev/null
+  [ "$TARGET_USER" = "$(id -un)" ]
+  [ ! -s "$CALLS" ]
+}
+
+@test "install.sh : as_root passe par sudo hors root, directement en root" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  stub sudo 'echo "sudo $*" >>"$CALLS"'
+  if [ "$(id -u)" -eq 0 ]; then
+    run as_root echo direct
+    [ "$output" = direct ]
+  else
+    as_root useradd x
+    grep -qx "sudo useradd x" "$CALLS"
+  fi
+}
