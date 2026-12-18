@@ -72,11 +72,17 @@
         name: plex
         state: absent
 
+    # Le registre (lscr.io -> ghcr.io) renvoie parfois une limite de débit
+    # transitoire (429) : on réessaie le pull au lieu d'échouer.
     - name: "Pull Plex Docker image"
       community.docker.docker_image:
         name: "{{ plex_docker_image }}"
         source: pull
         state: present
+      register: plex_pull
+      until: plex_pull is not failed
+      retries: 12
+      delay: 15
 
     - name: "Check if '/dev/dri' exists"
       stat:
@@ -170,7 +176,7 @@
       docker_container:
         name: plex
         image: "{{ plex_docker_image }}"
-        pull: yes
+        pull: no
         published_ports: "{{ plex_published_ports }}"
         env:
           PUID: "{{ lookup('env','MYUID')}}"
