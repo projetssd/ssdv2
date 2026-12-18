@@ -256,3 +256,27 @@ case "$*" in *"-i ssdv2webui"*) cat >"$CALLS.stdin" ;; *) [ -f "$CALLS.stdin" ] 
   grep -qx 'google c s m' "$CALLS"
   grep -q '^configure_google_account ' "$ROOT/autoinstall.sh"
 }
+
+@test "install.sh : sudo sans mot de passe accepté même si « sudo -v » exige un mot de passe" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  stub sudo 'case "$1" in -n) exit 0 ;; -v) echo "sudo -v appelé" >>"$CALLS"; exit 1 ;; esac'
+  run require_sudo
+  [ "$status" -eq 0 ]
+  [ ! -s "$CALLS" ]
+}
+
+@test "install.sh : sudo avec mot de passe, « sudo -v » est tenté puis accepté" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  stub sudo 'case "$1" in -n) exit 1 ;; -v) echo "sudo -v appelé" >>"$CALLS"; exit 0 ;; esac'
+  run require_sudo
+  [ "$status" -eq 0 ]
+  grep -q "sudo -v appelé" "$CALLS"
+}
+
+@test "install.sh : sans sudo utilisable, échec explicite" {
+  source <(sed '/^main "\$@"$/d' "$ROOT/install.sh")
+  stub sudo 'exit 1'
+  run require_sudo
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"sudo requis"* ]]
+}

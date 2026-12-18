@@ -1,3 +1,6 @@
+18/12/2026 — Installation : sudo sans mot de passe reconnu sur Ubuntu 26.04
+- `install.sh` ne redemande plus le mot de passe quand l'utilisateur a la règle NOPASSWD (cas des serveurs cloud Ubuntu 26.04) ; un utilisateur sudo avec mot de passe est toujours invité à le saisir.
+
 18/12/2026 — Installation autorisée sur Ubuntu 26.04
 - Une nouvelle installation est acceptée sur Ubuntu 24.04 et 26.04 (`install.sh` et le moteur d'installation).
 
