@@ -31,12 +31,19 @@ class PlexPull(unittest.TestCase):
         dep = next(t for t in self.taches if "docker_container" in t and t["docker_container"].get("image"))
         self.assertIs(dep["docker_container"]["pull"], False)
 
-    def test_acces_distant_utilise_le_jeton_du_serveur(self):
-        prefs = next(t for t in self.taches if t.get("name") == "Set Plex remote access preferences")
-        self.assertEqual(prefs["uri"]["headers"]["X-Plex-Token"], "{{ plex_api_token }}")
-        fait = next(t for t in self.taches if t.get("name") == "Set Plex API token")
-        self.assertIn("PlexOnlineToken", str(fait))
-        self.assertIn("or plex.token", str(fait))
+    def test_acces_distant_ecrit_dans_preferences_xml(self):
+        """Plex 1.43 refuse (403) PUT /:/prefs : les réglages passent par Preferences.xml, conteneur arrêté."""
+        noms = [t.get("name") for t in self.taches]
+        self.assertFalse(any("uri" in t and ":/prefs" in str(t["uri"]) for t in self.taches))
+        arret = noms.index("Stop Plex to set remote access preferences")
+        ecriture = noms.index("Set Plex remote access preferences")
+        demarrage = noms.index("Start Plex after remote access preferences")
+        self.assertLess(arret, ecriture)
+        self.assertLess(ecriture, demarrage)
+        tache = self.taches[ecriture]
+        self.assertIn("xml", tache)
+        for cle in ("customConnections", "ManualPortMappingMode", "ManualPortMappingPort"):
+            self.assertIn(cle, str(tache["vars"]))
 
 
 if __name__ == "__main__":

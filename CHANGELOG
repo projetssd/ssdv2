@@ -1,3 +1,6 @@
+18/12/2026 — Plex : accès distant réglé sans passer par l'API
+- Plex 1.43 refuse (403) la modification de ses préférences par l'API, même avec son propre jeton, ce qui faisait échouer l'installation à « Set Plex remote access preferences ». SSDv2 écrit maintenant l'adresse publique (et les réglages associés) dans `Preferences.xml`, conteneur arrêté, puis redémarre Plex.
+
 18/12/2026 — Installation : choisir l'utilisateur même sans être root
 - Lancé avec un compte sudo (par exemple `ubuntu` sur un serveur cloud), `install.sh` demande maintenant sous quel utilisateur installer SSDv2 : Entrée garde le compte courant, un autre nom crée cet utilisateur (sudo sans mot de passe, clés SSH copiées), comme en `root`.
 - Mode non interactif : aucune question, le compte courant est utilisé (ou `NEW_USER` s'il est défini).
