@@ -212,6 +212,43 @@
       import_tasks: "{{ settings.source }}/includes/dockerapps/templates/plex/tasks/subtasks/extra.yml"
       ignore_errors: yes
 
+    # Plex 1.43 refuse (403) tout PUT /:/prefs, meme depuis 127.0.0.1 avec le jeton
+    # du serveur. Ces reglages sont des attributs de Preferences.xml, relus au
+    # demarrage : on les ecrit conteneur arrete, sans passer par l'API.
+    - name: "Stop Plex to set remote access preferences"
+      community.docker.docker_container:
+        name: plex
+        state: stopped
+      when: plex_account_enabled
+
+    - name: "Set Plex remote access preferences"
+      xml:
+        path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plex/config/Library/Application Support/Plex Media Server/Preferences.xml"
+        xpath: /Preferences
+        attribute: "{{ item.key }}"
+        value: "{{ item.value }}"
+        state: present
+      loop: "{{ plex_remote_access_prefs | dict2items }}"
+      vars:
+        plex_remote_access_prefs: >-
+          {{
+            {
+              'customConnections': 'https://' ~ (sub[pgrole][pgrole] if sub_enabled else pgrole) ~ '.' ~ user.domain,
+              'ManualPortMappingMode': '0',
+              'ManualPortMappingPort': '0'
+            } | combine(
+              {'secureConnections': '0', 'RelayEnabled': '0', 'PublishServerOnPlexOnlineKey': '1'}
+              if plex_public_https | bool else {}
+            )
+          }}
+      when: plex_account_enabled
+
+    - name: "Start Plex after remote access preferences"
+      community.docker.docker_container:
+        name: plex
+        state: started
+      when: plex_account_enabled
+
     # Adresse du conteneur : joignable depuis l'hote comme depuis la WebUI, ou
     # 127.0.0.1 designe son propre conteneur et non Plex.
     - name: "Get Plex container address"
@@ -219,55 +256,11 @@
         name: plex
       register: plex_info
 
-    - name: "Wait for Plex to be ready for Remote Access configuration"
+    - name: "Wait for Plex to be ready"
       wait_for:
         port: 32400
         host: "{{ plex_info.container.NetworkSettings.Networks.traefik_proxy.IPAddress }}"
         timeout: 300
-
-    # Le serveur accepte toujours son propre jeton (PlexOnlineToken), alors qu'il
-    # peut refuser (401) le jeton de compte de plex.token alors que plex.tv le
-    # valide. On prefere donc le jeton du serveur, plex.token en repli.
-    - name: "Read Plex server token"
-      slurp:
-        src: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plex/config/Library/Application Support/Plex Media Server/Preferences.xml"
-      register: plex_prefs_raw
-      no_log: true
-      failed_when: false
-      when: plex_account_enabled
-
-    - name: "Set Plex API token"
-      set_fact:
-        plex_api_token: >-
-          {{
-            (plex_prefs_raw.content | default('') | b64decode
-             | regex_findall('PlexOnlineToken="([^"]+)"') | first | default(''))
-            or plex.token
-          }}
-      no_log: true
-      when: plex_account_enabled
-
-    # Le backend est en HTTPS local. On utilise validate_certs=no car le
-    # certificat Plex est un certificat plex.direct. secureConnections=0
-    # (Required) est applique en meme temps : l'API HTTP locale peut refuser
-    # la connexion selon la version de Plex.
-    - name: "Set Plex remote access preferences"
-      # L'en-tête contient le jeton Plex.
-      no_log: true
-      vars:
-        plex_custom_url: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
-        plex_extra_prefs: "{{ '&secureConnections=0&RelayEnabled=0&PublishServerOnPlexOnlineKey=1' if plex_public_https | bool else '' }}"
-      uri:
-        url: "https://{{ plex_info.container.NetworkSettings.Networks.traefik_proxy.IPAddress }}:32400/:/prefs?customConnections={{ plex_custom_url | urlencode }}&ManualPortMappingMode=0&ManualPortMappingPort=0{{ plex_extra_prefs }}"
-        method: PUT
-        validate_certs: no
-        headers:
-          X-Plex-Token: "{{ plex_api_token }}"
-      register: custom_connections_resp
-      retries: 5
-      delay: 5
-      until: custom_connections_resp.status == 200
-      when: plex_account_enabled
 
     - name: Insert plex into database
       shell :
