@@ -74,41 +74,63 @@ quietly() {
   return 1
 }
 
-# En root : prépare l'utilisateur, sans jamais installer SSDv2 sous root.
+# Exécute en root : directement si on l'est, sinon via sudo.
+as_root() {
+  if [ "$(id -u)" -eq 0 ]; then "$@"; else sudo "$@"; fi
+}
+
+# Prépare l'utilisateur (en root, ou via sudo), sans jamais installer SSDv2 sous root.
 prepare_user() {
-  local home answers
+  local home answers keys
   ask_account
   if id "${NEW_USER}" >/dev/null 2>&1; then
     msg "Utilisateur existant : son mot de passe n'est pas modifié." "Existing user: password left unchanged."
     echo
   else
-    useradd -m -s /bin/bash "${NEW_USER}" || fail "useradd"
-    printf '%s:%s\n' "${NEW_USER}" "${NEW_PASSWORD}" | chpasswd || fail "chpasswd"
+    as_root useradd -m -s /bin/bash "${NEW_USER}" || fail "useradd"
+    printf '%s:%s\n' "${NEW_USER}" "${NEW_PASSWORD}" | as_root chpasswd || fail "chpasswd"
   fi
-  usermod -aG sudo "${NEW_USER}" || fail "usermod"
+  as_root usermod -aG sudo "${NEW_USER}" || fail "usermod"
   home=$(getent passwd "${NEW_USER}" | cut -d: -f6)
 
-  if [ -s /root/.ssh/authorized_keys ] && [ ! -e "${home}/.ssh/authorized_keys" ]; then
-    install -d -m 700 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.ssh"
-    install -m 600 -o "${NEW_USER}" -g "${NEW_USER}" /root/.ssh/authorized_keys "${home}/.ssh/authorized_keys"
+  # Clés SSH de l'utilisateur qui lance le script (root ou compte sudo).
+  keys="$(getent passwd "$(id -un)" | cut -d: -f6)/.ssh/authorized_keys"
+  if [ -s "${keys}" ] && ! as_root test -e "${home}/.ssh/authorized_keys"; then
+    as_root install -d -m 700 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.ssh"
+    as_root install -m 600 -o "${NEW_USER}" -g "${NEW_USER}" "${keys}" "${home}/.ssh/authorized_keys"
   fi
 
-  echo "${NEW_USER} ALL=(ALL) NOPASSWD:ALL" >"/etc/sudoers.d/${NEW_USER}"
-  chmod 440 "/etc/sudoers.d/${NEW_USER}"
-  visudo -cf "/etc/sudoers.d/${NEW_USER}" >/dev/null || {
-    rm -f "/etc/sudoers.d/${NEW_USER}"
+  echo "${NEW_USER} ALL=(ALL) NOPASSWD:ALL" | as_root tee "/etc/sudoers.d/${NEW_USER}" >/dev/null
+  as_root chmod 440 "/etc/sudoers.d/${NEW_USER}"
+  as_root visudo -cf "/etc/sudoers.d/${NEW_USER}" >/dev/null || {
+    as_root rm -f "/etc/sudoers.d/${NEW_USER}"
     fail "sudoers"
   }
 
   TARGET_USER="${NEW_USER}"
   # Déjà installé : ne pas laisser un mot de passe en attente sur le disque.
-  [ -s "${home}/seedbox-compose/ssddb" ] && return 0
+  as_root test -s "${home}/seedbox-compose/ssddb" && return 0
   # Le moteur ne redemandera ni la langue ni le mot de passe.
   answers="${home}/.config/ssd/install/answers.env"
-  install -d -m 755 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config" "${home}/.config/ssd"
-  install -d -m 700 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config/ssd/install"
-  install -m 600 -o "${NEW_USER}" -g "${NEW_USER}" /dev/null "${answers}"
-  printf 'A_LANG=%q\nA_PASSWORD=%q\n' "${A_LANG}" "${NEW_PASSWORD}" >"${answers}"
+  as_root install -d -m 755 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config" "${home}/.config/ssd"
+  as_root install -d -m 700 -o "${NEW_USER}" -g "${NEW_USER}" "${home}/.config/ssd/install"
+  as_root install -m 600 -o "${NEW_USER}" -g "${NEW_USER}" /dev/null "${answers}"
+  printf 'A_LANG=%q\nA_PASSWORD=%q\n' "${A_LANG}" "${NEW_PASSWORD}" | as_root tee "${answers}" >/dev/null
+}
+
+# Avec un compte sudo : propose d'installer sous un utilisateur dédié plutôt que
+# sous le compte courant. NEW_USER prérempli, ou mode non interactif : pas de question.
+choose_user() {
+  local current
+  current=$(id -un)
+  if [ -z "${NEW_USER:-}" ] && [ "${SSDV2_NONINTERACTIVE:-0}" != 1 ]; then
+    read -r -p "Installer SSDv2 sous « ${current} » ? Entrée pour confirmer, ou nom d'un utilisateur à créer / Press Enter to use '${current}', or type a user name to create : " NEW_USER || fail "Annulé"
+  fi
+  if [ -n "${NEW_USER:-}" ] && [ "${NEW_USER}" != "${current}" ]; then
+    prepare_user
+  else
+    TARGET_USER="${current}"
+  fi
 }
 
 # « sudo -v » seul redemande le mot de passe malgré NOPASSWD avec sudo-rs
@@ -132,7 +154,7 @@ main() {
   else
     require_sudo
     quietly sudo apt-get update && quietly sudo apt-get install -y git curl || fail "apt-get"
-    TARGET_USER=$(id -un)
+    choose_user
   fi
 
   target_home=$(getent passwd "${TARGET_USER}" | cut -d: -f6)
