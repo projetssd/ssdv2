@@ -625,8 +625,8 @@ msgstr "Pseudonymous usage statistics are sent (can be disabled, see docs/teleme
 msgid "Lancer l'installation ? (O/n) :"
 msgstr "Start the installation? (Y/n):"
 
-msgid "Système non pris en charge : Ubuntu 24.04 requis pour une nouvelle installation."
-msgstr "Unsupported system: a new installation requires Ubuntu 24.04."
+msgid "Système non pris en charge : Ubuntu 24.04 ou 26.04 requis pour une nouvelle installation."
+msgstr "Unsupported system: a new installation requires Ubuntu 24.04 or 26.04."
 
 msgid "Architecture non prise en charge :"
 msgstr "Unsupported architecture:"

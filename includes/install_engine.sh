@@ -215,14 +215,14 @@ collect_answers() {
 
 #------------------------------------------------------------- vérifications ---
 
-# Nouvelles installations : Ubuntu 24.04 seulement. La réparation d'un serveur
+# Nouvelles installations : Ubuntu 24.04 ou 26.04. La réparation d'un serveur
 # déjà installé (--repair) reste possible sur son système.
 supported_os() {
   [ -e "${ENGINE_DIR}/repair" ] && return 0
   (
     # shellcheck disable=SC1090
     . "${OS_RELEASE:-/etc/os-release}" 2>/dev/null
-    [ "${ID}:${VERSION_ID}" = "ubuntu:24.04" ]
+    [ "${ID}:${VERSION_ID}" = "ubuntu:24.04" ] || [ "${ID}:${VERSION_ID}" = "ubuntu:26.04" ]
   )
 }
 
@@ -230,7 +230,7 @@ preflight() {
   local arch free port
   command -v curl >/dev/null 2>&1 || sudo apt-get install -y curl >/dev/null || return 1
   if ! supported_os; then
-    engine_error "$(t "Système non pris en charge : Ubuntu 24.04 requis pour une nouvelle installation.")"
+    engine_error "$(t "Système non pris en charge : Ubuntu 24.04 ou 26.04 requis pour une nouvelle installation.")"
     return 1
   fi
   arch=$(dpkg --print-architecture)

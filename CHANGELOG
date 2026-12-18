@@ -1,3 +1,6 @@
+18/12/2026 — Installation autorisée sur Ubuntu 26.04
+- Une nouvelle installation est acceptée sur Ubuntu 24.04 et 26.04 (`install.sh` et le moteur d'installation).
+
 16/12/2026 — Baserow : base de données isolée
 - La base PostgreSQL de Baserow n'est plus sur `traefik_proxy`, le réseau partagé par toutes les applications : elle est sur `baserow-net`, joignable par Baserow seulement.
 - Installations existantes : la migration est faite au prochain lancement de `./seedbox.sh` (Baserow redémarre une fois, les données ne bougent pas). Elle ne s'exécute pas depuis l'interface Web.
