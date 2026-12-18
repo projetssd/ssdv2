@@ -111,6 +111,12 @@ prepare_user() {
   printf 'A_LANG=%q\nA_PASSWORD=%q\n' "${A_LANG}" "${NEW_PASSWORD}" >"${answers}"
 }
 
+# « sudo -v » seul redemande le mot de passe malgré NOPASSWD avec sudo-rs
+# (Ubuntu 26.04) : on teste d'abord sans mot de passe.
+require_sudo() {
+  sudo -n true 2>/dev/null || sudo -v || fail "sudo requis / sudo required"
+}
+
 main() {
   local target_home
   check_system
@@ -124,7 +130,7 @@ main() {
     quietly apt-get update && quietly apt-get install -y git sudo curl || fail "apt-get"
     prepare_user
   else
-    sudo -v || fail "sudo requis / sudo required"
+    require_sudo
     quietly sudo apt-get update && quietly sudo apt-get install -y git curl || fail "apt-get"
     TARGET_USER=$(id -un)
   fi
