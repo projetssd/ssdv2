@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plex réessaie le pull d'image face à une limite de débit transitoire (429)."""
+"""Plex : réessai du pull (429) et jeton du serveur pour l accès distant (401)."""
 import unittest
 from pathlib import Path
 
@@ -30,6 +30,13 @@ class PlexPull(unittest.TestCase):
     def test_deploiement_sans_second_pull(self):
         dep = next(t for t in self.taches if "docker_container" in t and t["docker_container"].get("image"))
         self.assertIs(dep["docker_container"]["pull"], False)
+
+    def test_acces_distant_utilise_le_jeton_du_serveur(self):
+        prefs = next(t for t in self.taches if t.get("name") == "Set Plex remote access preferences")
+        self.assertEqual(prefs["uri"]["headers"]["X-Plex-Token"], "{{ plex_api_token }}")
+        fait = next(t for t in self.taches if t.get("name") == "Set Plex API token")
+        self.assertIn("PlexOnlineToken", str(fait))
+        self.assertIn("or plex.token", str(fait))
 
 
 if __name__ == "__main__":

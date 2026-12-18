@@ -225,6 +225,28 @@
         host: "{{ plex_info.container.NetworkSettings.Networks.traefik_proxy.IPAddress }}"
         timeout: 300
 
+    # Le serveur accepte toujours son propre jeton (PlexOnlineToken), alors qu'il
+    # peut refuser (401) le jeton de compte de plex.token alors que plex.tv le
+    # valide. On prefere donc le jeton du serveur, plex.token en repli.
+    - name: "Read Plex server token"
+      slurp:
+        src: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/plex/config/Library/Application Support/Plex Media Server/Preferences.xml"
+      register: plex_prefs_raw
+      no_log: true
+      failed_when: false
+      when: plex_account_enabled
+
+    - name: "Set Plex API token"
+      set_fact:
+        plex_api_token: >-
+          {{
+            (plex_prefs_raw.content | default('') | b64decode
+             | regex_findall('PlexOnlineToken="([^"]+)"') | first | default(''))
+            or plex.token
+          }}
+      no_log: true
+      when: plex_account_enabled
+
     # Le backend est en HTTPS local. On utilise validate_certs=no car le
     # certificat Plex est un certificat plex.direct. secureConnections=0
     # (Required) est applique en meme temps : l'API HTTP locale peut refuser
@@ -240,7 +262,7 @@
         method: PUT
         validate_certs: no
         headers:
-          X-Plex-Token: "{{ plex.token }}"
+          X-Plex-Token: "{{ plex_api_token }}"
       register: custom_connections_resp
       retries: 5
       delay: 5
