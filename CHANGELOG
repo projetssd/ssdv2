@@ -1,3 +1,7 @@
+19/12/2026 — n8n : base isolée et réglages à jour
+- La base PostgreSQL de n8n n'est plus sur le réseau partagé `traefik_proxy` mais sur `n8nio-net` : les autres applications ne peuvent plus l'atteindre. Les serveurs existants sont migrés au démarrage du menu (n8n redémarré une fois).
+- Retrait des variables d'authentification basique, supprimées de n8n depuis la 1.0 (le mot de passe du compte n'est plus recopié dans le conteneur) ; ajout de `N8N_PROXY_HOPS` derrière Traefik et d'un `/` final à `WEBHOOK_URL`. L'installation attend que la base soit prête au lieu de patienter 10 secondes.
+
 18/12/2026 — Plex : accès distant réglé sans passer par l'API
 - Plex 1.43 refuse (403) la modification de ses préférences par l'API, même avec son propre jeton, ce qui faisait échouer l'installation à « Set Plex remote access preferences ». SSDv2 écrit maintenant l'adresse publique (et les réglages associés) dans `Preferences.xml`, conteneur arrêté, puis redémarre Plex.
 

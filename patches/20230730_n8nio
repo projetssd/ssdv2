@@ -1,3 +1,0 @@
-if [ "$( docker container inspect -f '{{.State.Running}}' n8nio )" == "true" ]; then
-docker run --rm -it -v ${SETTINGS_STORAGE}/docker/${USER}/n8nio:/home/node/.n8n --entrypoint chown n8nio/base:16 -R node:node /home/node/.n8n
-fi

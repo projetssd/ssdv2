@@ -8,6 +8,12 @@
     owner: "1000"
     group: "1000"
 
+# La base n'est joignable que par n8n : traefik_proxy est partagé par toutes les applications.
+- name: Create {{ pgrole }}-net network
+  community.docker.docker_network:
+    name: '{{ pgrole }}-net'
+    state: present
+
 - name: 'Deploying db-{{pgrole}}'
   no_log: true
   docker_container:
@@ -24,13 +30,16 @@
       POSTGRES_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
     restart_policy: always
     networks:
-      - name: 'traefik_proxy'
+      - name: '{{ pgrole }}-net'
     state: started
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U {{ pgrole }}"]
       start_period: 60s
 
-- name: Wait for 10 seconds before continuing
-  wait_for:
-    timeout: 10
-
+- name: Attendre que db-{{ pgrole }} soit prête
+  community.docker.docker_container_info:
+    name: 'db-{{ pgrole }}'
+  register: n8nio_db
+  until: (n8nio_db.container.State.Health.Status | default('')) == 'healthy'
+  retries: 30
+  delay: 5

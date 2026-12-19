@@ -1,0 +1,45 @@
+#!/bin/bash
+# Déplace db-n8nio de traefik_proxy (partagé par toutes les applications) vers
+# n8nio-net, comme le fait désormais pretasks/n8nio.yml à l'installation.
+set -u
+
+# Le démon Docker du serveur n'est modifié que depuis l'hôte : différé dans la WebUI.
+if [ -e "${SSDV2_CONTAINER_MARKER:-/.dockerenv}" ]; then
+  echo "Contexte conteneur : migration différée au prochain lancement de seedbox.sh."
+  exit 75
+fi
+
+command -v docker >/dev/null 2>&1 || exit 0
+docker info >/dev/null 2>&1 || { echo "Docker ne répond pas : migration différée."; exit 75; }
+
+APP=n8nio
+DB=db-n8nio
+NET=n8nio-net
+SHARED=traefik_proxy
+
+docker inspect "$APP" >/dev/null 2>&1 || exit 0
+docker inspect "$DB" >/dev/null 2>&1 || exit 0
+# n8nio branché sur une autre base (vars personnalisées) : rien à toucher.
+docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$APP" | grep -qxF "DB_POSTGRESDB_HOST=${DB}" || exit 0
+
+on_network() {
+  docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{println $k}}{{end}}' "$1" | grep -qxF -- "$2"
+}
+
+docker network inspect "$NET" >/dev/null 2>&1 || docker network create "$NET" >/dev/null || exit 1
+for c in "$APP" "$DB"; do
+  on_network "$c" "$NET" || docker network connect "$NET" "$c" || exit 1
+done
+
+on_network "$DB" "$SHARED" || exit 0
+docker network disconnect "$SHARED" "$DB" || exit 1
+
+# Les connexions ouvertes passaient par traefik_proxy : n8nio doit les rouvrir.
+if [ "$(docker inspect -f '{{.State.Running}}' "$APP")" = "true" ]; then
+  if ! docker restart "$APP" >/dev/null; then
+    echo "Redémarrage de ${APP} impossible : ${DB} est remis sur ${SHARED}."
+    docker network connect "$SHARED" "$DB"
+    exit 1
+  fi
+fi
+echo "${DB} isolé sur ${NET}."
