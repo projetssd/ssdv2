@@ -14,8 +14,12 @@ pg_env:
   DB_POSTGRESDB_USER: "{{ pgrole }}"
   DB_POSTGRESDB_PASSWORD: "{{ pg_db_password | default(pgrole) }}"
   TZ: "Europe/Paris"
-  WEBHOOK_URL: "https://{{sub[pgrole][pgrole] if sub_enabled else pgrole}}.{{ user.domain }}"
+  WEBHOOK_URL: "https://{{sub[pgrole][pgrole] if sub_enabled else pgrole}}.{{ user.domain }}/"
+  N8N_PROXY_HOPS: "1"
   #N8N_LOG_LEVEL: "debug"
-  N8N_BASIC_AUTH_ACTIVE: "true"
-  N8N_BASIC_AUTH_USER: "{{ user.name }}"
-  N8N_BASIC_AUTH_PASSWORD: "{{ user.pass }}"
+
+# Base sur n8nio-net (créé par la pretask), n8n en plus sur traefik_proxy.
+specific_docker_info:
+  networks:
+    - name: traefik_proxy
+    - name: n8nio-net
