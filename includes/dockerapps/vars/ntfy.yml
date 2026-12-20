@@ -1,0 +1,35 @@
+---
+pgrole: 'ntfy'
+intport: '8080'
+image: 'binwiederhier/ntfy:latest'
+
+pg_volumes:
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/cache:/var/cache/ntfy"
+  - "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/data:/var/lib/ntfy"
+
+# Accès refusé par défaut : seuls les comptes de ntfy (créés par la posttask)
+# peuvent publier et lire.
+pg_env:
+  NTFY_BASE_URL: "https://{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}"
+  NTFY_LISTEN_HTTP: ":8080"
+  NTFY_BEHIND_PROXY: "true"
+  NTFY_CACHE_FILE: "/var/cache/ntfy/cache.db"
+  NTFY_ATTACHMENT_CACHE_DIR: "/var/cache/ntfy/attachments"
+  NTFY_AUTH_FILE: "/var/lib/ntfy/user.db"
+  NTFY_AUTH_DEFAULT_ACCESS: "deny-all"
+  NTFY_ENABLE_LOGIN: "true"
+
+specific_docker_info:
+  user: "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
+  command: ['serve']
+
+# Les applications ntfy (mobile, bureau) et les scripts qui publient ne peuvent
+# pas passer l'authentification du navigateur : ntfy s'authentifie lui-même.
+extra_labels:
+  traefik.http.routers.ntfy-public-rtr.entrypoints: 'http,https'
+  traefik.http.routers.ntfy-public-rtr.rule: "Host(`{{ sub[pgrole][pgrole] if sub_enabled else pgrole }}.{{ user.domain }}`)"
+  traefik.http.routers.ntfy-public-rtr.priority: '100'
+  traefik.http.routers.ntfy-public-rtr.tls: 'true'
+  traefik.http.routers.ntfy-public-rtr.tls.certresolver: 'letsencrypt'
+  traefik.http.routers.ntfy-public-rtr.middlewares: 'chain-no-auth@file'
+  traefik.http.routers.ntfy-public-rtr.service: 'ntfy-svc'
