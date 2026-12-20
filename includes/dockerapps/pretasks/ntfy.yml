@@ -13,11 +13,27 @@
 
 # Réveil de l'application iPhone par ntfy.sh (NTFY_UPSTREAM_BASE_URL). Contact
 # externe : ntfy.sh reçoit l'identifiant du message et l'empreinte du sujet, jamais
-# son contenu. Désactivé par défaut ; le choix est gardé pour les réinstallations.
+# son contenu. Désactivé par défaut ; le choix est gardé pour les réinstallations,
+# où l'on demande seulement s'il faut le modifier.
 - name: Choix du réveil iPhone déjà enregistré ?
   ansible.builtin.stat:
     path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ios_upstream"
   register: ntfy_ios_choice
+
+- name: Demander s'il faut modifier le choix mémorisé
+  ansible.builtin.pause:
+    prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+      SSDV2_PROMPT {"id": "ntfy.ios_reconfigure", "label": "Modifier le réveil iPhone via ntfy.sh (actuellement : {{ 'oui' if (lookup('file', settings.storage ~ '/docker/' ~ lookup('env','USER') ~ '/' ~ pgrole ~ '/ios_upstream') | trim) == 'oui' else 'non' }}) ?", "kind": "confirm", "secret": false, "default": "n"}
+      {% endif %}
+      Réveil iPhone via ntfy.sh : actuellement {{ 'oui' if (lookup('file', settings.storage ~ '/docker/' ~ lookup('env','USER') ~ '/' ~ pgrole ~ '/ios_upstream') | trim) == 'oui' else 'non' }}. Entrée/n = conserver ; o = modifier.
+    echo: yes
+  register: ntfy_ios_reconfigure_input
+  when: ntfy_ios_choice.stat.exists
+
+- name: Déterminer si la question doit être posée
+  ansible.builtin.set_fact:
+    ntfy_ios_ask: "{{ not ntfy_ios_choice.stat.exists or (ntfy_ios_reconfigure_input.user_input | default('') | trim | lower) in ['o', 'oui', 'y', 'yes'] }}"
 
 - name: Réveil de l'application iPhone par ntfy.sh ?
   ansible.builtin.pause:
@@ -28,14 +44,14 @@
       Notifications instantanées sur iPhone : ntfy.sh reçoit l'identifiant du message et l'empreinte du sujet, jamais son contenu. Sans effet sur Android. Activer ? (o/N)
     echo: yes
   register: ntfy_ios_input
-  when: not ntfy_ios_choice.stat.exists
+  when: ntfy_ios_ask | bool
 
 - name: Enregistrer le choix
   ansible.builtin.copy:
-    content: "{{ 'oui' if (ntfy_ios_input.user_input | default('n') | lower) in ['o', 'oui', 'y', 'yes'] else 'non' }}\n"
+    content: "{{ 'oui' if (ntfy_ios_input.user_input | default('n') | trim | lower) in ['o', 'oui', 'y', 'yes'] else 'non' }}\n"
     dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ios_upstream"
     mode: '0644'
-  when: not ntfy_ios_choice.stat.exists
+  when: ntfy_ios_ask | bool
 
 - name: Lire le choix
   ansible.builtin.set_fact:

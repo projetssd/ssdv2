@@ -1,6 +1,6 @@
 20/12/2026 — ntfy : notifications instantanées sur iPhone (facultatif)
 - À l'installation de ntfy, SSDv2 demande s'il doit réveiller l'application iPhone par ntfy.sh (réponse par défaut : non). Si tu acceptes, ntfy.sh reçoit seulement l'identifiant du message et l'empreinte du sujet, jamais son contenu ; sans ce réglage, les notifications iPhone peuvent arriver avec plusieurs dizaines de minutes de retard. Sans effet sur Android.
-- Le choix est gardé dans `ios_upstream` (dossier de l'application) et n'est pas redemandé à la réinstallation. Pour le changer, modifie ce fichier (`oui` ou `non`) puis réinstalle ntfy.
+- Le choix est gardé dans `ios_upstream` (dossier de l'application). À la réinstallation, SSDv2 affiche le choix actuel et demande s'il faut le modifier (Entrée = conserver).
 
 20/12/2026 — Nouvelle application : ntfy
 - ntfy envoie des notifications push sur téléphone ou ordinateur par une simple requête HTTP, utile pour être prévenu depuis tes scripts et tes applications. SSDv2 l'installe derrière Traefik, avec l'accès refusé par défaut : seul le compte administrateur créé à l'installation peut publier et lire. Son mot de passe est généré et gardé dans `admin_password` (droits `0600`), dont l'installation affiche le chemin.
