@@ -10,3 +10,33 @@
   loop:
     - cache
     - data
+
+# Réveil de l'application iPhone par ntfy.sh (NTFY_UPSTREAM_BASE_URL). Contact
+# externe : ntfy.sh reçoit l'identifiant du message et l'empreinte du sujet, jamais
+# son contenu. Désactivé par défaut ; le choix est gardé pour les réinstallations.
+- name: Choix du réveil iPhone déjà enregistré ?
+  ansible.builtin.stat:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ios_upstream"
+  register: ntfy_ios_choice
+
+- name: Réveil de l'application iPhone par ntfy.sh ?
+  ansible.builtin.pause:
+    prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+      SSDV2_PROMPT {"id": "ntfy.ios_upstream", "label": "Réveiller l'application iPhone via ntfy.sh ?", "kind": "confirm", "secret": false, "default": "n"}
+      {% endif %}
+      Notifications instantanées sur iPhone : ntfy.sh reçoit l'identifiant du message et l'empreinte du sujet, jamais son contenu. Sans effet sur Android. Activer ? (o/N)
+    echo: yes
+  register: ntfy_ios_input
+  when: not ntfy_ios_choice.stat.exists
+
+- name: Enregistrer le choix
+  ansible.builtin.copy:
+    content: "{{ 'oui' if (ntfy_ios_input.user_input | default('n') | lower) in ['o', 'oui', 'y', 'yes'] else 'non' }}\n"
+    dest: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/ios_upstream"
+    mode: '0644'
+  when: not ntfy_ios_choice.stat.exists
+
+- name: Lire le choix
+  ansible.builtin.set_fact:
+    ntfy_ios_upstream: "{{ (lookup('file', settings.storage ~ '/docker/' ~ lookup('env','USER') ~ '/' ~ pgrole ~ '/ios_upstream') | trim) == 'oui' }}"

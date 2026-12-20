@@ -18,6 +18,8 @@ pg_env:
   NTFY_AUTH_FILE: "/var/lib/ntfy/user.db"
   NTFY_AUTH_DEFAULT_ACCESS: "deny-all"
   NTFY_ENABLE_LOGIN: "true"
+  # Vide = désactivé. Choix posé à l'installation (pretask), non par défaut.
+  NTFY_UPSTREAM_BASE_URL: "{{ 'https://ntfy.sh' if (ntfy_ios_upstream | default(false) | bool) else '' }}"
 
 specific_docker_info:
   user: "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
