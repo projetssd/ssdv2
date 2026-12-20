@@ -1,3 +1,7 @@
+20/12/2026 — Nouvelle application : ntfy
+- ntfy envoie des notifications push sur téléphone ou ordinateur par une simple requête HTTP, utile pour être prévenu depuis tes scripts et tes applications. SSDv2 l'installe derrière Traefik, avec l'accès refusé par défaut : seul le compte administrateur créé à l'installation peut publier et lire. Son mot de passe est généré et gardé dans `admin_password` (droits `0600`), dont l'installation affiche le chemin.
+- ntfy n'est pas placé derrière l'authentification du navigateur : les applications mobiles et les scripts ne peuvent pas la passer, ntfy s'authentifie donc lui-même.
+
 19/12/2026 — n8n : base isolée et réglages à jour
 - La base PostgreSQL de n8n n'est plus sur le réseau partagé `traefik_proxy` mais sur `n8nio-net` : les autres applications ne peuvent plus l'atteindre. Les serveurs existants sont migrés au démarrage du menu (n8n redémarré une fois).
 - Retrait des variables d'authentification basique, supprimées de n8n depuis la 1.0 (le mot de passe du compte n'est plus recopié dans le conteneur) ; ajout de `N8N_PROXY_HOPS` derrière Traefik et d'un `/` final à `WEBHOOK_URL`. L'installation attend que la base soit prête au lieu de patienter 10 secondes.

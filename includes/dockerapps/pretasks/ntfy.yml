@@ -1,0 +1,12 @@
+---
+- name: Dossiers de {{ pgrole }}
+  become: true
+  ansible.builtin.file:
+    path: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/{{ item }}"
+    state: directory
+    mode: '0775'
+    owner: "{{ lookup('env','MYUID') }}"
+    group: "{{ lookup('env','MYGID') }}"
+  loop:
+    - cache
+    - data

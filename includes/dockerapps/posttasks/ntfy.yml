@@ -1,0 +1,38 @@
+---
+# Compte administrateur de ntfy, créé une seule fois : le mot de passe est généré,
+# gardé dans un fichier 0600 (relu à la réinstallation) et jamais affiché.
+- name: Dossier et mot de passe administrateur de {{ pgrole }}
+  vars:
+    ntfy_password_file: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/admin_password"
+  no_log: true
+  block:
+    - name: Générer le mot de passe administrateur s'il n'existe pas
+      ansible.builtin.copy:
+        content: "{{ lookup('password', '/dev/null length=32 chars=ascii_letters,digits') }}"
+        dest: "{{ ntfy_password_file }}"
+        mode: '0600'
+        force: false
+
+    - name: Lister les comptes de {{ pgrole }}
+      community.docker.docker_container_exec:
+        container: "{{ pgrole }}"
+        command: ntfy user list
+      register: ntfy_users
+      changed_when: false
+      retries: 10
+      delay: 3
+      until: ntfy_users.rc == 0
+
+    - name: Créer le compte administrateur
+      community.docker.docker_container_exec:
+        container: "{{ pgrole }}"
+        command: ntfy user add --role=admin {{ user.name }}
+        env:
+          NTFY_PASSWORD: "{{ lookup('file', ntfy_password_file) }}"
+      when: "('user ' ~ user.name ~ ' ') not in ntfy_users.stdout"
+
+- name: Identifiants de {{ pgrole }}
+  ansible.builtin.debug:
+    msg:
+      - "Compte administrateur de ntfy : {{ user.name }}"
+      - "Mot de passe dans le fichier (lisible par toi seul) : {{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/admin_password"
