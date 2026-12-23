@@ -61,6 +61,8 @@ whitelist:
 {% for app in trusted_apps %}
 {% set _ = trusted_routers.append(app ~ '-rtr@docker') %}
 {% endfor %}
+{# Second routeur de Stremfin, réservé aux apps Plex. #}
+{% set _ = trusted_routers.append('stremfin-plex-rtr@docker') %}
 {% for router in crowdsec_whitelist_config.routers | default([], true) %}
 {% set _ = trusted_routers.append(router | trim) %}
 {% endfor %}

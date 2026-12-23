@@ -54,6 +54,8 @@ Les applications de confiance détectées automatiquement sont :
 `jellyfin`, `polyfin`, `etherremix`, `emby`, `silo`, `silosffs`, `stremfin`, `streamfusion`, `plex`,
 `flixor`, `crosswatch`, `scrob`, `nuviomanager`, `seerr`, `tautulli`.
 
+Le routeur des apps Plex de Stremfin (`stremfin-plex-rtr`) a la même exception.
+
 Après déploiement, la posttask supprime une seule fois toutes les décisions
 locales existantes. Un fichier marqueur évite de répéter cette opération.
 
