@@ -1,3 +1,8 @@
+23/12/2026 — Stremfin : sous-domaine dédié aux apps Plex
+- Les apps Plex peuvent maintenant se connecter à Stremfin : SSDv2 crée un second sous-domaine (`<sous-domaine>-plex`, ex. `stremfin-plex.ton-domaine`) relié au port 32400 du conteneur, sans ouvrir de port sur le serveur. Il faut ensuite activer « Apps Plex » dans l'admin de Stremfin et coller cette adresse dans « Adresses en plus » (rappelée à la fin de l'installation).
+- Stremfin déjà installé : lancer `launch_service stremfin` (données conservées).
+- CrowdSec : ce nouveau domaine a la même exception que Stremfin, appliquée aux serveurs existants au démarrage du menu.
+
 20/12/2026 — ntfy : notifications instantanées sur iPhone (facultatif)
 - À l'installation de ntfy, SSDv2 demande s'il doit réveiller l'application iPhone par ntfy.sh (réponse par défaut : non). Si tu acceptes, ntfy.sh reçoit seulement l'identifiant du message et l'empreinte du sujet, jamais son contenu ; sans ce réglage, les notifications iPhone peuvent arriver avec plusieurs dizaines de minutes de retard. Sans effet sur Android.
 - Le choix est gardé dans `ios_upstream` (dossier de l'application). À la réinstallation, SSDv2 affiche le choix actuel et demande s'il faut le modifier (Entrée = conserver).

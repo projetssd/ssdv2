@@ -1,0 +1,8 @@
+---
+- name: Expliquer l'activation des apps Plex
+  ansible.builtin.debug:
+    msg:
+      - "Apps Plex (facultatif) : dans l'admin de Stremfin, page « Apps Plex » :"
+      - "1. activer, puis lier ton compte Plex ;"
+      - "2. dans « Adresses en plus », coller https://{{ stremfin_plex_subdomain }}.{{ user.domain }}"
+      - "{{ '' if cloudflare_enabled | bool else 'Sans Cloudflare : créer aussi un enregistrement DNS A pour ' ~ stremfin_plex_subdomain ~ '.' ~ user.domain ~ ' vers ' ~ network.ipv4 ~ '.' }}"

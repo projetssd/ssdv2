@@ -17,3 +17,14 @@
       - "Stremfin : sortie réseau initiale = {{ stremfin_upstream_mode }}"
       - "{{ 'WARP détecté : socks5://warp:1080' if stremfin_upstream_mode == 'socks' else 'WARP absent : connexion directe' }}"
       - "Ce réglage ne s'applique qu'au premier démarrage ; il se modifie dans Réglages → Lecture et réseau."
+
+- name: Définir le sous-domaine des apps Plex
+  ansible.builtin.set_fact:
+    stremfin_plex_subdomain: "{{ stremfin_plex_subdomain | default((sub[pgrole][pgrole] if sub_enabled else pgrole) ~ '-plex') }}"
+
+# Le playbook générique ne crée que l'enregistrement du sous-domaine principal.
+- name: Créer l'enregistrement DNS des apps Plex
+  ansible.builtin.include_tasks: "{{ settings.source }}/includes/config/roles/cloudflare/tasks/main.yml"
+  vars:
+    subdomain: "{{ stremfin_plex_subdomain }}"
+  when: cloudflare_enabled | bool
