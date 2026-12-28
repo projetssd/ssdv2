@@ -191,10 +191,10 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install ansible-lint
-        run: pip install 'ansible-lint==26.10.1'
-      - name: Install roles and collections
-        run: |
-          ansible-galaxy role install -r includes/config/ansible-requirements.yml
-          ansible-galaxy collection install community.general community.docker
+        # Le paquet ansible fournit community.general et community.docker, comme
+        # sur les serveurs : aucun téléchargement depuis Galaxy.
+        run: pip install 'ansible-lint==26.10.1' ansible
+      - name: Install roles
+        run: ansible-galaxy role install -r includes/config/ansible-requirements.yml
       - name: ansible-lint
         run: ansible-lint includes/config/playbooks includes/dockerapps/vars/generique.yml

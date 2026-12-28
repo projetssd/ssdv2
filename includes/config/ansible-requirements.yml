@@ -1,6 +1,9 @@
 ---
 # Rôles Ansible installés pour SSDV2 (ansible-galaxy role install -r).
 #
+# Ils sont pris directement sur GitHub, à une version précise : une panne de
+# galaxy.ansible.com (26/12/2026) bloquait les installations et les mises à jour.
+#
 # Les collections community.general et community.docker ne sont PAS listées :
 # celles fournies avec le paquet ansible (python-requirements.txt) sont
 # toujours compatibles avec son ansible-core. Une copie plus ancienne dans
@@ -10,5 +13,10 @@
 # lancement de SSDV2 (ensure_python_deps.sh).
 roles:
   - name: kwoodson.yedit
+    src: https://github.com/kwoodson/ansible-role-yedit
+    scm: git
+    version: 0ae7b9c9803fc8664a62a07bec72b338fe2a0846
   - name: geerlingguy.docker
+    src: https://github.com/geerlingguy/ansible-role-docker
+    scm: git
     version: 8.0.1
