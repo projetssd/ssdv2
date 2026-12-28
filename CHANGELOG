@@ -4,6 +4,10 @@
 - Réinstallation : SSDv2 demande s'il faut conserver la configuration ou la modifier (les indexeurs sont alors relus ; l'ancien fichier reste dans `config.js.bak`).
 - Installation : menu des applications, ou `launch_service cross-seed`.
 
+28/12/2026 — Panne d'Ansible Galaxy : installations et mises à jour débloquées
+- Les rôles Ansible de SSDv2 sont désormais téléchargés directement depuis GitHub, à une version précise : la panne de galaxy.ansible.com ne bloque plus une installation ni une mise à jour des dépendances.
+- Rien à faire : le changement s'applique au prochain lancement de `./seedbox.sh`.
+
 23/12/2026 — Stremfin : sous-domaine dédié aux apps Plex
 - Les apps Plex peuvent maintenant se connecter à Stremfin : SSDv2 crée un second sous-domaine (`<sous-domaine>-plex`, ex. `stremfin-plex.ton-domaine`) relié au port 32400 du conteneur, sans ouvrir de port sur le serveur. Il faut ensuite activer « Apps Plex » dans l'admin de Stremfin et coller cette adresse dans « Adresses en plus » (rappelée à la fin de l'installation).
 - Stremfin déjà installé : lancer `launch_service stremfin` (données conservées).
