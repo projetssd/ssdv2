@@ -210,9 +210,14 @@ def arr_urls(names):
     return found
 
 
+def state_path(config_dir):
+    """Hors du montage /config : le conteneur ne doit pas pouvoir choisir ses volumes."""
+    return os.path.join(os.path.dirname(config_dir), STATE)
+
+
 def read_state(config_dir):
     try:
-        with open(os.path.join(config_dir, STATE), encoding="utf-8") as handle:
+        with open(state_path(config_dir), encoding="utf-8") as handle:
             return json.load(handle)
     except (OSError, ValueError):
         return None
@@ -228,9 +233,8 @@ def write_private(path, content):
 def render(template, values):
     with open(template, encoding="utf-8") as handle:
         content = handle.read()
-    for key, value in values.items():
-        content = content.replace(f"__{key}__", json.dumps(value))
-    return content
+    # Une seule passe : une valeur insérée n'est jamais relue comme un repère.
+    return re.sub(r"__([A-Z]+)__", lambda found: json.dumps(values[found.group(1)]), content)
 
 
 def names(params):
@@ -303,7 +307,7 @@ def configure(params):
         os.chmod(path + ".bak", 0o600)
     write_private(path, content)
     volumes_with_config = [f"{config_dir}:/config:rw", *volumes]
-    write_private(os.path.join(config_dir, STATE), json.dumps(
+    write_private(state_path(config_dir), json.dumps(
         {"client": app, "user": user, "password": password, "volumes": volumes_with_config}))
     return {
         "volumes": volumes_with_config,

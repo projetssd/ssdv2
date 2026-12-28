@@ -54,15 +54,21 @@ class Configuration(unittest.TestCase):
         self.assertNotIn("__", config)
         self.assertEqual(result["volumes"], [f"{self.dir}:/config:rw", "/home/u/local/qb:/downloads:rw",
                                              "/mnt:/mnt:rw,rshared"])
-        for name in ("config.js", "ssdv2.json"):
-            self.assertEqual(stat.S_IMODE((self.dir / name).stat().st_mode), 0o600)
+        # Les réglages mémorisés restent hors du montage /config.
+        for path in (self.dir / "config.js", self.dir.parent / "ssdv2.json"):
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
+        self.assertEqual(cs.detect(self.params)["volumes"], result["volumes"])
+
+    def test_valeur_non_relue_comme_repere(self):
+        cs.configure({**self.params, "user": "__LINKDIRS__"})
+        self.assertIn('"qbittorrent:http://__LINKDIRS__:', (self.dir / "config.js").read_text())
 
     def test_modification_garde_mot_de_passe_et_ancienne_config(self):
         cs.configure(self.params)
         (self.dir / "config.js").write_text("// perso")
         cs.configure({**self.params, "password": ""})
         self.assertEqual((self.dir / "config.js.bak").read_text(), "// perso")
-        self.assertEqual(json.loads((self.dir / "ssdv2.json").read_text())["password"], self.params["password"])
+        self.assertEqual(json.loads((self.dir.parent / "ssdv2.json").read_text())["password"], self.params["password"])
 
     def test_refus_sans_rien_ecrire(self):
         for save_path, message in ((None, "refusé"), ("/ailleurs", "aucun volume")):
