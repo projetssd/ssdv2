@@ -1,3 +1,9 @@
+28/12/2026 — Nouvelle application : cross-seed
+- cross-seed cherche sur tes autres trackers les torrents que tu as déjà et les ajoute à ton client, sans retélécharger. Pas d'interface Web.
+- Il faut Prowlarr et un client torrent (qBittorrent, ruTorrent ou Transmission). Les indexeurs, Sonarr et Radarr sont repris automatiquement ; seul l'identifiant du client est demandé quand il en exige un.
+- Réinstallation : SSDv2 demande s'il faut conserver la configuration ou la modifier (les indexeurs sont alors relus ; l'ancien fichier reste dans `config.js.bak`).
+- Installation : menu des applications, ou `launch_service cross-seed`.
+
 28/12/2026 — Panne d'Ansible Galaxy : installations et mises à jour débloquées
 - Les rôles Ansible de SSDv2 sont désormais téléchargés directement depuis GitHub, à une version précise : la panne de galaxy.ansible.com ne bloque plus une installation ni une mise à jour des dépendances.
 - Rien à faire : le changement s'applique au prochain lancement de `./seedbox.sh`.

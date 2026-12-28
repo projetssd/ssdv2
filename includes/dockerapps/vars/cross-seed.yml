@@ -1,0 +1,16 @@
+---
+# Cross-seed automatique : pas d'interface Web, API interne sur le port 2468.
+# La version 6 est figée : la 7, en préversion, change le mode de configuration.
+pgrole: 'cross-seed'
+image: 'ghcr.io/cross-seed/cross-seed:6'
+traefik_labels_enabled: false
+
+pg_secrets:
+  - name: api_key
+    fact: cross_seed_api_key
+
+# Les volumes (dossiers du client torrent) sont calculés par la pretask.
+specific_docker_info:
+  pull: true
+  command: ['daemon']
+  user: "{{ lookup('env','MYUID') }}:{{ lookup('env','MYGID') }}"
