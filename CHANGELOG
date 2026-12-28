@@ -1,3 +1,9 @@
+28/12/2026 — Nouvelle application : cross-seed
+- cross-seed cherche sur tes autres trackers les torrents que tu as déjà et les ajoute à ton client, sans retélécharger. Pas d'interface Web.
+- Il faut Prowlarr et un client torrent (qBittorrent, ruTorrent ou Transmission). Les indexeurs, Sonarr et Radarr sont repris automatiquement ; seul l'identifiant du client est demandé quand il en exige un.
+- Réinstallation : SSDv2 demande s'il faut conserver la configuration ou la modifier (les indexeurs sont alors relus ; l'ancien fichier reste dans `config.js.bak`).
+- Installation : menu des applications, ou `launch_service cross-seed`.
+
 23/12/2026 — Stremfin : sous-domaine dédié aux apps Plex
 - Les apps Plex peuvent maintenant se connecter à Stremfin : SSDv2 crée un second sous-domaine (`<sous-domaine>-plex`, ex. `stremfin-plex.ton-domaine`) relié au port 32400 du conteneur, sans ouvrir de port sur le serveur. Il faut ensuite activer « Apps Plex » dans l'admin de Stremfin et coller cette adresse dans « Adresses en plus » (rappelée à la fin de l'installation).
 - Stremfin déjà installé : lancer `launch_service stremfin` (données conservées).

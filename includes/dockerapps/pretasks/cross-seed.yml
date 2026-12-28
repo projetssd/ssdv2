@@ -1,0 +1,166 @@
+---
+- name: Préparer les paramètres de cross-seed
+  ansible.builtin.set_fact:
+    cross_seed_setup: "{{ settings.source }}/includes/config/scripts/cross_seed_setup.py"
+    cross_seed_params:
+      config_dir: "{{ settings.storage }}/docker/{{ lookup('env','USER') }}/{{ pgrole }}/config"
+      template: "{{ settings.source }}/includes/dockerapps/templates/cross-seed/config.js"
+      containers: "{{ cross_seed_containers | default({}) }}"
+      uid: "{{ lookup('env','MYUID') }}"
+      gid: "{{ lookup('env','MYGID') }}"
+
+- name: Détecter les applications liées à cross-seed
+  ansible.builtin.command:
+    argv: ["{{ ansible_playbook_python }}", "{{ cross_seed_setup }}", detect]
+    stdin: "{{ cross_seed_params | to_json }}"
+  register: cross_seed_detect_run
+  changed_when: false
+
+- name: Lire la détection
+  ansible.builtin.set_fact:
+    cross_seed_found: "{{ cross_seed_detect_run.stdout | from_json }}"
+
+- name: Demander s'il faut modifier la configuration
+  ansible.builtin.pause:
+    prompt: |
+      {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+      SSDV2_PROMPT {"id":"cross_seed.reconfigure","label":"Modifier la configuration et resynchroniser les indexeurs ?","kind":"confirm","secret":false,"default":"n"}
+      {% endif %}
+      cross-seed est déjà configuré (client : {{ cross_seed_found.stored.client }}).
+      Entrée/n = conserver ; o = relire Prowlarr, Sonarr, Radarr et le client torrent.
+  register: cross_seed_reconfigure_prompt
+  when: cross_seed_found.stored is mapping
+
+- name: Décider de la configuration
+  ansible.builtin.set_fact:
+    cross_seed_configure: >-
+      {{ cross_seed_found.stored is not mapping
+         or (cross_seed_reconfigure_prompt.user_input | default('') | trim | lower) in ['o', 'oui', 'y', 'yes'] }}
+    cross_seed_volumes: "{{ cross_seed_found.volumes }}"
+
+- name: Configurer cross-seed
+  when: cross_seed_configure | bool
+  block:
+    - name: Vérifier les applications nécessaires
+      ansible.builtin.assert:
+        that:
+          - cross_seed_found.prowlarr
+          - cross_seed_found.clients | length > 0
+        fail_msg: >-
+          cross-seed a besoin de Prowlarr et d'un client torrent démarré
+          (qBittorrent, ruTorrent ou Transmission). Installez-les puis relancez.
+
+    - name: Demander le client torrent
+      ansible.builtin.pause:
+        prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+          SSDV2_PROMPT {"id":"cross_seed.client","label":"Client torrent","kind":"choice","secret":false,"options":["{{ cross_seed_found.clients | join('","') }}"]}
+          {% endif %}
+          Client torrent à utiliser ({{ cross_seed_found.clients | join(', ') }}). Entrée = {{ cross_seed_default_client }}.
+      register: cross_seed_client_prompt
+      vars:
+        cross_seed_default_client: >-
+          {{ cross_seed_found.stored.client
+             if cross_seed_found.stored is mapping and cross_seed_found.stored.client in cross_seed_found.clients
+             else cross_seed_found.clients[0] }}
+      when: cross_seed_found.clients | length > 1
+
+    - name: Retenir le client torrent
+      ansible.builtin.set_fact:
+        cross_seed_client: >-
+          {{ cross_seed_client_prompt.user_input | default('') | trim | lower
+             or (cross_seed_found.stored.client
+                 if cross_seed_found.stored is mapping and cross_seed_found.stored.client in cross_seed_found.clients
+                 else cross_seed_found.clients[0]) }}
+
+    - name: Vérifier si le client demande un identifiant
+      ansible.builtin.command:
+        argv: ["{{ ansible_playbook_python }}", "{{ cross_seed_setup }}", probe]
+        stdin: "{{ cross_seed_params | combine({'client': cross_seed_client}) | to_json }}"
+      register: cross_seed_probe_run
+      changed_when: false
+      failed_when: false
+
+    - name: Arrêter si le client ne répond pas
+      ansible.builtin.fail:
+        msg: "{{ (cross_seed_probe_run.stdout | from_json).error if cross_seed_probe_run.stdout else 'Client torrent inconnu ou injoignable' }}"
+      when: cross_seed_probe_run.rc != 0
+
+    - name: Définir l'identifiant proposé
+      ansible.builtin.set_fact:
+        cross_seed_auth: "{{ (cross_seed_probe_run.stdout | from_json).auth }}"
+        cross_seed_stored_user: >-
+          {{ cross_seed_found.stored.user
+             if cross_seed_found.stored is mapping and cross_seed_found.stored.client == cross_seed_client
+             else '' }}
+
+    - name: Demander l'identifiant du client torrent
+      ansible.builtin.pause:
+        prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+          SSDV2_PROMPT {"id":"cross_seed.user","label":"Identifiant du client torrent","kind":"text","secret":false}
+          {% endif %}
+          Identifiant de {{ cross_seed_client }}. Entrée = {{ cross_seed_stored_user or 'admin' }}.
+      register: cross_seed_user_prompt
+      when: cross_seed_auth | bool
+
+    - name: Demander le mot de passe du client torrent
+      ansible.builtin.pause:
+        prompt: |
+          {% if lookup('env', 'SSDV2_HIDE_MARKERS') != '1' %}
+          SSDV2_PROMPT {"id":"cross_seed.password","label":"Mot de passe du client torrent","kind":"secret","secret":true}
+          {% endif %}
+          Mot de passe de {{ cross_seed_client }}.{% if cross_seed_stored_user %} Entrée = conserver.{% endif %}
+
+        echo: false
+      register: cross_seed_password_prompt
+      no_log: true
+      when: cross_seed_auth | bool
+
+    - name: Écrire la configuration de cross-seed
+      ansible.builtin.command:
+        argv: ["{{ ansible_playbook_python }}", "{{ cross_seed_setup }}", configure]
+        stdin: "{{ cross_seed_params | combine(cross_seed_answers) | to_json }}"
+        stdin_add_newline: false
+      vars:
+        cross_seed_answers:
+          client: "{{ cross_seed_client }}"
+          api_key: "{{ cross_seed_api_key }}"
+          user: >-
+            {{ (cross_seed_user_prompt.user_input | default('') | trim or cross_seed_stored_user or 'admin')
+               if cross_seed_auth | bool else '' }}
+          password: "{{ cross_seed_password_prompt.user_input | default('') if cross_seed_auth | bool else '' }}"
+      register: cross_seed_configure_run
+      failed_when: false
+      no_log: true
+
+    # La sortie du script ne contient aucun secret.
+    - name: Arrêter si la configuration a échoué
+      ansible.builtin.fail:
+        msg: "{{ (cross_seed_configure_run.stdout | from_json).error | default('configuration impossible') if cross_seed_configure_run.stdout else 'configuration impossible' }}"
+      when: cross_seed_configure_run.rc != 0
+
+    - name: Retenir le résultat
+      ansible.builtin.set_fact:
+        cross_seed_result: "{{ cross_seed_configure_run.stdout | from_json }}"
+
+    - name: Résumer la configuration
+      ansible.builtin.debug:
+        msg:
+          - "Indexeurs Prowlarr : {{ cross_seed_result.indexers }} ; Sonarr : {{ cross_seed_result.sonarr }} ; Radarr : {{ cross_seed_result.radarr }}"
+          - "Dossier des liens : {{ cross_seed_result.link_dir }}"
+          - "{{ 'Aucun indexeur torrent actif dans Prowlarr : ajoutez-en puis relancez et répondez « modifier ».' if cross_seed_result.indexers == 0 else '' }}"
+
+    - name: Retenir les volumes
+      ansible.builtin.set_fact:
+        cross_seed_volumes: "{{ cross_seed_result.volumes }}"
+
+    # config.js n'est lu qu'au démarrage : le conteneur est recréé.
+    - name: Retirer l'ancien conteneur cross-seed
+      community.docker.docker_container:
+        name: "{{ pgrole }}"
+        state: absent
+
+- name: Monter les dossiers du client torrent
+  ansible.builtin.set_fact:
+    ssdv2_docker_extra: "{{ ssdv2_docker_extra | default({}) | combine({'volumes': cross_seed_volumes}) }}"
