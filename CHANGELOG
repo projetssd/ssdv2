@@ -1,3 +1,8 @@
+01/01/2027 — Traefik : applications Web et TV bloquées par CORS
+- Traefik répondait à la place des applications aux vérifications CORS des navigateurs, sans autoriser aucune origine. Une application Web ou TV (Samsung Tizen par exemple) pouvait donc ne pas réussir à se connecter à Ether-Remix, Jellyfin ou Plex. Ces vérifications sont maintenant transmises à l'application, qui applique ses propres règles.
+- L'authentification Traefik, CrowdSec, la limite de débit et les en-têtes de sécurité ne changent pas.
+- Rien à faire : les serveurs existants sont corrigés au prochain lancement de `./seedbox.sh`, sans redémarrer de conteneur. Des réglages CORS personnalisés sont conservés.
+
 28/12/2026 — Nouvelle application : cross-seed
 - cross-seed cherche sur tes autres trackers les torrents que tu as déjà et les ajoute à ton client, sans retélécharger. Pas d'interface Web.
 - Il faut Prowlarr et un client torrent (qBittorrent, ruTorrent ou Transmission). Les indexeurs, Sonarr et Radarr sont repris automatiquement ; seul l'identifiant du client est demandé quand il en exige un.

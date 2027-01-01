@@ -13,8 +13,8 @@
 
 [http.middlewares.middlewares-secure-headers]
   [http.middlewares.middlewares-secure-headers.headers]
-    accessControlAllowMethods = ["GET", "OPTIONS", "PUT"]
-    accessControlMaxAge = 100
+    # Aucune option accessControl* ici : une seule suffit pour que Traefik réponde
+    # aux prévols CORS à la place de l'application, qui gère sa propre politique.
     hostsProxyHeaders = ["X-Forwarded-Host"]
     sslRedirect = true
     stsSeconds = 63072000
