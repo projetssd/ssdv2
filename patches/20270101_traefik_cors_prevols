@@ -1,0 +1,31 @@
+#!/bin/bash
+# Retire de middlewares-secure-headers les deux réglages CORS d'origine de SSDv2 :
+# Traefik répondait aux prévols à la place des applications, sans origine autorisée,
+# et les navigateurs refusaient alors la requête (Ether-Remix, Jellyfin, Plex…).
+# Traefik surveille /rules et recharge le fichier : aucun conteneur n'est redémarré.
+# Des réglages CORS personnalisés dans cette section sont laissés tels quels.
+# S'applique aussi depuis la WebUI (le stockage y est monté).
+# Rejouable avec FORCE_PATCH=20270101_traefik_cors_prevols.
+set -euo pipefail
+
+if [ -z "${SETTINGS_STORAGE:-}" ] && [ -f "${HOME}/.config/ssd/env" ]; then
+  # shellcheck disable=SC1090
+  source "${HOME}/.config/ssd/env"
+fi
+rules="${SETTINGS_STORAGE:-${HOME}/seedbox}/docker/traefik/rules/middlewares.toml"
+[ -f "${rules}" ] || exit 0
+
+section='/^[[:space:]]*\[http\.middlewares\.middlewares-secure-headers\.headers\]/,/^[[:space:]]*\[http\./'
+methodes='^[[:space:]]*accessControlAllowMethods = \["GET", "OPTIONS", "PUT"\][[:space:]]*$'
+duree='^[[:space:]]*accessControlMaxAge = 100[[:space:]]*$'
+
+cors="$(sed -n "${section}{/^[[:space:]]*accessControl/p}" "${rules}")"
+[ -n "${cors}" ] || exit 0
+if grep -qvE -e "${methodes}" -e "${duree}" <<<"${cors}"; then
+  echo "[patch] Réglages CORS personnalisés conservés dans ${rules}."
+  exit 0
+fi
+
+# Remplacement atomique par sed : Traefik ne lit jamais un fichier à moitié écrit.
+sed -i --follow-symlinks -E "${section}{/${methodes}/d;/${duree}/d}" "${rules}"
+echo '[patch] Traefik transmet désormais les prévols CORS aux applications.'
