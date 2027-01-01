@@ -30,6 +30,10 @@ accessLog:
 entryPoints:
   http:
     address: ":80"
+{% if etherremix_direct_https | default(false) | bool %}
+    # Un routeur sans entryPoints ne doit pas s'attacher au port dédié.
+    asDefault: true
+{% endif %}
     forwardedHeaders:
       insecure: false
       # Source unique : includes/dockerapps/vars/traefik.yml
@@ -37,11 +41,22 @@ entryPoints:
 
   https:
     address: ":443"
+{% if etherremix_direct_https | default(false) | bool %}
+    # Un routeur sans entryPoints ne doit pas s'attacher au port dédié.
+    asDefault: true
+{% endif %}
     forwardedHeaders:
       insecure: false
       # Source unique : includes/dockerapps/vars/traefik.yml
       trustedIPs: {{ traefik_cloudflare_ips | to_json }}
 
+{% if etherremix_direct_https | default(false) | bool %}
+  # Port dédié à Ether Remix (rules/etherremix-direct.toml). Aucun
+  # forwardedHeaders : les clients s'y connectent en direct.
+  direct:
+    address: ":9443"
+
+{% endif %}
 providers:
   docker:
     endpoint: "unix:///var/run/docker.sock"

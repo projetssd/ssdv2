@@ -103,6 +103,11 @@ whitelist:
     # d'URL stricte (lettres, chiffres, _ -, %2F et %23) : les sondes SQLi, XSS,
     # traversée ou fichiers sensibles ne correspondent pas et restent détectées.
     - 'evt.Meta.traefik_router_name == "twenty-rtr@docker" && evt.Meta.http_verb == "GET" && evt.Meta.http_status == "404" && evt.Meta.http_path matches "^/((objects?|settings|welcome|workspace-activation|sync|create|invite-team|workflows|chat)(/[A-Za-z0-9_-]+)*)?(\\?([A-Za-z0-9_-]+=([A-Za-z0-9_-]|%2F|%23)*&?)*)?$"'
+{% if ((etherremix | default({})).direct_https | default(false)) | bool %}
+    # Port dédié Ether Remix : lecture de la bibliothèque Plex (affiches en 404
+    # ou servies en série). Routeur, verbe, statut et forme d'URL stricts.
+    - 'evt.Meta.traefik_router_name == "etherremix-direct-rtr@file" && evt.Meta.http_verb in ["GET", "HEAD"] && evt.Meta.http_status in ["200", "206", "304", "404"] && evt.Meta.http_path matches "^/(library|hubs|playlists|photo/:|video/:|web)/[A-Za-z0-9_:./-]*(\\?[A-Za-z0-9_.~:,=&+/%()@*!-]*)?$" && not (evt.Meta.http_path matches "(?i)([.][.]|/[.]|%(00|22|27|2e|3c|3e|5c))")'
+{% endif %}
     # Racine du site www : un 404 normal n'est pas du probing.
     - 'evt.Meta.http_status == "404" && evt.Meta.http_verb == "GET" && evt.Meta.target_fqdn startsWith "www." && evt.Meta.http_path == "/"'
     # 403 normaux des clients média (Silo, Streamyfin, Polyfin).
