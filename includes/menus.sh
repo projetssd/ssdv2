@@ -394,6 +394,9 @@ if [ -f "${SETTINGS_SOURCE}/includes/menus-plexcve.sh" ]; then
 fi
 # END plexcve
 
+# shellcheck source=menus-etherremix.sh
+source "${SETTINGS_SOURCE}/includes/menus-etherremix.sh"
+
 
 menu_installer_parcours() {
   clear

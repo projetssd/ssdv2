@@ -1,3 +1,7 @@
+01/01/2027 — Ether Remix : accès direct activable depuis le menu
+- Gestion > Sécurisation système > Ether-Remix sans Cloudflare : SSDv2 active le port 9443, crée l'adresse chez Cloudflare, la déclare dans Ether-Remix et vérifie le résultat. La même entrée désactive tout.
+- Il reste à ouvrir le port 9443 chez ton hébergeur.
+
 01/01/2027 — Ether Remix : port HTTPS direct en option
 - Pour les appareils qui ne passent pas par Cloudflare (certaines TV), un port 9443 peut servir uniquement Ether Remix sur un nom dédié, sans la console /ether. Désactivé par défaut : rien ne change sans activation.
 - Activation, vérifications et marche arrière : docs/etherremix-direct.md.

@@ -21,29 +21,20 @@ habituelle ne changent pas. Désactivé par défaut.
 
 ## Activation
 
-Depuis le dossier de SSDv2 (`seedbox-compose`). La recréation de Traefik coupe
-brièvement **tous** les services.
+Menu SSDv2 : **Gestion → Sécurisation système → Ether-Remix sans Cloudflare
+(accès direct pour TV)**. La recréation de Traefik coupe brièvement **tous**
+les services.
 
-```bash
-export SETTINGS_SOURCE="$PWD" SETTINGS_STORAGE="$HOME/seedbox"
-source profile.sh
-./includes/config/scripts/generique.sh manage_account_yml etherremix.direct_https true
-./includes/config/scripts/generique.sh deploy_traefik
-# Si CrowdSec est installé (redémarre CrowdSec) :
-ansible-playbook includes/config/playbooks/crowdsec_whitelist.yml
-```
+SSDv2 active l'option (`etherremix.direct_https` dans `account.yml`), recrée
+Traefik, met à jour l'exception CrowdSec, vérifie le port en local, crée
+l'enregistrement DNS en « DNS only » et ajoute l'adresse aux URL de serveur
+personnalisées d'Ether Remix (qui redémarre).
+
+Reste à faire soi-même : ouvrir le port TCP `9443` chez l'hébergeur, puis
+relancer Plex sur l'appareil. Sans Cloudflare, l'enregistrement `A` est aussi
+à créer à la main.
 
 Autre sous-domaine que `direct` : clé `etherremix.direct_subdomain`.
-
-Ensuite, à faire soi-même :
-
-1. DNS : enregistrement `A` `direct.<domaine>` vers l'IPv4 du serveur, en
-   **DNS uniquement** (gris), sans `AAAA`.
-2. Vérifier en local (voir ci-dessous), puis seulement après ouvrir le port
-   TCP `9443` chez l'hébergeur.
-3. Dans Ether Remix : **Applications → Vue d'ensemble**, ajouter
-   `https://direct.<domaine>:9443` aux URL de serveur personnalisées, puis
-   relancer Plex sur l'appareil.
 
 ## Vérifications
 
@@ -63,10 +54,6 @@ certificat valide.
 
 ## Marche arrière
 
-Fermer le port `9443` chez l'hébergeur, supprimer l'enregistrement DNS, puis :
-
-```bash
-./includes/config/scripts/generique.sh manage_account_yml etherremix.direct_https false
-./includes/config/scripts/generique.sh deploy_traefik
-ansible-playbook includes/config/playbooks/crowdsec_whitelist.yml
-```
+La même entrée du menu désactive l'accès : adresse retirée d'Ether Remix,
+Traefik recréé, exception CrowdSec et enregistrement DNS supprimés. Supprimer
+ensuite la règle du port `9443` chez l'hébergeur.
