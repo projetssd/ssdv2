@@ -41,6 +41,9 @@ Ensuite, à faire soi-même :
    **DNS uniquement** (gris), sans `AAAA`.
 2. Vérifier en local (voir ci-dessous), puis seulement après ouvrir le port
    TCP `9443` chez l'hébergeur.
+3. Dans Ether Remix : **Applications → Vue d'ensemble**, ajouter
+   `https://direct.<domaine>:9443` aux URL de serveur personnalisées, puis
+   relancer Plex sur l'appareil.
 
 ## Vérifications
 

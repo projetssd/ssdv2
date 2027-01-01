@@ -110,7 +110,10 @@
         mode: 0600
       when: acme_json.stat.exists == False
 
+    # become : après une rotation, access.log appartient à root. Sans cela, la
+    # tâche échoue alors que Traefik est déjà supprimé (toutes les apps coupées).
     - name: Create access.log empty file (touch)
+      become: yes
       file:
         path: "{{ settings.storage }}/docker/{{pgrole}}/logs/access.log"
         state: touch
