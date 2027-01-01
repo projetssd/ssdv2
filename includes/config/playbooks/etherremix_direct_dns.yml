@@ -1,0 +1,38 @@
+---
+# Enregistrement DNS de l'accès direct Ether-Remix : « DNS only » (gris).
+- name: Mettre à jour le DNS de l'accès direct Ether-Remix
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - "{{ playbook_dir }}/../../dockerapps/templates/generique/generique.yml"
+
+  vars:
+    # Enregistré avec les noms d'Ether-Remix : supprimé avec l'application.
+    pgrole: 'etherremix'
+    subdomain: "{{ (etherremix | default({})).direct_subdomain | default('direct') }}"
+    etherremix_direct_dns_state: present
+
+  tasks:
+    - name: Créer l'enregistrement DNS direct
+      ansible.builtin.include_tasks: "{{ settings.source }}/includes/config/roles/cloudflare/tasks/main.yml"
+      vars:
+        proxied: false
+      when: cloudflare_enabled and etherremix_direct_dns_state == 'present'
+
+    - name: Supprimer l'enregistrement DNS direct
+      cloudflare_dns:
+        account_api_token: "{{ cloudflare.api }}"
+        account_email: "{{ cloudflare.login }}"
+        zone: "{{ user.domain }}"
+        state: absent
+        type: A
+        value: "{{ network.ipv4 }}"
+        record: "{{ subdomain }}"
+      when: cloudflare_enabled and etherremix_direct_dns_state == 'absent'
+
+    - name: DNS à gérer à la main (Cloudflare absent)
+      ansible.builtin.debug:
+        msg: >-
+          Cloudflare n'est pas configuré. Enregistrement A « {{ subdomain }}.{{ user.domain }} »
+          vers {{ network.ipv4 }} : {{ 'à créer' if etherremix_direct_dns_state == 'present' else 'à supprimer' }}.
+      when: not cloudflare_enabled
