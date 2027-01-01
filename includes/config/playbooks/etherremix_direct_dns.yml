@@ -20,7 +20,7 @@
       when: cloudflare_enabled and etherremix_direct_dns_state == 'present'
 
     - name: Supprimer l'enregistrement DNS direct
-      cloudflare_dns:
+      community.general.cloudflare_dns:
         account_api_token: "{{ cloudflare.api }}"
         account_email: "{{ cloudflare.login }}"
         zone: "{{ user.domain }}"
