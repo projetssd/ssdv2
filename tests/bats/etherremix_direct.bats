@@ -52,6 +52,7 @@ OUT
   run etherremix_direct_enable direct.example.test
   [ "$status" -eq 1 ]
   ! grep -qE 'dns|^url' "$CALLS"
+  grep -q '^account etherremix.direct_https false$' "$CALLS"
 }
 
 @test "désactivation : adresse retirée, Traefik recréé, DNS supprimé" {

@@ -64,7 +64,8 @@ etherremix_direct_enable() {
     return 1
   fi
   if ! etherremix_direct_verify "${host}"; then
-    echo -e "${CRED}Le port 9443 ne répond pas comme attendu : ne l'ouvre pas chez ton hébergeur.${CEND}"
+    echo -e "${CRED}Le port 9443 ne répond pas comme attendu : retour à la situation précédente.${CEND}"
+    etherremix_direct_apply false
     return 1
   fi
   etherremix_direct_dns present ||
