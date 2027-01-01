@@ -43,6 +43,10 @@
     # que Cloudflare. Le flag est stocke dans account.yml sous
     # plex.public_https et pilote aussi le playbook Plex.
     traefik_cloudflare_only: "{{ (plex | default({})).public_https | default(false) | bool }}"
+    # Opt-in (account.yml, etherremix.direct_https) : port HTTPS dédié au seul
+    # routeur Ether Remix, sans Cloudflare. Voir docs/etherremix-direct.md.
+    etherremix_direct_https: "{{ (etherremix | default({})).direct_https | default(false) | bool }}"
+    etherremix_direct_subdomain: "{{ (etherremix | default({})).direct_subdomain | default('direct') }}"
 
   tasks:
 
@@ -129,6 +133,18 @@
       template:
         src: "{{ settings.source }}/includes/dockerapps/templates/{{pgrole}}/middlewares-chains.toml.j2"
         dest: "{{ settings.storage }}/docker/{{pgrole}}/rules/middlewares-chains.toml"
+
+    - name: Publier Ether Remix sur le port HTTPS dédié
+      template:
+        src: "{{ settings.source }}/includes/dockerapps/templates/{{pgrole}}/etherremix-direct.toml.j2"
+        dest: "{{ settings.storage }}/docker/{{pgrole}}/rules/etherremix-direct.toml"
+      when: etherremix_direct_https | bool
+
+    - name: Retirer le routeur du port HTTPS dédié
+      file:
+        path: "{{ settings.storage }}/docker/{{pgrole}}/rules/etherremix-direct.toml"
+        state: absent
+      when: not (etherremix_direct_https | bool)
 
     - name: label {{pgrole}} with cloudflare
       set_fact:
@@ -260,10 +276,10 @@
       docker_container:
         name: '{{pgrole}}'
         image: traefik:v3.6.1
-        published_ports:
-          - "80:80"
-          - "443:443"
-          - "127.0.0.1:8443:8443"
+        # 0.0.0.0 pour le port dédié : IPv4 seulement.
+        published_ports: >-
+          {{ ['80:80', '443:443', '127.0.0.1:8443:8443']
+             + (['0.0.0.0:9443:9443'] if etherremix_direct_https | bool else []) }}
         env: '{{ traefik_env | default({}) }}'
         volumes:
           - "/var/run/docker.sock:/var/run/docker.sock:ro"

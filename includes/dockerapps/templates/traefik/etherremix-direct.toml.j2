@@ -1,0 +1,11 @@
+# GÉNÉRÉ par includes/dockerapps/vars/traefik.yml (etherremix.direct_https).
+# Seul routeur du port dédié : tout autre nom, et /ether (console et API
+# d'administration), reçoivent un 404.
+[http.routers.etherremix-direct-rtr]
+  rule = "Host(`{{ etherremix_direct_subdomain }}.{{ user.domain }}`) && !PathRegexp(`(?i)^/+ether($|[/;])`)"
+  entryPoints = ["direct"]
+  service = "etherremix-svc@docker"
+  # Même chaîne sans allowlist que Plex : CrowdSec, limite de débit, en-têtes.
+  middlewares = ["chain-plex@file"]
+  [http.routers.etherremix-direct-rtr.tls]
+    certResolver = "letsencrypt"

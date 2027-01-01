@@ -1,3 +1,7 @@
+01/01/2027 — Ether Remix : port HTTPS direct en option
+- Pour les appareils qui ne passent pas par Cloudflare (certaines TV), un port 9443 peut servir uniquement Ether Remix sur un nom dédié, sans la console /ether. Désactivé par défaut : rien ne change sans activation.
+- Activation, vérifications et marche arrière : docs/etherremix-direct.md.
+
 01/01/2027 — Traefik : applications Web et TV bloquées par CORS
 - Traefik répondait à la place des applications aux vérifications CORS des navigateurs, sans autoriser aucune origine. Une application Web ou TV (Samsung Tizen par exemple) pouvait donc ne pas réussir à se connecter à Ether-Remix, Jellyfin ou Plex. Ces vérifications sont maintenant transmises à l'application, qui applique ses propres règles.
 - L'authentification Traefik, CrowdSec, la limite de débit et les en-têtes de sécurité ne changent pas.
